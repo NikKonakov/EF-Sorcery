@@ -370,7 +370,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Trail | Thin and black, behind the enemy at every Black Flash that throws. Where the move throws nobody: no trail, no rings, the lightning goes into the ground. Weak side: from behind the trail is hardly seen | Built |
 | Ordinary Black Flash | Black lightning out of the enemy's back, white arcs back to the striker | Built |
 | Throw | How far the enemy flies follows the setting | Next |
-| Impact frames | For one attack per style: Final Blow, Flying Kick, Dropkick, Headbutt | Next |
+| Impact frames | For one attack per style: Final Blow, Flying Kick, Dropkick, Headbutt. 0.07 s, round the blow only, in the tones of the style and never red | Built |
 | Finishing Black Flash | A net of bolts grows without pulsing, a breakthrough, a throw of about 20 blocks, and from the trail bolts down into the ground. Only some specials. Weak side: before the breakthrough the net nearly hides the enemy | Next |
 | On a player | 5 s without energy skills and Focus, in place of the mark; mobs keep the mark. Every further Black Flash starts the 5 s anew. Weak side: a striker with two moves can keep him without energy for about half a minute | Next |
 | Each move at most twice per Zone | Then crossed out in the list | Next |

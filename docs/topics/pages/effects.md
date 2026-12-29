@@ -42,6 +42,7 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | **Timed hit** | A lock closes round the fist and its glass breaks | `TimedHitPicture` |
 | **Perfect dodge, vanishing** | A white figure that stays; an afterimage that falls apart | `DodgeCast`, `Afterimage` |
 | **Black Flash** | Sparks and hard pictures before it, dark picture, a star and bolts straight through the enemy and back, late rings, a trail behind everyone who is thrown, broken floor. A blow that throws nobody sends its bolts into the ground | `BlackFlashPicture`, `FlashThrough`, `BlackFlashView`, `BlackFlashTrail`, `BlackFlashSparks`; numbers in `FlashLook`, times in `combat/flash/FlashPhases` |
+| **Impact frames** | One strong blow of each style shows a hard picture in two tones round the touch, for 0.07 s: Flying Kick, Final Blow, Dropkick, Headbutt | `ImpactFrame`, `FrameBlow` |
 | **Zone** | A wire along the edge of the screen, bolts on the back, one for each second | `ZoneWire`, `ZoneWings` |
 | **Edge of the screen** | Heartbeat at low health, fading colours, side of a blow, energy, new step | `ScreenEdge`, `LowHealthSign`, `NewStepArrows` |
 | **Mobs** | Red blocks on Cursed mobs; a tiny mob is torn by a strengthened last blow | `CurseOnMob`, `TornMob` |

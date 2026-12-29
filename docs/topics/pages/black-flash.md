@@ -54,7 +54,7 @@ Nothing of this page is in `main` yet.
 |---|---|---|
 | **The throw follows the setting.** The trail behind every thrown enemy is built (row 446) | Taken Dec 28 | Sections 2 to 5 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **The look:** lightning through the enemy and partly back, then the throw with rings. Built (row 446) | Taken, with the films | Section 4 (`ef-sorcery/findings/effects-follow-the-move.md`) |
-| **Impact frames** for one strong blow in each style | Taken | Section 6 (`ef-sorcery/findings/effects-follow-the-move.md`) |
+| **Impact frames** for one strong blow in each style. Built (row 447) | Taken | Section 6 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Finishing Black Flash:** grows, breaks through, throws 20 blocks | Look taken | Section 7 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **A struck player** has no energy skills and no Focus for 5 s. Each further one starts the 5 s anew | Taken | Section 8 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Each move twice in a Zone,** then crossed out. Each further one adds three quarters of its Zone | Taken | Section 9 (`ef-sorcery/findings/effects-follow-the-move.md`) |

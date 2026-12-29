@@ -30,7 +30,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Finds out where a blow of the bare hands has landed and which way it went, and lets {@link HitPicture} draw it there, or
- * {@link TimedHitPicture} when the timing was right, or {@link BlackFlashPicture} and {@link FlashThrough}.
+ * {@link TimedHitPicture} when the timing was right, or {@link BlackFlashPicture} and {@link FlashThrough}, and {@link ImpactFrame} for one strong blow of a style.
  * {@code client/hitstop/HitStopClient} calls it in the very frame in which the blow has arrived and the fighters are held.
  */
 public final class StyleHits {
@@ -107,6 +107,8 @@ public final class StyleHits {
             }
             BlackFlashMark.begins(target instanceof LivingEntity living ? living : null);
         } else if (aBlow) {
+            Vec3 there = place;
+            blowOf(blow.from()).ifPresent(hit -> ImpactFrame.begins(hit, attacker, target, there, partialTick));
             DrawnEffects.start(timed ? new TimedHitPicture(place, way, held) : new HitPicture(style, blow.look(), place, way, seenFromBehind(attacker, partialTick)), partialTick);
         }
     }
