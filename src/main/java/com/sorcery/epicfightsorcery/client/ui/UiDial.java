@@ -41,8 +41,9 @@ public final class UiDial {
         /** The nearest number a player can set. */
         double nearest(double wanted) {
             double inside = Math.max(this.min, Math.min(this.max, wanted));
-            // Through a whole number of steps, so that 0.1 thirty times is 3 and not 3.0000000000000013.
-            return Math.max(this.min, Math.min(this.max, Math.round(inside / this.step) / (double) Math.round(1.0 / this.step)));
+            double stepped = Math.round(inside / this.step) * this.step;
+            // Four digits are enough for every step, and so 0.1 three times is 0.3 and not 0.30000000000000004.
+            return Math.max(this.min, Math.min(this.max, Math.round(stepped * 10000.0) / 10000.0));
         }
 
         /** Where the number stands on the bar, 0 to 1. */
