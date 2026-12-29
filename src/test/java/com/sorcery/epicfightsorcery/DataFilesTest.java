@@ -14,6 +14,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -60,6 +64,21 @@ class DataFilesTest {
 
     private static List<String> cursedMobs() throws IOException {
         return values("/data/" + MOD + "/tags/entity_type/cursed_mobs.json");
+    }
+
+    /** The list is written by hand. A mob that is missing on it has no relic to drop and is not looked at by any other check here. */
+    @Test
+    void everyMobTheModRegistersIsOnTheListOfCursedMobs() throws IOException {
+        String code = Files.readString(Path.of("src/main/java/com/sorcery/epicfightsorcery/registry/SorceryEntities.java"));
+        Matcher entity = Pattern.compile("REGISTRY\\.register\\(\\s*\"(\\w+)\".*?MobCategory\\.(\\w+)", Pattern.DOTALL).matcher(code);
+        Set<String> mobs = new TreeSet<>();
+        while (entity.find()) {
+            if (!entity.group(2).equals("MISC")) {
+                mobs.add(MOD + ":" + entity.group(1));
+            }
+        }
+        assertFalse(mobs.isEmpty());
+        assertEquals(mobs, new TreeSet<>(cursedMobs()));
     }
 
     @Test
