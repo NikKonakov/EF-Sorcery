@@ -10,7 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** What a move does to the floor: dust of a leap and of a blow, a groove. */
+/** What a move does to the floor and to a wall: dust of a leap, a groove, a star of cracks. */
 class FloorDustTest {
 
     private static List<Landing.Now> heights(double... over) {
@@ -73,5 +73,29 @@ class FloorDustTest {
         assertEquals(0.0, groove.goesOn(new Vec3(0.0, 0.0, 1.0), 0x808080, 0, 0.1), "he stepped over it");
         assertEquals(0.0, groove.goesOn(new Vec3(0.0, 0.0, 9.0), 0x808080, 0, 0.2), "he was moved");
         assertEquals(0.5, groove.goesOn(new Vec3(0.0, 0.0, 9.5), 0x808080, 0, 0.3), 1.0E-9);
+    }
+
+    private static List<List<Vec3>> star(double untilX) {
+        return new WallStar(new Vec3(0.0, 1.0, 5.0), new Vec3(0.0, 0.0, -1.0), AirLook.BASE, 0x808080, 0, RandomSource.create(9L), on -> on.x < untilX).rays();
+    }
+
+    @Test
+    void theCracksLieFlatOnTheWallRoundTheBack() {
+        List<List<Vec3>> rays = star(100.0);
+        assertTrue(rays.size() >= 8);
+        for (List<Vec3> ray : rays) {
+            assertTrue(ray.stream().allMatch(on -> on.z < 5.0 && on.z > 4.95), "just before the wall: " + ray);
+            assertTrue(ray.getLast().distanceTo(new Vec3(0.0, 1.0, 5.0)) > 0.6, "it would stay hidden behind his back: " + ray);
+        }
+        assertTrue(rays.stream().anyMatch(ray -> ray.getLast().x > 0.6) && rays.stream().anyMatch(ray -> ray.getLast().x < -0.6));
+        assertTrue(rays.stream().anyMatch(ray -> ray.getLast().y > 1.2) && rays.stream().anyMatch(ray -> ray.getLast().y < 0.8));
+    }
+
+    @Test
+    void noCrackRunsOverTheEdgeOfTheWall() {
+        List<List<Vec3>> rays = star(0.3);
+        assertFalse(rays.isEmpty());
+        assertTrue(rays.stream().flatMap(List::stream).allMatch(on -> on.x < 0.3));
+        assertTrue(star(-100.0).isEmpty(), "and there is none without a wall");
     }
 }

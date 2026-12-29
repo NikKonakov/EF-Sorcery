@@ -5,7 +5,9 @@ import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -47,7 +49,8 @@ final class AgainstTheWall {
             // A wall has sent him back for this blow already: nothing more happens to him at it.
             return false;
         }
-        if (!isAtAWall()) {
+        BlockHitResult wall = wallBehindHim();
+        if (wall == null) {
             return true;
         }
         // With the Rebound and its price in the bar he comes back from the wall instead of standing stunned at it.
@@ -59,16 +62,18 @@ final class AgainstTheWall {
         // Whoever cannot be stunned, or has to get his turn, only stands at the wall.
         if (Stuns.stagger(target, seconds)) {
             FloorWave.crack(player, target.position(), CRACK);
+            SpecialFx.hitsWall(player, target, wall.getLocation(), Vec3.atLowerCornerOf(wall.getDirection().getNormal()));
             FightLog.note(player, target.getName().getString() + " hit a wall and is stunned.");
         }
         return false;
     }
 
-    /** Is there a block right behind him, on the way he goes? Half his height up, so that a slab or a stair is no wall. */
-    private boolean isAtAWall() {
+    /** The block right behind him, on the way he goes, or null. Half his height up, so that a slab or a stair is no wall. */
+    @Nullable
+    private BlockHitResult wallBehindHim() {
         Vec3 middle = target.position().add(0.0, Math.max(target.getBbHeight() / 2.0, target.maxUpStep() + 0.1), 0.0);
         BlockHitResult wall = target.level().clip(new ClipContext(middle, middle.add(goes.scale(target.getBbWidth() / 2.0 + TOUCHES)),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target));
-        return wall.getType() != HitResult.Type.MISS && -Vec3.atLowerCornerOf(wall.getDirection().getNormal()).dot(goes) > ACROSS;
+        return wall.getType() != HitResult.Type.MISS && -Vec3.atLowerCornerOf(wall.getDirection().getNormal()).dot(goes) > ACROSS ? wall : null;
     }
 }

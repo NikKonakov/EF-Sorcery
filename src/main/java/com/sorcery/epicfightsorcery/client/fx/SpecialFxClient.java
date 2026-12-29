@@ -205,6 +205,10 @@ public final class SpecialFxClient {
             }
             case WINDS_UP -> GatheringAir.at(level.getEntity(payload.playerId()), payload.actionId(), payload.durationTicks());
             case BLOW_GOES -> blowGoes(level, payload);
+            case IS_THROWN -> ThrownWay.of(level, level.getEntity(payload.playerId()), struck(level, payload), payload.durationTicks() / 20.0F, payload.seed());
+            case HITS_WALL -> WallStar.at(level, level.getEntity(payload.playerId()), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+            case DRIVES_AHEAD -> Furrow.ofHeels(level, level.getEntity(payload.playerId()), struck(level, payload), payload.durationTicks(), payload.seed());
+            case WAS_READY -> ReadyAnswer.at(level.getEntity(payload.playerId()), struck(level, payload), payload.blow() == 1);
         }
     }
 

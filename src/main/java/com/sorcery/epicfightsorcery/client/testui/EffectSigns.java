@@ -1065,6 +1065,34 @@ final class EffectSigns {
         "SSSSSSSSSSSS",
         "............");
 
+    static final UiSign THROWN_WAY = sign(
+        "............",
+        ".........cc.",
+        "ww......ccc.",
+        "..ww...cccc.",
+        "....wwcccc..",
+        "gg....ccc...",
+        "..gg.cc.....",
+        "....cc......",
+        "............",
+        ".s.......s..",
+        "sSs.ssssSSss",
+        "SSSSSSSSSSSS");
+
+    static final UiSign WALL_STAR = sign(
+        "ssssssssssss",
+        "sskssskssskS",
+        "ssskssksskss",
+        "sssskskskSss",
+        "skkssskkssss",
+        "ssskkkkkkkks",
+        "ssskskkkssss",
+        "sskssksksSss",
+        "skssskssksss",
+        "ssssskssskss",
+        "sSsssksssssS",
+        "ssssssssssss");
+
     static final UiSign FLOOR_PRESS = sign(
         "............",
         ".....yy.....",
@@ -1091,6 +1119,20 @@ final class EffectSigns {
         ".ccc...w...w",
         ".cc....w...w",
         "......w...w.",
+        "............");
+
+    static final UiSign READY_ANSWER = sign(
+        "............",
+        ".y...yy...y.",
+        "..y..yy..y..",
+        "...y....y...",
+        "....cccc....",
+        "yyy.cccc.yyy",
+        "yyy.cccc.yyy",
+        "....cccc....",
+        "...y....y...",
+        "..y..yy..y..",
+        ".y...yy...y.",
         "............");
 
     static final UiSign ZONE_WIRE = sign(
@@ -1334,8 +1376,11 @@ final class EffectSigns {
         signs.put(EffectSwitches.RUSH_LINES.shownName(), RUSH_LINES);
         signs.put(EffectSwitches.LEAP_DUST.shownName(), LEAP_DUST);
         signs.put(EffectSwitches.FURROW.shownName(), FURROW);
+        signs.put(EffectSwitches.THROWN_WAY.shownName(), THROWN_WAY);
+        signs.put(EffectSwitches.WALL_STAR.shownName(), WALL_STAR);
         signs.put(EffectSwitches.FLOOR_PRESS.shownName(), FLOOR_PRESS);
         signs.put(EffectSwitches.PUSHED_AIR.shownName(), PUSHED_AIR);
+        signs.put(EffectSwitches.READY_ANSWER.shownName(), READY_ANSWER);
         signs.put(EffectSwitches.TIMED_HIT.shownName(), TIMED_HIT);
         signs.put(EffectSwitches.TIMED_FIRE.shownName(), TIMED_FIRE);
         signs.put(EffectSwitches.DODGE.shownName(), DODGE);

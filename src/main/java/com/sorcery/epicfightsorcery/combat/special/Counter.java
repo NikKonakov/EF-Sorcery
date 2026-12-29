@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.combat.special.CounterRules.Incoming;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -80,6 +81,7 @@ final class Counter {
         cast.target = attacker;
         cast.next(SpecialCast.Part.ANSWER);
         HoldStun.hisBlowMissed(attacker);
+        SpecialFx.wasReady(player, attacker, true);
         patch.playAnimationSynchronized(SorcerySpecials.COUNTER_ANSWER, 0.0F);
         patch.setModelYRot(SpecialPaths.yawTo(player, attacker), true);
         FightLog.add(player, cast.move.words() + " slipped " + attacker.getName().getString(), "The answer follows.");

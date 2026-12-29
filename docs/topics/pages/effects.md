@@ -47,6 +47,10 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | **Zone on the body** | One piece for each second that is left, and the player chooses what it is: spikes (default), balls on a ring, tails that fall apart, rings on the arms, or the bolts of before. He chooses on F7, with the arrows of the small picture at the right edge; everybody sees his choice | `ZoneWings`, `ZoneShape` with one class for each look, `ZoneBodyLook`, `combat/flash/ZoneLook` |
 | **Edge of the screen** | Heartbeat at low health, fading colours, side of a blow, energy, new step | `ScreenEdge`, `LowHealthSign`, `NewStepArrows` |
 | **Mobs** | Red blocks on Cursed mobs; a tiny mob is torn by a strengthened last blow | `CurseOnMob`, `TornMob` |
+| **Air of a special** | Before a heavy blow splinters run into the limb. Behind the arm or leg the air is torn, beside a body that rushes stand lines, before both palms a wall of air runs ahead. With Focus the fire shows it instead | `GatheringAir`, `TornAir`, `RushLines`, `PushedAir`, `AirLook` |
+| **Weight on the floor** | A leap and a blow into the floor press dust out in a ring; the slide and the ram plough the floor | `LeapDust`, `PressedRing`, `Furrow` |
+| **Thrown bodies** | Lines beside whoever flies off, dust where he comes down, a star of cracks where his back meets a wall (Shoulder Shove, kick from behind) | `ThrownWay`, `WallStar` |
+| **Caught blow** | Counter: the enemy's strike goes past him. Brace: it breaks on his forearms | `ReadyAnswer` |
 | **Brawler's colour** | Raspberry, so that red belongs to the Black Flash alone | `client/BrawlerColour` |
 
 **Colours have a meaning:**
@@ -59,6 +63,8 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | Raspberry | Brawler |
 | Steel | Base |
 
+- **Which special shows what** stands in `combat/special/SpecialTraces`, one line for each move. Rows of quick blows and the stances have no air: their hits are the picture (decision 450)
+- **Weak:** the kick from behind and the liver blow show almost nothing of it, the side sweep little from behind; in first person most of it is behind the limb. Seen on drawn frames only, not in motion
 - Epic Fight's grey smoke is off; stones fly in its place. F7 "Dust" brings it back
 - Nothing here changes how a move plays. The server decides, the client draws
 
@@ -130,3 +136,5 @@ As of: December 29, 2026. PR 115 read at `531dd9ef` (one commit after `16000ff7`
 | The Brawler's raspberry is mixed in the game. It can become plain picture files, and the switch goes | The author's word after playing |
 | Four Black Flashes in one Zone may fill the picture. Each one that comes within 8 s of the last is drawn smaller, down to 0.6. Drawn, never seen in a fight | The author, in the game |
 | Code of the finishing Black Flash | Its rules |
+| Torn air: thin as it is, or 1.7 times as wide? | The author, by playing (decision 451) |
+| Still without a picture: whoever is held by the Lariat or dragged by the Side Sweep, a stance while it waits, the awakening, a new step as others see it | A look first |

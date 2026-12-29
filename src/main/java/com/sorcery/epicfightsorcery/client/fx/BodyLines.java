@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Speed lines round a body that flies or rushes: splinters of air that stay behind it along its way, as long as it is fast. They lie
- * round the body and not on it, so that whoever rushes and whoever he rushes at stay in sight. Plain geometry; {@link RushLines} says
- * whose body it is.
+ * round the body and not on it, so that whoever rushes and whoever he rushes at stay in sight. Plain geometry; {@link RushLines} and
+ * {@link ThrownWay} say whose body it is.
  */
 final class BodyLines {
 

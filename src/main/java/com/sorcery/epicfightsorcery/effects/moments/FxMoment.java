@@ -79,5 +79,13 @@ public enum FxMoment {
     /** He winds up for a heavy special that can still be broken off. The action is its clip and the length is until the blow begins. */
     WINDS_UP,
     /** The blow of a special begins, whether it meets somebody or not. The action is its clip, the shape says what it does to the air, and the reach is that of the dust where he comes down after a leap, 0 for none. */
-    BLOW_GOES
+    BLOW_GOES,
+    /** The first target tears off and flies away from a blow, when the length is over. */
+    IS_THROWN,
+    /** The first target is stopped by a wall. The place is on the face of the wall and the direction leads away from it. */
+    HITS_WALL,
+    /** He drives the first target before him for the length of the moment. */
+    DRIVES_AHEAD,
+    /** He has waited for a blow, and the first target has struck. The blow is 0 when his body takes it and 1 when it goes past him. */
+    WAS_READY
 }

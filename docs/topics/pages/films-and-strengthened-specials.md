@@ -62,7 +62,7 @@ As of: December 29, 2026.
 | **Charged sprint of the Brawler**, two variants | Waits for the author's pick | Picture (`ef-sorcery/next-pr/strengthened-specials/brawler-charged-sprint/sprint-a-b.png`) |
 | **Second Focus in the Vanishing Sprint** | Kept as an idea for later | Film (`ef-sorcery/next-pr/strengthened-specials/brawler-sprint-second/sprint-now-second.gif`), future ideas (`ef-sorcery/future-ideas.md`), section 28 |
 | **Guard Crash** (Base) and the strengthened **Shoulder Shove** | Drawn, the author did not take them | Maps (`ef-sorcery/next-pr/strengthened-specials/README.md`) |
-| **Places without an effect:** 92 rows, ten named first | A list, no looks proposed | Missing effects (`ef-sorcery/findings/effects-missing.md`) |
+| **Places without an effect:** made anew from the code, ten looks built | In the mod. What still shows nothing is in section 8 of the page `effects.md` | [Decision 450](../../plan/decisions/401-500.md) |
 
 ## 5. Films and drawings
 

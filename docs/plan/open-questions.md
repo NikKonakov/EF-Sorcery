@@ -21,6 +21,7 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | Should the cursed jump go farther? | [385](decisions/301-400.md) |
 | Are the marks on the combat icon the right ones? | [103](decisions/101-200.md) |
 | Which of the six studies from Codex becomes a move? The agent's pick: the Brawler's duck with two punches first, then the Powerhouse's lariat from standing | [animations.md](../content/animations.md#studies-to-watch-six-possible-new-moves) |
+| Is the torn air behind an arm or a leg wide enough, and is any of the ten new effects of the specials too much? | [450, 451](decisions/401-500.md) |
 
 ## Rules of the fight
 

@@ -305,6 +305,28 @@ public final class SpecialFx {
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
+    /** Server. A blow of this player throws somebody far. @param ticks until he tears off */
+    public static void isThrown(ServerPlayer player, Entity target, int ticks) {
+        aboutAnother(player, target, FxMoment.IS_THROWN, ticks);
+    }
+
+    /** Server. A wall has stopped somebody whom this player has sent into it. @param place on its face @param away from the wall, one block long */
+    public static void hitsWall(ServerPlayer player, Entity target, Vec3 place, Vec3 away) {
+        send(player, new SpecialFxPayload(FxMoment.HITS_WALL, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(target.getId()),
+            place.x, place.y, place.z, (float) away.x, (float) away.y, (float) away.z, 0.0F, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. He drives somebody before him. @param ticks until he lets go of him */
+    public static void drivesAhead(ServerPlayer player, Entity target, int ticks) {
+        aboutAnother(player, target, FxMoment.DRIVES_AHEAD, ticks);
+    }
+
+    /** Server. He has waited for this one's blow, and it has come. @param goesPast it does not meet him */
+    public static void wasReady(ServerPlayer player, Entity attacker, boolean goesPast) {
+        aboutOthers(player, List.of(attacker), FxMoment.WAS_READY, Vec3.ZERO, goesPast ? 1 : 0, 0.0F, 0);
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
         aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
     }

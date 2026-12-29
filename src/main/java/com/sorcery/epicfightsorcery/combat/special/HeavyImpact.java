@@ -227,6 +227,7 @@ public final class HeavyImpact {
             }
             if (target.isDeadOrDying()) {
                 LandingSound.tearsOff(cast, target, 0.0F);
+                SpecialTraces.tearsOff(patch.getOriginal(), target, 0.0F);
                 KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.SPECIAL.push(struck.hit()), SorceryConfig.SPECIAL.lift(struck.hit()),
                     struck.hit().whenItKills());
                 leavesATrail(patch, cast, target);
@@ -239,6 +240,7 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
+                SpecialTraces.tearsOff(patch.getOriginal(), target, 0.0F);
                 float inReach = Strengthened.throwsSoFar(cast, target);
                 if (inReach > 0.0F) {
                     SpecialEffects.throwSoFar(patch.getOriginal(), target, thrown, struck.hit(), inReach, struck.pushedFrom());

@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
@@ -659,6 +660,7 @@ public final class SpecialMoves {
         if (attacker.isAlive()) {
             HoldStun.afterParry(player, attacker, answer.clock(patch).after(BlowOutcome.MISSED).secondsUntil(answer.phases[0].contact));
         }
+        SpecialFx.wasReady(player, attacker, false);
         FightLog.note(player, "Braced against " + attacker.getName().getString() + ": the answer follows.");
     }
 

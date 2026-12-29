@@ -15,18 +15,21 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.types.AttackAnimation;
 
 /**
  * Feet that plough the floor: a dark groove with raised edges, low teeth of dust at its fresh end and a stone now and then. The foot of
- * the slide leaves one.
+ * the slide leaves one, and the heels of somebody who is driven backwards leave two, which shows that he braces himself.
  */
 final class Furrow implements DrawnEffect {
 
     /** Stones fly every so many blocks. */
     private static final double STONES_EVERY = 0.8;
     private static final double STONES_REACH = 0.25;
+    /** Half of the way between two heels, as a share of the body's width. */
+    private static final double HEELS = 0.28;
     /** A foot higher over the floor than this leaves none. */
     private static final double TOUCHES = 0.30;
 
@@ -51,6 +54,20 @@ final class Furrow implements DrawnEffect {
 
     private static float lastContact(AttackAnimation attack) {
         return attack.phases[attack.phases.length - 1].contact;
+    }
+
+    /** The heels of the one who is driven before the player. */
+    static void ofHeels(ClientLevel level, @Nullable Entity player, @Nullable LivingEntity target, int ticks, int seed) {
+        if (player == null || target == null || !EffectSwitches.FURROW.isOn()) {
+            return;
+        }
+        long until = level.getGameTime() + ticks;
+        DrawnEffects.start(new Furrow(level, seconds -> !DrawnEffects.isThere(target) || level.getGameTime() > until, partialTick -> {
+            Vec3 middle = target.getPosition(partialTick);
+            Vec3 way = middle.subtract(player.getPosition(partialTick)).multiply(1.0, 0.0, 1.0).normalize();
+            Vec3 aside = new Vec3(-way.z, 0.0, way.x).scale(target.getBbWidth() * HEELS);
+            return List.of(middle.add(aside), middle.subtract(aside));
+        }, 2, seed), 0.0F);
     }
 
     private Furrow(ClientLevel level, Predicate<Float> isOver, Function<Float, List<Vec3>> feet, int count, int seed) {

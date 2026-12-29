@@ -246,6 +246,7 @@ public final class SpecialBlows {
         if (cast.move != null && now.hit().throwsLoudly() && !staggers && !falls && !goesOnWithHim && share == 1.0F && !Strengthened.keepsThemNear(cast)
                 && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) {
             LandingSound.tearsOff(cast, event.getTarget(), clip.pictureSeconds(patch));
+            SpecialTraces.tearsOff(now.player(), event.getTarget(), clip.pictureSeconds(patch));
         }
         if (goesOnWithHim) {
             Chasing.seriesGoesOn(patch, cast.nextOfTheSeries);

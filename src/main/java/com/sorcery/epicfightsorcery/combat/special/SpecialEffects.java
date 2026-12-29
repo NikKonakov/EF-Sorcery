@@ -138,6 +138,9 @@ public final class SpecialEffects {
                 Stuns.stagger(target, hit.stunSeconds());
             } else if (Stuns.apply(target, hit.stunSeconds())) {
                 if (hit == SpecialHit.CRASH_RAM) {
+                    if (cast.carried.isEmpty()) {
+                        SpecialTraces.drivesAhead(player, cast, target);
+                    }
                     cast.carried.add(target);
                     return; // He goes along on the forearms first; the push comes when they open.
                 }

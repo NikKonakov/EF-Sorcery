@@ -91,6 +91,7 @@ final class Ramming {
             }
             Stuns.apply(enemy, SpecialHit.CRASH_RAM.stunSeconds());
             push(enemyPatch, from);
+            SpecialTraces.tearsOff(patch.getOriginal(), enemy, 0.0F);
         }
         cast.carried.clear();
     }

@@ -2,11 +2,15 @@ package com.sorcery.epicfightsorcery.combat.special;
 
 import com.sorcery.epicfightsorcery.effects.moments.FxShape;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What a special does to the air and to the floor beside its blow: something gathers in a heavy wind-up, the limb or the whole body
- * tears the air, and a leap comes down in dust. The blow itself has its picture already.
+ * tears the air, a leap comes down in dust, and whoever is thrown leaves a way behind him. The blow itself has its picture already.
  * <p>
  * Here stands which special does what; what it looks like is decided on the client. Only for the picture: no rule asks this class.
  * The specials of the Zone ({@code cast.move} is null) have a look of their own.
@@ -68,5 +72,19 @@ final class SpecialTraces {
         if (shape != FxShape.NONE) {
             SpecialFx.blowGoes(player, special.getRegistryName(), shape, cast.part == SpecialCast.Part.MOVE ? landingOf(cast.move) : 0.0F);
         }
+    }
+
+    /** Server. The ram has caught the first one and drives him ahead until the forearms open. */
+    static void drivesAhead(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+        AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
+        if (playing != null && SpecialMoves.clipOf(cast).get() instanceof SpecialAnimation clip) {
+            float left = clip.secondsUntil(patch, 0.0F, playing.getElapsedTime(), PlainSpecials.CRASH_THROWS);
+            SpecialFx.drivesAhead(patch.getOriginal(), target, Math.max(1, Math.round(left / TICK)));
+        }
+    }
+
+    /** Server. This one tears off now, or when the held picture of the blow is over. @param seconds real seconds until then */
+    static void tearsOff(ServerPlayer player, LivingEntity target, float seconds) {
+        SpecialFx.isThrown(player, target, Math.round(seconds / TICK));
     }
 }
