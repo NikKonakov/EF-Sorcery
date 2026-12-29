@@ -879,7 +879,8 @@ public final class ChaseGameTests {
             leave(patch);
         };
         helper.onEachTick(() -> {
-            if (husk.isRemoved()) {
+            // Somebody in a chunk that has only just been loaded does not tick yet, and no stun of his runs.
+            if (husk.isRemoved() || !helper.getLevel().isPositionEntityTicking(husk.blockPosition())) {
                 return;
             }
             tick[0]++;
@@ -1502,9 +1503,9 @@ public final class ChaseGameTests {
     // The three with a movement key
     // =====================================================================
 
-    /** A floor under the place of the tests, which hangs in the air; {@code floor} false takes it away again. */
+    /** A floor under the place of the tests, which hangs in the air; {@code floor} false takes it away again, wherever the player has got to. */
     static void floor(ServerPlayerPatch patch, boolean floor) {
-        BlockPos under = patch.getOriginal().blockPosition().below();
+        BlockPos under = BlockPos.containing(SpecialMoveGameTests.FIELD).below();
         for (BlockPos at : BlockPos.betweenClosed(under.offset(-3, 0, -4), under.offset(3, 0, 4))) {
             patch.getOriginal().level().setBlockAndUpdate(at, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());
         }
