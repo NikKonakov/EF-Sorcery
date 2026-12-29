@@ -12,6 +12,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -72,7 +73,9 @@ class SoundFilesTest {
     void everyFileIsMonoVorbis() throws IOException {
         try (Stream<Path> files = Files.walk(ASSETS.resolve("sounds"))) {
             // Music comes from no place, so it may be stereo.
-            for (Path file : files.filter(Files::isRegularFile).filter(file -> !file.startsWith(ASSETS.resolve("sounds").resolve("music"))).toList()) {
+            List<Path> placed = files.filter(Files::isRegularFile).filter(file -> !file.startsWith(ASSETS.resolve("sounds").resolve("music"))).toList();
+            assertFalse(placed.isEmpty());
+            for (Path file : placed) {
                 byte[] bytes = Files.readAllBytes(file);
                 String head = new String(bytes, 0, 64, StandardCharsets.ISO_8859_1);
                 int vorbis = head.indexOf("\u0001vorbis");
