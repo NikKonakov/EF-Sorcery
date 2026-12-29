@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,16 +65,30 @@ class DodgeMarksTest {
 
     @Test
     void aSpentOneFillsFromBelow() {
-        int[] before = null;
-        for (float next : new float[] {0.0F, 0.3F, 0.6F, 0.9F}) {
-            PixelGrid grid = drawn(marks(0, 1, next, false, true));
-            int[] column = new int[DodgeMarks.HEIGHT];
-            for (int row = 0; row < DodgeMarks.HEIGHT; row++) {
-                column[row] = grid.at(2 + (DodgeMarks.HEIGHT - 1) / 2 - row / 2, row + 1);
+        int[] empty = stroke(0.0F);
+        int before = 0;
+        for (float next : new float[] {0.3F, 0.6F, 0.9F}) {
+            int[] now = stroke(next);
+            int filled = 0;
+            while (filled < now.length && now[now.length - 1 - filled] != empty[now.length - 1 - filled]) {
+                filled++;
             }
-            assertTrue(before == null || !Arrays.equals(before, column), "at " + next);
-            before = column;
+            assertTrue(filled > before, "at " + next + " " + filled + " rows are filled");
+            assertTrue(filled < now.length, "at " + next + " it looks full already");
+            int above = now.length - filled;
+            assertArrayEquals(Arrays.copyOf(empty, above), Arrays.copyOf(now, above), "above the filled part at " + next);
+            before = filled;
         }
+    }
+
+    /** The colors of one stroke from its top row to its lowest, while the dodge it stands for comes back. */
+    private static int[] stroke(float next) {
+        PixelGrid grid = drawn(marks(0, 1, next, false, true));
+        int[] column = new int[DodgeMarks.HEIGHT];
+        for (int row = 0; row < DodgeMarks.HEIGHT; row++) {
+            column[row] = grid.at(2 + (DodgeMarks.HEIGHT - 1) / 2 - row / 2, row + 1);
+        }
+        return column;
     }
 
     /** The seconds until the next one: with a rest of 4 to 5 seconds the filling alone says too little. */

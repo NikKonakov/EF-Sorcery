@@ -9,6 +9,9 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.client.CameraType;
 import org.junit.jupiter.api.Test;
 
 /** The view kept between sessions: its words in the file of the screen's places, and when it is given back. */
@@ -25,9 +28,7 @@ class KeptViewTest {
     @Test
     void theNamesAreTheGamesOwn() {
         // ShoulderCamera finds the game's view by these names.
-        assertEquals("FIRST_PERSON", KeptView.FIRST_PERSON.name());
-        assertEquals("THIRD_PERSON_BACK", KeptView.THIRD_PERSON_BACK.name());
-        assertEquals("THIRD_PERSON_FRONT", KeptView.THIRD_PERSON_FRONT.name());
+        assertEquals(Stream.of(CameraType.values()).map(CameraType::name).collect(Collectors.toSet()), Stream.of(KeptView.values()).map(KeptView::name).collect(Collectors.toSet()));
     }
 
     @Test

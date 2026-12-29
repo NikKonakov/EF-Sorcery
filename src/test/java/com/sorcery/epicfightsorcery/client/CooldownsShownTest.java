@@ -33,6 +33,16 @@ class CooldownsShownTest {
         assertTrue(shown.show(List.of(), 1252, 0.0F).isEmpty());
     }
 
+    /** The one that runs on is another move, so it does not take the place of the one that is over. */
+    @Test
+    void theChainsOfOneFallWhileAnotherStillWaits() {
+        shown.show(List.of(LEAP, STORM), 1239, 0.0F);
+        List<Cooling> both = shown.show(List.of(STORM), 1243, 0.0F);
+        assertEquals(List.of(SpecialMove.CHASE_STORM, SpecialMove.CHASE_FORWARD), both.stream().map(Cooling::move).toList());
+        assertTrue(both.getFirst().waits());
+        assertFalse(both.getLast().waits());
+    }
+
     @Test
     void oneThatIsEndedEarlyTearsAtOnce() {
         shown.show(List.of(LEAP), 1100, 0.0F);
