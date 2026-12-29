@@ -76,6 +76,7 @@ class StanceWindupTest {
     @Test
     void aWindupOfNoTimeCompletesOnTheFirstTick() {
         windup.begin(20.0F);
+        assertEquals(0.0F, windup.progress(0), 0.0F, "there is no way to show");
         assertEquals(StanceWindup.Step.DONE, windup.tick(20.0F, 0));
     }
 

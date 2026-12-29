@@ -55,11 +55,14 @@ class FocusGainRulesTest {
     void theMixIsOverAfterSixSeconds() {
         Memory memory = new Memory();
         fist(Action.PARRY, memory, 1000L);
-        assertEquals(Mix.MIXED, FocusGainRules.gain(Action.BLOW, false, memory, 1120L, DEFAULTS).mix(), "after exactly 6 seconds");
+        Gain inTime = FocusGainRules.gain(Action.BLOW, false, memory, 1120L, DEFAULTS);
+        assertEquals(Mix.MIXED, inTime.mix(), "after exactly 6 seconds");
+        assertTrue(inTime.isDoubled());
         Memory late = new Memory();
         fist(Action.PARRY, late, 1000L);
         Gain blow = FocusGainRules.gain(Action.BLOW, false, late, 1121L, DEFAULTS);
         assertEquals(Mix.PLAIN, blow.mix());
+        assertFalse(blow.isDoubled());
         assertEquals(0.06F, blow.amount(), CLOSE);
         // And a defence that comes more than 6 seconds after the last blow is a defence only.
         assertEquals(Mix.DEFENCE_ONLY, FocusGainRules.gain(Action.DODGE, false, late, 1121L + 121L, DEFAULTS).mix());

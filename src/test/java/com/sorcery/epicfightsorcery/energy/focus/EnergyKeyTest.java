@@ -364,4 +364,25 @@ class EnergyKeyTest {
         key.down(124L, LASTS, BUSY, HOLD);
         assertEquals(-1L, key.ticksFromThePressBefore(), "the press before was a timed hit: it holds nothing off");
     }
+
+    /** The switch was off: the press that turns it on in the middle of a blow is a new call, like any other. */
+    @Test
+    void theSwitchTurnedOnInTheMiddleOfABlowCallsAnew() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, BUSY, SWITCH);
+        assertEquals(5, key.ticksUntilItIsThere(100L, 5));
+    }
+
+    /** With the switch on a press that times a hit changes nothing. Without it the finger holds the key from that press on. */
+    @Test
+    void aPressThatTurnsOutATimedHitKeepsItsOwnMomentWithoutTheSwitch() {
+        EnergyKey key = new EnergyKey();
+        key.down(100L, LASTS, IDLE, HOLD);
+        key.itIsThere();
+        key.up();
+        key.used();
+        key.down(200L, LASTS, BUSY, HOLD);
+        key.turnedOutATimedHit();
+        assertEquals(3, key.ticksUntilItIsThere(202L, 5), "and not at once, as if it had been on since the first press");
+    }
 }

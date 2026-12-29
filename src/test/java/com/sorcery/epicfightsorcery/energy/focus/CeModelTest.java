@@ -571,4 +571,11 @@ class CeModelTest {
         assertEquals(0, CeModel.ticksUntilEmpty(0.0F, 0.1F, tuning));
         assertEquals(Integer.MAX_VALUE, CeModel.ticksUntilEmpty(full, 0.0F, tuning), "a pool that does not run down never ends");
     }
+
+    @Test
+    void theGainFollowsTheNumbersOfTheSettings() {
+        CeTuning generous = new CeTuning(7, 20, 0.70F, 2.0F, 0.25F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 6.0F);
+        assertEquals(12.0F, CeModel.gainOnHitDealt(6.0F, 20.0F, 1.0F, generous), CLOSE, "two for each point he deals");
+        assertEquals(1.5F, CeModel.gainOnHitTaken(6.0F, 20.0F, 1.0F, generous), CLOSE, "a quarter for each point he takes");
+    }
 }

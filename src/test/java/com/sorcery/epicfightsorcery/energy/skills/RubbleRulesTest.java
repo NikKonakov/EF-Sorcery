@@ -53,8 +53,9 @@ class RubbleRulesTest {
     /** Right over his head or behind him it is still a throw ahead. */
     @Test
     void itIsAlwaysAThrowAhead() {
-        assertTrue(Double.isFinite(RubbleRules.steepness(0.0, 6.0, SPEED)));
-        assertTrue(Double.isFinite(RubbleRules.steepness(-3.0, -2.0, SPEED)));
+        // Right above him, and behind him: never straight up or over his head.
+        assertEquals(80.0, RubbleRules.steepness(0.0, 6.0, SPEED), 10.0 - 0.5);
+        assertEquals(0.0, RubbleRules.steepness(-3.0, -2.0, SPEED), 90.0 - 0.5);
     }
 
     /** The moments come in the order of the move, and the strengthened form is bigger and hits harder. */

@@ -82,4 +82,19 @@ class StartedSkillStateTest {
         assertFalse(this.state.wasTheKeyOn(pressed + LATELY + 1, LATELY));
         assertTrue(this.state.isOver(pressed + LATELY + 1, LATELY));
     }
+
+    /** A blow that is held still on the screen has the same second for several ticks. */
+    @Test
+    void aBlowThatStandsStillIsTheSameBlow() {
+        blow(true, JAB, false, 0.3F);
+        blow(false, JAB, false, 0.3F);
+        assertTrue(this.state.pierces(JAB));
+    }
+
+    @Test
+    void aBlowBegunAgainOnTheWayOverIntoItIsAnother() {
+        blow(true, JAB, true, 0.05F);
+        blow(false, JAB, true, 0.02F);
+        assertFalse(this.state.pierces(JAB));
+    }
 }

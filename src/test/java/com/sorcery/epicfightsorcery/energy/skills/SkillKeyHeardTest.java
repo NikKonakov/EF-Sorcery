@@ -102,4 +102,14 @@ class SkillKeyHeardTest {
         heard.tick(KEY, SHOWN, 4, 0, 0);
         assertEquals(Says.OUT, heard.tick(!KEY, SHOWN, 5, 0, 0));
     }
+
+    /** The server may have taken it from his forearms in the very tick in which the key comes up. */
+    @Test
+    void energyThatIsGoneInTheTickOfTheKeyIsHeardGoingOut() {
+        at(0, !KEY, !SHOWN);
+        at(1, KEY, !SHOWN);
+        assertEquals(Says.LIT, at(3, KEY, SHOWN));
+        at(29, KEY, SHOWN);
+        assertEquals(Says.OUT, at(30, !KEY, !SHOWN));
+    }
 }

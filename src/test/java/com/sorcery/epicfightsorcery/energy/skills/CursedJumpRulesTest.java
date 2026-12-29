@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.core.data.JumpShown;
 import com.sorcery.epicfightsorcery.energy.skills.JumpKeyState.Now;
 import org.junit.jupiter.api.Test;
 
@@ -290,5 +291,85 @@ class CursedJumpRulesTest {
         hold(JumpKeyState.TAP + 5);
         this.key.tick(false, false, true, false);
         assertEquals(Now.PUSH, this.key.tick(true, false, false, true));
+    }
+
+    @Test
+    void offAnEdgeRightAfterTheLandingIsAnotherFall() {
+        this.state.leaves(64.0, 6.0);
+        this.state.watchesTheFall(true, false, 0.0);
+        this.state.watchesTheFall(true, false, 0.0);
+        this.state.watchesTheFall(false, false, 0.0);
+        assertTrue(this.state.hasItsFallToCome(), "his feet leave the ground a moment after the jump: that is this jump");
+        this.state.watchesTheFall(true, false, 0.0);
+        assertTrue(this.state.hasItsFallToCome(), "he has just landed");
+        this.state.watchesTheFall(false, false, 0.0);
+        assertFalse(this.state.hasItsFallToCome());
+        assertEquals(5.0, this.state.fallThatCounts(5.0, 50.0), CLOSE, "all of it counts");
+    }
+
+    /** Slow falling makes the game forget what he fell. Only a push may bring that back, and only what he fell before it. */
+    @Test
+    void aPushOnTheWayUpHasNoFallToRemember() {
+        this.state.leaves(64.0, 6.0);
+        this.state.isLifted(1.2, 0.0);
+        this.state.watchesTheFall(false, false, 0.0);
+        this.state.watchesTheFall(false, false, 5.0);
+        this.state.watchesTheFall(false, false, 0.0);
+        assertEquals(10.0 - 6.0 - 1.2, this.state.fallThatCounts(10.0, 64.0), CLOSE);
+    }
+
+    /** His own game leaves the ground a little before the server sees it. */
+    @Test
+    void theTicksOnTheGroundAreNoPartOfTheFlightAtAnEnemy() {
+        this.state.fliesAtHim(12);
+        for (int tick = 0; tick < 3; tick++) {
+            this.state.tick(true);
+        }
+        for (int tick = 0; tick < 6; tick++) {
+            this.state.tick(false);
+        }
+        assertFalse(this.state.isNearlyThere(5));
+        this.state.tick(false);
+        assertTrue(this.state.isNearlyThere(5));
+    }
+
+    @Test
+    void whoeverFliesAtAnEnemyHasNoPushOnTheWay() {
+        this.state.jumpsPlainly(64.0);
+        this.state.pushes().tick(false, false);
+        assertEquals(2, this.state.pushes().left(2));
+        this.state.fliesAtHim(12);
+        assertEquals(0, this.state.pushes().left(2));
+    }
+
+    @Test
+    void theEnemyHeAimsAtIsForgottenWithTheJump() {
+        assertEquals(JumpShown.NOBODY, this.state.aimsAt());
+        this.state.begins();
+        this.state.aimsAt(7, 0.6F);
+        assertEquals(7, this.state.aimsAt());
+        assertEquals(0.6F, this.state.chargedBefore());
+        this.state.ends();
+        assertEquals(JumpShown.NOBODY, this.state.aimsAt());
+        assertEquals(0.0F, this.state.chargedBefore());
+        this.state.aimsAt(7, 0.6F);
+        this.state.begins();
+        assertEquals(JumpShown.NOBODY, this.state.aimsAt(), "the next jump looks for its own");
+    }
+
+    @Test
+    void theSkillKeyMayComeAsLateAsATapAfterTheJumpKey() {
+        for (int tick = 0; tick < JumpKeyState.TAP; tick++) {
+            assertEquals(Now.AS_PRESSED, this.key.tick(true, false, true, false));
+        }
+        assertEquals(Now.HOLD_BACK, this.key.tick(true, true, true, false));
+    }
+
+    @Test
+    void aNewPlayerObjectKnowsNothingOfTheKeyBefore() {
+        hold(JumpKeyState.TAP + 5);
+        this.key.reset();
+        assertEquals(Now.AS_PRESSED, this.key.tick(false, false, true, false), "nobody lets go of a charge that is gone");
+        assertEquals(Now.HOLD_BACK, this.key.tick(true, true, true, false));
     }
 }

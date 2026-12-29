@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import org.junit.jupiter.api.Test;
 
 /** The rules of the skills of cursed energy, one rule per test. They need no Minecraft: {@link EnergyRules} is plain Java. */
@@ -104,5 +105,12 @@ class EnergyRulesTest {
         assertFalse(EnergyRules.fliesFastEnough(0.1, 5.0));
         assertFalse(EnergyRules.fliesFastEnough(0.0, 0.0));
         assertFalse(EnergyRules.fliesFastEnough(Double.NaN, 5.0));
+    }
+
+    @Test
+    void theRestAsASpanEndsWhenItMayBeUsedAgain() {
+        assertEquals(new Rest(1000L, 1600L), EnergyRules.rest(1599L, 1000L, 600));
+        assertEquals(Rest.OVER, EnergyRules.rest(1600L, 1000L, 600));
+        assertEquals(Rest.OVER, EnergyRules.rest(1000L, EnergyRules.NEVER_USED, 600));
     }
 }
