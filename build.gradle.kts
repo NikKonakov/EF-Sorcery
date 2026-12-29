@@ -123,8 +123,16 @@ dependencies {
 tasks.matching { it.name == "runGameTestServer" }.configureEach {
     val loaderSettings = gameTestFolder.file("config/fml.toml").asFile
     doFirst {
+        // A settings file keeps the numbers it was written with, and the tests are to see those of the code.
+        delete(gameTestFolder.file("config/epicfight_sorcery-server.toml"))
         loaderSettings.parentFile.mkdirs()
         loaderSettings.writeText("disableConfigWatcher = true\n")
+    }
+}
+// The game that plays by itself begins with the numbers of the code as well.
+tasks.matching { it.name == "runClientCheck" }.configureEach {
+    doFirst {
+        delete(layout.projectDirectory.file("run/client-check/config/epicfight_sorcery-server.toml"))
     }
 }
 
