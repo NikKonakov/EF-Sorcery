@@ -606,7 +606,7 @@ class SorceryConfigTest {
     }
 
     @Test
-    void everyProfileNumberOfTheConfigStartsAtThePlansNumber() {
+    void everyProfileNumberOfTheConfigStartsAtTheNumberOfItsProfile() {
         // One source for each number: the config takes its defaults from BalanceProfile.defaults().
         for (BalanceProfile profile : BalanceProfile.values()) {
             String section = "profile." + profile.id() + ".";
@@ -620,17 +620,10 @@ class SorceryConfigTest {
         }
     }
 
-    /**
-     * The author's rule (plan decision 1.8): a charge never pays for itself. The punches that
-     * one full Focus pays for, one per impact, give back less cursed energy than the charge
-     * cost. Checked with the config's own defaults over every profile, every number of impacts
-     * (1 at Lag to 4 at Mastery) and every fighting style. The second impacts give nothing back.
-     */
     @Test
     void theWeakestSecondImpactIsStillWorthMoreThanAPlainPunch() {
-        // The charge left the fist and travels in the second impact. It must stay the bigger
-        // part, or charging is not worth its cursed energy: the smallest energy of a full Focus
-        // (Balanced, Lag) is more than the plain punch it follows.
+        // The energy left the fist and travels in the second impact. It must stay the bigger part, or a
+        // full Focus is not worth earning: the smallest energy of one (Lag) is more than the punch it follows.
         for (BalanceProfile profile : BalanceProfile.values()) {
             double punch = (1.0 + profile.damage(DamageKey.FIST_BONUS)) * profile.damage(DamageKey.FIST_MULTIPLIER);
             assertTrue(defaultOf("profile." + profile.id() + ".energyDamageLag") > punch, profile.id());

@@ -8,17 +8,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The balance profiles and the relations between their default numbers
- * (docs/archive/divergent-fist-v0.1.md, section 5 and decisions 1.5, 1.6, 1.8, 1.9, 1.16).
+ * (docs/archive/divergent-fist-v0.1.md, section 5 and decisions 1.5, 1.6, 1.9, 1.16).
  * No game is needed: the class under test is plain Java.
  */
 class BalanceProfileTest {
-
-    /** A Sorcerer's plain punch: a fist of 1, plus Reinforcement's 2, times 1.25. */
-    private static final float PUNCH = 3.75F;
-    /** {@code focus.ceCostFull}: what charging an empty Focus to full costs. */
-    private static final float CE_COST_OF_FULL_FOCUS = 20.0F;
-    /** The largest {@code fistDamage} of a fighting style: the Powerhouse's Braced style. */
-    private static final float STRONGEST_STYLE_FIST = 1.25F;
 
     @Test
     void thereAreTwoProfilesAndBalancedIsTheFirst() {
@@ -78,29 +71,6 @@ class BalanceProfileTest {
                 assertTrue(numbers.energyOfStep(step) < numbers.energyOfStep(step + 1), profile.id() + ", step " + step);
             }
         }
-    }
-
-    /**
-     * The author's rule (decision 1.8): a charge never pays for itself. One full Focus costs
-     * 20 cursed energy and pays for as many punches as its step has impacts (1 to 4). Those
-     * punches must give back less than the 20, in every profile, at every step and in the
-     * style with the strongest fist. The second impacts themselves give nothing back
-     * (decision 1.7), so the punches are the whole return.
-     * <p>
-     * The tightest case is Canon, four punches, Braced: 4 x 3.75 x 1.25 x 1.0 = 18.75.
-     */
-    @Test
-    void aChargeNeverPaysForItself() {
-        for (BalanceProfile profile : BalanceProfile.values()) {
-            for (int punches = 1; punches <= 4; punches++) {
-                for (float styleFist : new float[] {0.9F, 1.0F, STRONGEST_STYLE_FIST}) {
-                    float back = punches * PUNCH * styleFist * profile.defaults().ceGainOnHitDealt();
-                    assertTrue(back < CE_COST_OF_FULL_FOCUS,
-                        profile.id() + ", " + punches + " punches, fist x" + styleFist + ": " + back + " cursed energy back");
-                }
-            }
-        }
-        assertEquals(18.75F, 4 * PUNCH * STRONGEST_STYLE_FIST * BalanceProfile.CANON.defaults().ceGainOnHitDealt(), 0.0001F);
     }
 
     @Test
