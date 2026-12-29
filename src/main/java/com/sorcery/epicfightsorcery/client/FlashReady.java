@@ -24,7 +24,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
  * What the screen of a player with a full gauge says about his Focus: a special is a Black Flash only with its energy, unless it is the answer out of a
- * stance ({@link SpecialMove#waitsForABlow}) or a move of the Zone ({@link #iconInTheZone}). The server decides
+ * stance ({@link SpecialMove#waitsForABlow}) or a Zone special ({@link #iconInTheZone}). The server decides
  * ({@code combat/special/Strengthened.hasEnergyForABlackFlash}); this goes by what it has told.
  */
 public final class FlashReady {

@@ -354,7 +354,7 @@ public final class SpecialPaths {
     }
 
     /**
-     * The way of a special of the Zone after its stance ({@link ZoneForm}), straight to where his body faces now: as far as set, and up to the first one ahead who
+     * The way of a Zone special after its stance ({@link ZoneForm}), straight to where his body faces now: as far as set, and up to the first one ahead who
      * stops him, wherever that one has gone meanwhile. There he waits for the blow. Before he sets out everybody stops him, so that nobody is behind him then.
      *
      * @param blocks   the whole way

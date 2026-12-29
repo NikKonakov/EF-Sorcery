@@ -73,7 +73,7 @@ public final class PressDecision {
      *                          then followUpIsOpen says when that is over
      * @param newPartIsOfUse    the new part would do something to whoever is there; with a golem or no room it would not
      * @param followUpIsOpen    its blow has met somebody whom the follow-up reaches
-     * @param isOneOfTheZone    without Focus it is the move of the Zone here ({@link ZoneForm}); one that runs: it is that one
+     * @param isOneOfTheZone    without Focus it is the Zone special here ({@link ZoneForm}); one that runs: it is that one
      */
     public record Moment(int startEnds, int untilItsBlow, int untilItIsSettled, int untilTheFollowUp, int lateTicks, boolean newPartIsOfUse, boolean followUpIsOpen,
         boolean isOneOfTheZone) {}

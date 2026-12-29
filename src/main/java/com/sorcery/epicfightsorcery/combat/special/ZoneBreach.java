@@ -13,7 +13,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * the line, or at the end of the way, he opens his guard and strikes with the right fist, which is the next Black Flash: a quarter of a second in which nothing
  * covers him. It is his move against one who shoots or strikes first.
  * <p>
- * With Focus the key gives the flying kick of everywhere. What it shares with the other moves of the Zone is in {@link ZoneForm}. The blows are stopped in
+ * With Focus the key gives the flying kick of everywhere. What it shares with the other Zone specials is in {@link ZoneForm}. The blows are stopped in
  * {@link SpecialProtection}, the way is {@link SpecialPaths#runsInTheZone}, the times are in {@link ZoneBreachRules}.
  */
 public final class ZoneBreach extends ZoneForm {

@@ -241,7 +241,7 @@ class PressDecisionTest {
             isTrue(answer.told() != Told.TOO_LATE || isRunning && facts.move().kind() == Kind.SLOW && press.sinceItBegan() > START, "only a slow one says too late", facts, answer);
             isTrue(answer.told() != Told.TOO_LITTLE_FOCUS || stock.focus() < 0.66F, "too little only when it is", facts, answer);
             isTrue(comes != Comes.THE_FOLLOW_UP_ALONE || !beforeItsBlow && (facts.move().kind() == Kind.WITH_A_FOLLOW_UP || facts.move().kind() == Kind.FAST && moment.untilItsBlow() == 0), "the follow-up alone only after the blow", facts, answer);
-            isTrue(comes != Comes.THE_MOVE_OF_THE_ZONE || moment.isOneOfTheZone() && !isRunning, "the move of the Zone only there", facts, answer);
+            isTrue(comes != Comes.THE_MOVE_OF_THE_ZONE || moment.isOneOfTheZone() && !isRunning, "the Zone special only there", facts, answer);
             isTrue(!comes.isEnergy() || !beforeItsBlow || answer.theFocusComes() == 0 || answer.theFocusComes() < moment.untilItsBlow(), "the Focus is there before the blow", facts, answer);
         });
         assertEquals(22_413_312, howMany);

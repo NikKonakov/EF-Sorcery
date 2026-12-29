@@ -38,7 +38,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * A special that would be a Black Flash if he pressed now stands in a frame of black and red.
  * <p>
  * The frame also says which special a press gives: it burns in the colour of the Focus for the strengthened one, and it is bitten
- * for the special of the Zone ({@link SpecialFrame}).
+ * for the Zone special ({@link SpecialFrame}).
  * <p>
  * In the state after a Black Flash the special on the run shows what the Zone makes of it, unless the energy key is on ({@link FlashReady#iconInTheZone}).
  * <p>
@@ -160,7 +160,7 @@ public final class SpecialSlotIcon {
     /** The energy key is on, and with a press now this special would be a Black Flash: his gauge is full, and still will be when the blow lands. */
     private static boolean isABlackFlashNow(PlayerPatch<?> patch, SpecialMove move, FightingStyle style) {
         Player player = patch.getOriginal();
-        // A special of the Zone comes only when the Zone lasts until its blow, and the gauge stays full for as long as the Zone lasts.
+        // A Zone special comes only when the Zone lasts until its blow, and the gauge stays full for as long as the Zone lasts.
         return FlashReady.comesNow(player, move) && (FlashReady.iconInTheZone(player, move).isPresent()
             ? SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) : FlashReady.isPromised(patch, move, style));
     }

@@ -6,7 +6,8 @@ import java.util.Optional;
 
 /**
  * What the special out of a run becomes in the state after a Black Flash, one for each style ({@link ZoneForm}): the one table that the server, the screen and
- * the book ask. Plain Java without a Minecraft import.
+ * the book ask. For the player they are the Zone specials; the zone attack is something else, the sweep out of the block
+ * ({@code combat/defense/GuardZone}). Plain Java without a Minecraft import.
  */
 public enum ZoneMove {
     /** The Brawler: a stance, a glide that the player steers, a fist ({@link ZoneGlide}). */

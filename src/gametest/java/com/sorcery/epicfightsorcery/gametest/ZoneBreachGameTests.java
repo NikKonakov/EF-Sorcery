@@ -228,14 +228,14 @@ public final class ZoneBreachGameTests {
                     Zone.tick(one.fight.player);
                 }
             } else if (what.equals("switched off")) {
-                TestSwitch.ZONE_ATTACKS.flip(one.fight.player);
+                TestSwitch.ZONE_SPECIALS.flip(one.fight.player);
             } else {
                 one.withFocus = what.equals("with Focus");
             }
             one.runs();
             one.presses(12, () -> { });
             if (what.equals("switched off")) {
-                TestSwitch.ZONE_ATTACKS.flip(one.fight.player);
+                TestSwitch.ZONE_SPECIALS.flip(one.fight.player);
             }
             one.ends(what, one.standsAt == ZoneRun.NEVER && one.kicks, wrong);
         }

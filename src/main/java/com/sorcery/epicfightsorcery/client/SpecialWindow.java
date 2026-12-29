@@ -64,7 +64,7 @@ public final class SpecialWindow {
     }
 
     /**
-     * The window with the bites of {@link SpecialFrame} out of it, for the special of the Zone: worked out of the style's own
+     * The window with the bites of {@link SpecialFrame} out of it, for the Zone special: worked out of the style's own
      * picture as it is loaded, so that a new color or a resource pack's window is bitten too.
      *
      * @param ringed with the rings round a special that would be a Black Flash; the bites go through them

@@ -874,7 +874,7 @@ final class MenuSigns {
         "..rr....rr..",
         "...rrrrrr...");
 
-    static final UiSign ZONE_ATTACKS = EffectSigns.sign(
+    static final UiSign ZONE_SPECIALS = EffectSigns.sign(
         "...rrrrrr...",
         "..rr....rr..",
         ".rr......rr.",
@@ -1448,7 +1448,7 @@ final class MenuSigns {
         Map.entry("Zone", ZONE),
         Map.entry("Zone rest", ZONE_REST),
         Map.entry("New moves", ZONE_MOVES),
-        Map.entry("Zone attacks", ZONE_ATTACKS),
+        Map.entry("Zone specials", ZONE_SPECIALS),
         Map.entry("Zone waits", ZONE_WAITS),
         Map.entry("Flash check", FLASH_CHECK),
         Map.entry("Zone music", ZONE_MUSIC),

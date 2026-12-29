@@ -14,7 +14,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 /**
- * The clip in which he stands and charges before a special of the Zone ({@link ZoneForm}). Only the stance itself is played slower or faster, so that he sets out when
+ * The clip in which he stands and charges before a Zone special ({@link ZoneForm}). Only the stance itself is played slower or faster, so that he sets out when
  * the setting says ({@link StancePace}). It has no end of its own: before its last picture the next clip takes over. While the player's look may not turn him, every
  * side turns his body by itself.
  */

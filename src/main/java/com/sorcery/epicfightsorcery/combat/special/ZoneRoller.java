@@ -20,7 +20,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * gets the Black Flash. It is his move for a crowd.
  * <p>
  * Whoever cannot be stunned, a golem for example, and whoever holds his guard up is not taken along: there he stops and strikes at once, and a guard stops the fists.
- * A wall stops him too. With Focus the key gives the dropkick of everywhere. What it shares with the other moves of the Zone is in {@link ZoneForm}.
+ * A wall stops him too. With Focus the key gives the dropkick of everywhere. What it shares with the other Zone specials is in {@link ZoneForm}.
  * <p>
  * Server only, but for {@link #letsHimThrough}; the way is {@link SpecialPaths#runsInTheZone}, the times are in {@link ZoneRollerRules}.
  */

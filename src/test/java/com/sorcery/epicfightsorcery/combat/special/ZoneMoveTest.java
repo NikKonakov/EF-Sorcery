@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The table of the moves of the Zone. */
+/** The table of the Zone specials. */
 class ZoneMoveTest {
 
     @Test
@@ -22,7 +22,7 @@ class ZoneMoveTest {
         assertEquals(FightingStyle.values().length, ZoneMove.values().length);
     }
 
-    /** Who stops while his special waits for the Focus gets the move of the Zone all the same, but for the Trickster. */
+    /** Who stops while his special waits for the Focus gets the Zone special all the same, but for the Trickster. */
     @Test
     void onlyTheTricksterHasToRunStillWhenItBegins() {
         assertEquals(List.of(ZoneMove.SHADOW), Arrays.stream(ZoneMove.values()).filter(ZoneMove::onlyOutOfARun).toList());

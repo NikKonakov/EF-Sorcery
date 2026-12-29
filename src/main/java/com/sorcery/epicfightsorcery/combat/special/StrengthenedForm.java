@@ -168,7 +168,7 @@ abstract class StrengthenedForm {
     /** No clip of it plays any more: it is over, or something has broken it off. */
     void isOver(ServerPlayer player, SpecialCast cast) {}
 
-    /** Is its blow a Black Flash at a full gauge although it has no energy? Only the moves of the Zone ({@link ZoneForm}). */
+    /** Is its blow a Black Flash at a full gauge although it has no energy? Only the Zone specials ({@link ZoneForm}). */
     boolean isABlackFlashWithoutFocus() {
         return false;
     }

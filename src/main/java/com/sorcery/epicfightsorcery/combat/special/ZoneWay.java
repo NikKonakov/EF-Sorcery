@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
 /**
- * The way of a special of the Zone ({@link ZoneForm}) from the moment he sets out: as many blocks as set, in the time of the drawing. Up to that moment he goes as
+ * The way of a Zone special ({@link ZoneForm}) from the moment he sets out: as many blocks as set, in the time of the drawing. Up to that moment he goes as
  * drawn. Plain Java without a Minecraft import.
  *
  * @param setsOut     seconds in the clip

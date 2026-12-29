@@ -79,7 +79,7 @@ public final class EffectSwitches {
     public static final ClientSwitch DUST = ClientSwitch.offUntilAsked("dust", "Dust", "Epic Fight's grey smoke over a floor that cracks widely, as it was before. Off, only stones fly");
 
     public static final ClientSwitch BURNING_NAMES = ClientSwitch.of("names", "Burning names", "On the Moves page the names of the specials break up and burn while the energy key is held. Off, they only change");
-    public static final ClientSwitch SPECIAL_FRAMES = ClientSwitch.of("frames", "Special frames", "The frame round the special's icon says which special a press gives: it burns blue for the strengthened one, and it is bitten in black and red for the special of the Zone. Off, the frame is the same for all three");
+    public static final ClientSwitch SPECIAL_FRAMES = ClientSwitch.of("frames", "Special frames", "The frame round the special's icon says which special a press gives: it burns blue for the strengthened one, and it is bitten in black and red for the Zone special. Off, the frame is the same for all three");
 
     // Sounds, switched as they are about to be played (SwitchedSounds).
     public static final ClientSwitch ENERGY_VOICE = ClientSwitch.of("voice", "Voice of energy", "Cursed energy is heard where it is spent: at the Thorns, in the quick dash and under its steps, as an Outburst is taken and as it lands, at Pierce, the Ricochet, the Rubble and breaking free, and in the way into the plain style's stance. Off, that stance has the bowl of the Focus and the others are silent. The steps are heard only with the picture \"Cursed dash\" on");

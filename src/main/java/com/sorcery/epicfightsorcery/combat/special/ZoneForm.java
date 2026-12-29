@@ -103,7 +103,7 @@ public abstract class ZoneForm extends StrengthenedForm {
     public static Optional<ZoneMove> shown(Player player) {
         SorceryView view = SorceryPlayers.view(player);
         TestPanel.Snapshot switches = player.getData(SorceryAttachments.CLIENT_TEST_PANEL);
-        return ZoneMove.of(view.fightingStyle()).filter(move -> !TestSwitch.ZONE_ATTACKS.isChangedIn(switches)
+        return ZoneMove.of(view.fightingStyle()).filter(move -> !TestSwitch.ZONE_SPECIALS.isChangedIn(switches)
             && view.zone().secondsLeft(player.level().getGameTime()) >= secondsOfTheZone(move, TestSwitch.ZONE_WAITS.isChangedIn(switches)));
     }
 

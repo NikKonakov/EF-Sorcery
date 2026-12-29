@@ -136,7 +136,7 @@ public final class Strengthened {
 
     /**
      * Only a strengthened special is a Black Flash (the author: "not just an ordinary move"), but for the answer out of a stance that waits for a blow: there
-     * he has spent his strength already, and it comes by itself, and for the moves of the Zone ({@link ZoneForm}). Everywhere else Focus counts here for as long as it still counts for the
+     * he has spent his strength already, and it comes by itself, and for the Zone specials ({@link ZoneForm}). Everywhere else Focus counts here for as long as it still counts for the
      * blow itself; pressed after that blow it brings what follows, and a blow that follows is no Black Flash, but for the second Liver Blow
      * ({@link #makesTheSecondHookABlackFlash}). The long rush is there only because of its energy.
      */

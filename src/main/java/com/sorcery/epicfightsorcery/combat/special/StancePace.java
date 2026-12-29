@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
 /**
- * How long somebody stands and charges before a special of the Zone ({@link ZoneForm}). The setting says how long it takes from the press until he sets out, and only
+ * How long somebody stands and charges before a Zone special ({@link ZoneForm}). The setting says how long it takes from the press until he sets out, and only
  * the part of the clip in which he hardly moves is played slower or faster for it: the stamp before it and the push after it stay as quick as they are drawn. Plain
  * Java without a Minecraft import.
  *

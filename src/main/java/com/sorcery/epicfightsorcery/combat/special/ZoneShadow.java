@@ -21,7 +21,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * dodged, and when it lands it is the next Black Flash.
  * <p>
  * With nobody to pick, with Focus and outside the Zone the key gives the leaps it always gives. When the picked one dies in the stance, the next one is picked,
- * and with nobody left he stands up and nothing is taken. What it shares with the other moves of the Zone is in {@link ZoneForm}.
+ * and with nobody left he stands up and nothing is taken. What it shares with the other Zone specials is in {@link ZoneForm}.
  * <p>
  * Server only, but for the questions of the client at its end; how he is moved is in {@link ShadowWay}, the times are in {@link ZoneShadowRules}.
  */

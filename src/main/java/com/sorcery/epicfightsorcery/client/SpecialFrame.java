@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * The looks of the frame round the special's icon, which say what a press of the special key gives now. The author: "the
- * ordinary frame, as it is now", for a strengthened special "the frame as if it burns", and for the special of the Zone "when the
+ * ordinary frame, as it is now", for a strengthened special "the frame as if it burns", and for the Zone special "when the
  * black and red bits of the Black Flash have eaten the frame".
  * <p>
  * They differ in outline and not in colour alone, since the slot is small and the author plays in the third person: a whole
@@ -22,7 +22,7 @@ final class SpecialFrame {
         ORDINARY,
         /** The energy key is on and the Focus is enough: the strengthened special comes. */
         BURNING,
-        /** In the Zone, without Focus: the special of the Zone comes. */
+        /** In the Zone, without Focus: the Zone special comes. */
         BITTEN
     }
 
