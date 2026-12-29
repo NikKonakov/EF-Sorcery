@@ -421,6 +421,7 @@ public final class CartwheelGameTests {
     /** In the series the side keys give it, from standing not: there it is Final Blow; with "sneak" he waits for a blow, out of a run the slide, and in the air the air kick. */
     @GameTest(template = "empty")
     public static void aSideKeyGivesTheLiverBlowOnlyInTheSeries(GameTestHelper helper) {
+        floor(helper, Blocks.AIR, WIDE); // Over a floor he would be too low for the air kick.
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_side_key", FightingStyle.STEP_IN);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         List<String> wrong = new ArrayList<>();
@@ -833,6 +834,8 @@ public final class CartwheelGameTests {
         boolean his = TurnRound.whereHeIs(wheel.player, 1.0F).isPresent();
         boolean theOthers = TurnRound.whereHeIs(other, 1.0F).isPresent();
         other.setId(id);
+        wheel.leave();
+        floor(helper, Blocks.AIR, WIDE);
         helper.assertTrue(areEqual && his && !theOthers, "equal " + areEqual + ", he goes round somebody " + his + ", the other does " + theOthers);
         helper.succeed();
     }
@@ -970,15 +973,15 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The same with Focus, for the three blows after the knee: held for almost as long as anybody may be, he gets either the knee alone, and nothing is taken, or all four, and no push of
-     * the game's own sends him off between them.
+     * The same with Focus, for the three blows after the knee. Whoever has been held as long as anybody may be gets the knee with its late impact in their
+     * place. Shortly before that he gets either the knee alone, and nothing is taken, or all four, and no push of the game's own sends him off between them.
      */
     @GameTest(template = "empty")
     public static void theThreeBlowsKeepTheLimitOfAHold(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         int most = (int) Math.round(SorceryConfig.DIVERGENT.holdMostInARowSeconds.get() * 20.0);
         List<String> wrong = new ArrayList<>();
-        for (int left : new int[] {10, 24, 30, 40}) {
+        for (int left : new int[] {0, 10, 24, 30, 40}) {
             Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).withEnergy(StyleStep.MASTERY);
             long now = helper.getLevel().getGameTime();
             wheel.enemy.getData(SorceryAttachments.HOLD_RULES).contact(now - most + left, new UUID(0L, 1L), most - left, new HoldRules.Limits(most, 200));
@@ -986,7 +989,13 @@ public final class CartwheelGameTests {
             int impacts = DivergentFist.waiting(wheel.player);
             boolean alone = wheel.blows == 1 && wheel.focus() > 0.999F;
             boolean all = wheel.blows == 4 && wheel.focus() < 0.002F;
-            check((alone || all) && impacts == 0 && !wheel.knockedDown && wheel.flew().length() < 2.0, wheel, wrong);
+            boolean impact = wheel.blows == 1 && wheel.focus() < 0.002F && impacts == 1;
+            // With nothing left it is his turn; with two seconds there is time for all of them.
+            boolean right = (left == 0 ? impact : (left == 40 ? all : alone || all) && impacts == 0) && !wheel.knockedDown && wheel.flew().length() < 2.0;
+            check(right, wheel, wrong);
+            if (!right) {
+                wrong.add("with " + left + " ticks left, impacts on their way: " + impacts);
+            }
         }
         succeed(helper, wrong);
     }
@@ -1059,9 +1068,9 @@ public final class CartwheelGameTests {
             wall(helper, Blocks.AIR, side);
 
             floor(helper, Blocks.AIR, WIDE);
-            floor(helper, Blocks.STONE, 1);
+            floor(helper, Blocks.STONE, 0);
             Wheel atTheEdge = new Wheel(helper, toTheLeft, 1.2).play();
-            check(atTheEdge.blows == 1 && atTheEdge.went() < 1.9 && atTheEdge.lowest > PLACE.y - 0.2, atTheEdge, wrong);
+            check(atTheEdge.blows == 1 && atTheEdge.went() < 0.85 && atTheEdge.lowest > PLACE.y - 0.2, atTheEdge, wrong);
         }
         succeed(helper, wrong);
     }
