@@ -61,8 +61,11 @@ public final class ZoneRollerGameTests {
         private final List<Double> pushedTo = new ArrayList<>();
         private double ranTo;
         private float turned;
-        /** Whom the blow has thrown beside the one the Black Flash met: their trails. Two in one tick are seen as one. */
+        /** Whom the blow has thrown beside the one the Black Flash met: their trails. */
         private final Set<Integer> moreTrails = new HashSet<>();
+        /** Every trail behind somebody who flies, of a Black Flash or of a special: whose it is. */
+        private final List<Integer> trails = new ArrayList<>();
+        private SpecialFxPayload seen = SpecialFx.lastSent();
 
         private Try(GameTestHelper helper) {
             super(helper, "sorcery_test_zone_roller", FightingStyle.BRACED, List.of(SorcerySpecials.ZONE_ROLLER, SorcerySpecials.ZONE_ROLLER_BLOW));
@@ -75,10 +78,15 @@ public final class ZoneRollerGameTests {
 
         @Override
         void sees(int tick) {
-            SpecialFxPayload sent = SpecialFx.lastSent();
-            if (strikesAt != NEVER && sent != null && sent.moment() == FxMoment.FLASH_THROWS && sent.blow() == 1) {
-                moreTrails.addAll(sent.targets());
+            for (SpecialFxPayload sent : SpecialFx.sentSince(seen)) {
+                if (sent.moment() == FxMoment.FLASH_THROWS || sent.moment() == FxMoment.IS_THROWN) {
+                    trails.addAll(sent.targets());
+                }
+                if (strikesAt != NEVER && sent.moment() == FxMoment.FLASH_THROWS && sent.blow() == 1) {
+                    moreTrails.addAll(sent.targets());
+                }
             }
+            seen = SpecialFx.lastSent();
             standsAt = plays(fight.patch, SorcerySpecials.ZONE_ROLLER) && standsAt == NEVER ? tick : standsAt;
             if (isIn(SorcerySpecials.ZONE_ROLLER) && time() >= ZoneRollerRules.SETS_OUT && runsAt == NEVER) {
                 runsAt = tick;
@@ -106,13 +114,18 @@ public final class ZoneRollerGameTests {
             return came() && Math.abs(strikesAt - runsAt - RUN) <= 2;
         }
 
+        /** Nobody flies without a trail, and nobody with two of them over each other. */
+        private boolean everybodyLeavesOneTrail() {
+            return trails.stream().sorted().toList().equals(fight.mobs.stream().map(Mob::getId).sorted().toList());
+        }
+
         private boolean hasHit(int which) {
             return !fight.losses.get(which).isEmpty();
         }
 
         private void ends(String what, boolean right, List<String> wrong) {
-            ends(what, String.format(Locale.ROOT, "stands at tick %d, runs at %d, strikes at %d at %.2f blocks, kicks %s; Zone %d at the run; hurts on the way %s; pushed to %s; turned %.1f; more trails %s",
-                standsAt, runsAt, strikesAt, ranTo, kicks, zoneAtTheRun, hurtOnTheWay, pushedTo, turned, moreTrails), right, wrong);
+            ends(what, String.format(Locale.ROOT, "stands at tick %d, runs at %d, strikes at %d at %.2f blocks, kicks %s; Zone %d at the run; hurts on the way %s; pushed to %s; turned %.1f; more trails %s, all trails %s",
+                standsAt, runsAt, strikesAt, ranTo, kicks, zoneAtTheRun, hurtOnTheWay, pushedTo, turned, moreTrails, trails), right, wrong);
         }
     }
 
@@ -123,7 +136,7 @@ public final class ZoneRollerGameTests {
 
     /**
      * The whole move into one and into three: nobody is hurt on the way, all of them are ahead of him at its end, and one blow throws them. Whoever flies
-     * beside the one the Black Flash has met leaves a trail too, and a single enemy only the one trail of {@code BlackFlash}.
+     * beside the one the Black Flash has met leaves a trail too, and a single enemy only the one trail of {@code BlackFlash}. Nobody leaves two.
      */
     @GameTest(template = "empty")
     public static void everybodyHeMeetsGoesAlongAndIsThrown(GameTestHelper helper) {
@@ -141,7 +154,8 @@ public final class ZoneRollerGameTests {
                 all &= one.hasHit(which) && one.fight.fell.get(which) && !one.pushedTo.isEmpty() && one.pushedTo.get(which) > one.ranTo + 0.6;
             }
             one.ends(ahead.length + " of them, the first " + ahead[0] + " blocks ahead", one.ranToTheEnd() && all && one.zoneAtThePress - one.zoneAtTheRun <= 1
-                && one.flashes == 2 && one.zoneAtTheEnd > one.zoneAtThePress && one.fight.focus() >= focus && one.moreTrails.isEmpty() == (ahead.length == 1), wrong);
+                && one.flashes == 2 && one.zoneAtTheEnd > one.zoneAtThePress && one.fight.focus() >= focus && one.moreTrails.isEmpty() == (ahead.length == 1)
+                && one.everybodyLeavesOneTrail(), wrong);
         }
         FormFight.done(helper, wrong);
     }

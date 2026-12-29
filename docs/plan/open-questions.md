@@ -61,4 +61,6 @@ The list was picked by reading all rows on Dec 28, 2026. A default that nobody o
 | The music of the Zone: is "Still Point" the right one of the three pieces, and is it loud enough? Should an ordinary fight get music later? Today it has none | [440](decisions/401-500.md) |
 | Black Flash through the enemy: strong enough, and still readable from behind? May the later ones in a Zone be smaller? | [446](decisions/401-500.md) |
 | Impact frames: round the blow as built, or over the whole screen? Is 0.07 s seen, and does it tire at the Headbutt? | [447](decisions/401-500.md) |
+| The Zone on the body: spikes, balls on a ring, tails, rings on the arms or the bolts of before? And do the corners of the lightning disturb with a full gauge? | [448](decisions/401-500.md) |
+| The timed hit: blue fire as built, or the glass? | [449](decisions/401-500.md) |
 | Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |

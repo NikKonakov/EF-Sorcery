@@ -154,6 +154,28 @@ public final class SpecialTraceGameTests {
         helper.succeed();
     }
 
+    /** A heavy blow holds everybody first and throws them when its impact is over: whoever lives and whoever it has killed. */
+    @GameTest(template = "empty")
+    public static void whoeverAHeavyBlowHeldLeavesAWayToo(GameTestHelper helper) {
+        ServerPlayerPatch patch = sorcerer(helper, "sorcery_test_trace_held", SpecialMoveGameTests.styleOf(SpecialMove.FINAL_BLOW));
+        Mob lives = CounterGameTests.tough(helper, 1.2);
+        List<SpecialFxPayload> atTheLiving = sentBy(patch, SpecialMove.FINAL_BLOW);
+        boolean survived = lives.isAlive();
+        leaves(patch, lives);
+        helper.assertTrue(survived, "the blow has killed him, so this shows nothing about the living");
+        onceAbout(helper, atTheLiving, FxMoment.IS_THROWN, lives);
+
+        ServerPlayerPatch again = sorcerer(helper, "sorcery_test_trace_kills", SpecialMoveGameTests.styleOf(SpecialMove.FINAL_BLOW));
+        Mob dies = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+        dies.setHealth(1.0F);
+        List<SpecialFxPayload> atTheDead = sentBy(again, SpecialMove.FINAL_BLOW);
+        boolean died = dies.isDeadOrDying();
+        leaves(again, dies);
+        helper.assertTrue(died, "the blow has not killed him");
+        onceAbout(helper, atTheDead, FxMoment.IS_THROWN, dies);
+        helper.succeed();
+    }
+
     /** The ram has two on the forearms first and throws both at the end. The groove in the floor is that of the first: one is enough. */
     @GameTest(template = "empty")
     public static void theRamDrivesAheadAndThenThrows(GameTestHelper helper) {

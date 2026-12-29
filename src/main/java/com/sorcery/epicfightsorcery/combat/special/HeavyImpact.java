@@ -227,7 +227,6 @@ public final class HeavyImpact {
             }
             if (target.isDeadOrDying()) {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialTraces.tearsOff(patch.getOriginal(), target, 0.0F);
                 KillingBlow.throwDead(patch.getOriginal(), target, struck.pushedFrom(), SorceryConfig.SPECIAL.push(struck.hit()), SorceryConfig.SPECIAL.lift(struck.hit()),
                     struck.hit().whenItKills());
                 leavesATrail(patch, cast, target);
@@ -240,7 +239,6 @@ public final class HeavyImpact {
                 pushesInFrontOfHim(patch, cast, target);
             } else {
                 LandingSound.tearsOff(cast, target, 0.0F);
-                SpecialTraces.tearsOff(patch.getOriginal(), target, 0.0F);
                 float inReach = Strengthened.throwsSoFar(cast, target);
                 if (inReach > 0.0F) {
                     SpecialEffects.throwSoFar(patch.getOriginal(), target, thrown, struck.hit(), inReach, struck.pushedFrom());
@@ -252,11 +250,16 @@ public final class HeavyImpact {
         }
     }
 
-    /** The blow was a Black Flash for another one: everybody it throws leaves a trail. {@link BlackFlash} sees to the one it was. */
+    /**
+     * What whoever he throws leaves behind: the trail of a Black Flash when the blow was one for somebody else, and the way of every other
+     * special if not. Never both, they would lie over each other. {@link BlackFlash} sees to the one the Black Flash has met.
+     */
     private static void leavesATrail(ServerPlayerPatch patch, SpecialCast cast, LivingEntity thrown) {
         boolean staysThere = thrown instanceof Mob mob && mob.isNoAi() || BlackFlash.isTooHeavy(thrown) || SpecialProtection.cannotBeBrokenOff(thrown);
         if (cast.flash != null && !staysThere) {
             SpecialFx.flashThrowsAnother(patch.getOriginal(), thrown);
+        } else {
+            SpecialTraces.tearsOff(patch.getOriginal(), thrown, 0.0F);
         }
     }
 
