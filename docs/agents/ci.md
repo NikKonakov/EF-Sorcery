@@ -97,6 +97,8 @@ It needs Python 3.11 or newer. On Windows the command is `python tools\ci\check_
 | `client-start` | The mod crashes the game, or a key, a move or a screen does nothing any more | "Client start" on the Summary page; pictures and log are the `client-pictures` download |
 | `build`, `server-start` or `client-start` with "A download server refused 3 tries" | Not the code. A download server was busy | Press **Re-run failed jobs** |
 
+**No checks at all under the newest commit** is not green. GitHub starts a pull request's run only after a trial merge with `main`, and for a very large pull request that merge can stay undone without a message. The branch of such a pull request gets a line under `push` in `.github/workflows/build.yml`, so that each push starts the checks by itself; the line is removed after the merge.
+
 ## 4. What only you can check
 
 **`client-start` proves that the game starts, draws and does not crash. Whether it looks and feels right is checked by you, in game.**

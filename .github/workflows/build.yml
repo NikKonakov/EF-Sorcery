@@ -13,17 +13,22 @@ name: Build
 on:
   pull_request:
   push:
-    branches: [main]
+    branches:
+      - main
+      # GitHub starts a pull request's run only after it has merged the branch into main on trial.
+      # For a pull request of more than a thousand files that trial can stay undone, and then no
+      # run starts and nothing says so. A push needs no trial. This line goes with the branch.
+      - claude/energy-and-black-flash
 
 # The job only reads the repository.
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run of its older commit. Runs on main are never
+# A new push to a branch or a pull request cancels the run of its older commit. Runs on main are never
 # cancelled, so every merge keeps its own result: on a red main one can see which merge did it.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
