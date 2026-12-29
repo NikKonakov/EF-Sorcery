@@ -13,10 +13,10 @@ import yesman.epicfight.gameasset.Armatures;
  * registered. The ordinary hits are in {@link SorceryStyleHits}.
  * <p>
  * The clips live in {@code assets/epicfight_sorcery/animmodels/animations/biped/...}. The id passed to
- * {@code nextAccessor} is the path of the clip below that folder, without ".json". docs/animations.md has the table and the pictures.
+ * {@code nextAccessor} is the path of the clip below that folder, without ".json". docs/content/animations.md has the table and the pictures.
  * <p>
  * A clip that no code registers must not lie in that folder: Epic Fight logs an error for it. Clips out
- * of use are in {@code docs/unused-moves/clips}.
+ * of use are in {@code docs/archive/unused-moves/clips}.
  * <p>
  * Play any of them in game with:
  * {@code /epicfight animator play @s epicfight_sorcery:biped/combat/compact_b_auto_1}
@@ -68,6 +68,20 @@ public final class SorceryAnimations {
             SorceryStyleHits.buildEndings(builder);
             SorceryIdleScenes.build(builder);
             SorceryEntries.build(builder);
+            // What the body does with a skill of cursed energy: the kip-up. Last again.
+            SorceryBodyClips.build(builder);
+            // The dash of each style once more, for the cursed dash.
+            SorceryDefense.buildQuickDashes(builder);
+            SorceryDefense.buildRicochets(builder);
+            SorceryBodyClips.buildRubble(builder);
+            // For the test menu: the stances as they began before.
+            SorcerySpecials.buildShortEntries(builder);
+            // For the test menu too: the Brawler's dodge aside as it was.
+            SorceryDefense.buildAsideAndAhead(builder);
+            SorceryDefense.buildQuickDodges(builder);
+            SorceryBodyClips.buildJump(builder);
+            // The series of the styles with a weapon.
+            SorceryWeaponHits.build(builder);
         });
     }
 

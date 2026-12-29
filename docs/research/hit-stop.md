@@ -47,16 +47,16 @@ None of its code is used here. The mod's code was written from scratch, and it w
 
 ## 4. How ours works
 
-1. **The server sees the hit** (`hitstop/HitStop`): a player's melee hit from `ce/CursedEnergy.afterHitDealt`, the second impact from `technique/DivergentFist.strike`, a mob's blow from Epic Fight's `TAKE_DAMAGE_POST`. It names the kind of hit by its place in the weapon's combo list, never by its damage, so a change of balance profile does not change the feel.
-2. **It asks for a length** (`hitstop/HitStopRules`) and sends one packet to everyone who sees the target.
+1. **The server sees the hit** (`combat/hitstop/HitStop`): a player's melee hit from `energy/focus/CursedEnergy.afterHitDealt`, the second impact from `combat/divergent/DivergentFist.strike`, a mob's blow from Epic Fight's `TAKE_DAMAGE_POST`. It names the kind of hit by its place in the weapon's combo list, never by its damage, so a change of balance profile does not change the feel.
+2. **It asks for a length** (`combat/hitstop/HitStopRules`) and sends one packet to everyone who sees the target.
 3. **The client holds the picture** (`client/hitstop/HitStopClient`): the pose, through the mixin `mixin/client/ClientAnimatorMixin` at the end of `ClientAnimator.getPose(float)`, and the place of the target, through NeoForge's `RenderLivingEvent.Pre`.
-4. **It begins when the blow has arrived** (Dec 26). The hit counts at the first touch, and then the arm or leg is still on its way, by up to a tenth of a second. The packet names the attacker's clip and the picture in which the limb is out (`fist/StruckPicture`, worked out from the clip), and the client waits until its own screen shows it. So a delay on a server or a missing tick changes nothing. Until then the target already gives way, but stays in his place. A clip that is broken off on the way holds nobody.
-5. **It catches up** in 0.05 to 0.15 seconds (`hitstop/HoldTimeline`), fast at first and gently at the end.
+4. **It begins when the blow has arrived** (Dec 26). The hit counts at the first touch, and then the arm or leg is still on its way, by up to a tenth of a second. The packet names the attacker's clip and the picture in which the limb is out (`combat/fist/StruckPicture`, worked out from the clip), and the client waits until its own screen shows it. So a delay on a server or a missing tick changes nothing. Until then the target already gives way, but stays in his place. A clip that is broken off on the way holds nobody.
+5. **It catches up** in 0.05 to 0.15 seconds (`combat/hitstop/HoldTimeline`), fast at first and gently at the end.
 
 What follows from that:
 
 - Damage, stun length, knockback, the second impact's delay and the combo's input window are untouched. The server only reads the fight and sends a packet. `HitStopGameTests` checks that a hit takes the same health with and without it, and that Epic Fight's clip is neither paused nor moved.
-- Nobody can stay frozen. A hold ends by its own clock on the client that draws it: 1 second at most for one hit, and 0.15 to catch up.
+- Nobody can stay frozen. A hold ends by its own clock on the client that draws it: 1 second at most for one hit, 2 for a Black Flash, and 0.15 to catch up.
 - Several targets: every one of them is held, the attacker once per swing. Light hits are never added up; a heavier hit during a hold gets its full length.
 - Outside battle mode a punch holds nobody, but a second impact it started still holds its target.
 - A blocked hit holds nobody; the block has its own recoil.
@@ -80,7 +80,7 @@ Seconds, all in the config section `hitStop`. First guesses for the playtest.
 
 Styles multiply it: Todo 1.3, Itadori 0.8, Mahito and the default style 1.0 (`style.<name>.hitStopStrength`). The first three hits of Todo's series have a number of their own since Dec 26, 2.6 (`style.todo.seriesHitStop`), and the last one is held 0.23 seconds at least (`style.todo.lastHoldSeconds`): his fist goes through the enemy, and the picture stops while it is in him. Specials are the exception: they have one length in every style.
 
-**The heavy special does more than hold the picture** (Dec 25, `special/HeavyImpact`). The target is held a tenth of a second after the touch, so that he is folded over by then, and let go together with the attacker, and his held picture shudders by 0.035 blocks, dying out (`HitStopRules.shudder`). And here the game waits too: the attacker's clip creeps on at a tenth of its speed for as long, the target's fall waits in its first picture, and the push comes when the wait is over. Both waits are a stretch of the clip's own time, worked out on every side from the config, so nobody has to end them. A client that hears of the hit too late plays on without the wait; the server still lets him go at its own time.
+**The heavy special does more than hold the picture** (Dec 25, `combat/special/HeavyImpact`). The target is held a tenth of a second after the touch, so that he is folded over by then, and let go together with the attacker, and his held picture shudders by 0.035 blocks, dying out (`HitStopRules.shudder`). And here the game waits too: the attacker's clip creeps on at a tenth of its speed for as long, the target's fall waits in its first picture, and the push comes when the wait is over. Both waits are a stretch of the clip's own time, worked out on every side from the config, so nobody has to end them. A client that hears of the hit too late plays on without the wait; the server still lets him go at its own time.
 
 A later feature needs one call: `HitStop.play(player, target, HitKind.BLACK_FLASH, false)`.
 

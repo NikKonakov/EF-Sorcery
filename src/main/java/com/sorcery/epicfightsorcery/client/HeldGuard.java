@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -26,7 +26,7 @@ import yesman.epicfight.skill.guard.GuardSkill;
  * </ul>
  * So here the guard has its key back whenever it is up without one, a key pressed too early is kept beside it, and letting go comes
  * before everything else in the tick. The attack key and the special key alone are not kept: in the block they are the answer to a blow
- * that has met it, and a press from before that blow is none ({@code defense/StyleDefense}). Client's main thread only.
+ * that has met it, and a press from before that blow is none ({@code combat/defense/StyleDefense}). Client's main thread only.
  */
 public final class HeldGuard {
     private HeldGuard() {}
@@ -48,7 +48,12 @@ public final class HeldGuard {
      */
     @Nullable
     public static Early beforeTheKeys(ControlEngine engine, LocalPlayerPatch patch, boolean hasItsKey) {
-        if (!patch.isEpicFightMode() || Minecraft.getInstance().isPaused()) {
+        if (!patch.isEpicFightMode()) {
+            // Else the key would be there again the next time battle mode begins, and a move would come by itself.
+            forget();
+            return null;
+        }
+        if (Minecraft.getInstance().isPaused()) {
             return null;
         }
         if (patch.getHoldingSkill() instanceof GuardSkill guard) {
@@ -71,6 +76,11 @@ public final class HeldGuard {
         return waiting == null || patch.getEntityState().hurt() ? null : waiting;
     }
 
+    /** Nobody wants the key any more: battle mode or the world is left ({@link KeyDownTime}). */
+    static void forget() {
+        early = null;
+    }
+
     private static void tryAgain(ControlEngine engine, LocalPlayerPatch patch) {
         if (early == null) {
             return;
@@ -90,7 +100,12 @@ public final class HeldGuard {
         }
         if (slot != SkillSlots.COMBO_ATTACKS && slot != SkillSlots.WEAPON_INNATE || StyleDodgeSkill.styleOf(patch).isEmpty()) {
             early = new Early(slot, key, KEEPS_TICKS);
+            EarlyDodge.isNoted(patch, slot);
         }
         return true;
+    }
+
+    public static boolean waitsWith(SkillSlot slot) {
+        return early != null && early.slot() == slot;
     }
 }

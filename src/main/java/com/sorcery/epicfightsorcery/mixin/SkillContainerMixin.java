@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

@@ -1,13 +1,14 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.defense.DefenseStep;
-import com.sorcery.epicfightsorcery.fist.KeptClick;
+import com.sorcery.epicfightsorcery.combat.defense.DefenseStep;
+import com.sorcery.epicfightsorcery.combat.fist.KeptClick;
+import com.sorcery.epicfightsorcery.combat.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.special.Chasing;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import com.sorcery.epicfightsorcery.special.Chasing;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialPress;
 import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -39,6 +40,11 @@ public final class EarlyPunch {
     @Nullable
     private static Kept kept;
 
+    /** The world is left ({@link KeyDownTime}). The player who made the click would keep that whole world in memory. */
+    static void forget() {
+        kept = null;
+    }
+
     /**
      * Epic Fight has just noted a key that came too early.
      *
@@ -58,20 +64,20 @@ public final class EarlyPunch {
             return KeptClick.longerBy(special.waitsForThePicture(patch), epicFightsTicks);
         }
         if (key == SkillSlots.WEAPON_INNATE && playing.getRealAnimation().get() instanceof DefenseStep dodge && dodge.move().side() != 0) {
-            return KeptClick.ticks(dodge.free() - (playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime()), 1.0F, epicFightsTicks);
+            return KeptClick.ticks(dodge.free() - (playing.getAnimation().get().isLinkAnimation() ? 0.0F : playing.getElapsedTime()), dodge.pace(), epicFightsTicks);
         }
         if (key != SkillSlots.COMBO_ATTACKS) {
             return epicFightsTicks;
+        }
+        // The last hit of a series costs him time, and a click in it must not begin a new series by itself when that is over.
+        if (playing.getRealAnimation().get() instanceof SeriesEnd && SorceryConfig.STYLE.seriesEndlagSeconds.get() > 0.0) {
+            return 0;
         }
         // "Real animation": while Epic Fight blends into a clip, this is the clip it blends into.
         if (!(playing.getRealAnimation().get() instanceof AttackAnimation hit)
                 || !SorceryStyleHits.isGroundHit(playing.getRealAnimation())
                     && !SorceryDefense.isAnswer(playing.getRealAnimation().registryName())) {
             return epicFightsTicks;
-        }
-        // The last hit of a series costs him time, and a click in it must not begin a new series by itself when that is over.
-        if (SorceryStyleHits.endsASeries(playing.getRealAnimation()) && SorceryConfig.STYLE.seriesEndlagSeconds.get() > 0.0) {
-            return 0;
         }
         DynamicAnimation running = playing.getAnimation().get();
         float next = hit.phases[0].recovery;
@@ -87,7 +93,7 @@ public final class EarlyPunch {
     /**
      * Before Epic Fight counts its note down, once a tick. In a special after which the series goes on, a click for the next hit waits until he is free,
      * and so does the special key when it gives him another special there. Which special it is makes no difference: the
-     * server says that the series goes on ({@code special/ChasePayload}), so a click before the hit has Epic Fight's own time until then.
+     * server says that the series goes on ({@code combat/special/ChasePayload}), so a click before the hit has Epic Fight's own time until then.
      * And the special key of somebody whom a blow has thrown up waits until he lands.
      *
      * @param slot      what the noted key is for; null when no key is noted

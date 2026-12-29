@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.book.ClosedArt;
-import com.sorcery.epicfightsorcery.special.SpecialSlot;
+import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

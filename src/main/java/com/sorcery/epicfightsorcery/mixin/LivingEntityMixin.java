@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.combat.HeldStill;
+import com.sorcery.epicfightsorcery.combat.rules.HeldStill;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

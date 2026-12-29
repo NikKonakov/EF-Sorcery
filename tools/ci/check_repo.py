@@ -28,9 +28,12 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from posixpath import dirname, join, normpath
+from urllib.parse import unquote
 
-RESOURCE_ROOTS = ("src/main/resources", "src/generated/resources")
+RESOURCE_ROOTS = ("src/main/resources", "src/generated/resources", "src/gametest/resources")
 JAVA_ROOT = "src/main/java"
+GAMETEST_ROOT = "src/gametest/java"
 
 # Folders that never hold project files. Used only when git cannot list the files.
 SKIPPED_FOLDERS = {".git", ".gradle", "build", "run", ".idea", "__pycache__"}
@@ -56,7 +59,7 @@ ALLOWED_CLIENT_USES = {
     # Overrides HoldableSkill.gatherHoldArguments(SkillContainer, ControlEngine, CompoundTag), which
     # runs only on a client; its body asks client/GuardPress and nothing else. Overrides Skill.shouldDraw
     # and Skill.drawOnGui too, which only Epic Fight's battle interface calls; they ask client/hud/GuardSign.
-    "com/sorcery/epicfightsorcery/cemoves/CeGuardSkill.java": {
+    "com/sorcery/epicfightsorcery/combat/guard/CeGuardSkill.java": {
         "net.minecraft.client.gui.GuiGraphics",
         "yesman.epicfight.client.gui.BattleModeGui",
         "com.sorcery.epicfightsorcery.client.hud.GuardSign",
@@ -66,13 +69,52 @@ ALLOWED_CLIENT_USES = {
     # Overrides Skill.drawOnGui and Skill.gatherArguments(SkillContainer, ControlEngine, CompoundTag),
     # which run only on a client. The one calls client/SpecialSlotIcon and nothing else; the other, as
     # in Epic Fight's own dodge, asks client/HeldKeys and nothing else.
-    "com/sorcery/epicfightsorcery/special/StyleSpecialSkill.java": {
+    "com/sorcery/epicfightsorcery/combat/special/StyleSpecialSkill.java": {
         "net.minecraft.client.gui.GuiGraphics",
         "yesman.epicfight.client.gui.BattleModeGui",
         "yesman.epicfight.client.events.engine.ControlEngine",
         "com.sorcery.epicfightsorcery.client.SpecialSlotIcon",
         "com.sorcery.epicfightsorcery.client.HeldKeys",
     },
+}
+
+# A comment says what is so, and no date (AGENTS.md, "He must be able to explain every line"). These files read what an
+# older version of the mod has written, a save or a settings file, so there the date says which version is meant.
+# Key: the file's path below src/. Value: what it reads.
+DATED_COMMENTS = {
+    "main/java/com/sorcery/epicfightsorcery/client/ui/HudSpots.java": "where a player has put the parts of the HUD",
+    "main/java/com/sorcery/epicfightsorcery/core/config/DamageKey.java": "damage numbers under their old keys",
+    "main/java/com/sorcery/epicfightsorcery/core/config/HitStopConfig.java": "a config file with keys of the same name",
+    "main/java/com/sorcery/epicfightsorcery/core/config/OldConfigKeys.java": "a config file with the old keys",
+    "main/java/com/sorcery/epicfightsorcery/core/config/SpecialConfig.java": "a config file with keys of the same name",
+    "main/java/com/sorcery/epicfightsorcery/core/data/SorceryData.java": "a player's save",
+    "test/java/com/sorcery/epicfightsorcery/client/ui/HudSpotsTest.java": "where a player has put the parts of the HUD",
+}
+
+# Two entities with the same id are equal. A respawned player has the id of the dead one, and in single player the one of
+# the server and the one of the client share an id, so in a static map or set they are one key. The way without that
+# trap is an unsaved attachment (registry/SorceryAttachments). These were looked at, and there it does no harm.
+# Key: the file's path below the mod's package. Value: why it does no harm.
+ENTITY_KEYS = {
+    "client/StyleStepSounds.java": "client only; how he stood last, compared anew in the next tick",
+    "client/fx/DodgeCast.java": "client only; how he stood when his dash began, written anew by each dash",
+    "client/fx/StoppedShot.java": "client only; shots, and no shot comes back",
+    "combat/divergent/DivergentFist.java": "server only; emptied at the respawn by forgetAfterDeath",
+    "combat/divergent/TimedHit.java": "server only; each entry holds its time and is old after a moment",
+    "combat/fist/SorcererFist.java": "server only; which clips his clients have, sent again when it differs",
+    "combat/fist/StyleLadder.java": "server only; a mark names its player and its time; the other map is for the test panel",
+    "combat/flash/FlashStep.java": "server only; written and read within one blow",
+    "combat/guard/ShotAside.java": "server only; shots, and no shot comes back",
+    "combat/special/WaitsForTheFocus.java": "server only; ends with the clip it was asked in",
+    "energy/focus/ChargeEffects.java": "server only; when he heard the last knock",
+    "energy/focus/CursedEnergy.java": "server only; written and read within one hit",
+    "energy/focus/FocusCharge.java": "server only; a death empties the Focus, and the next charge starts a new hold",
+    "energy/focus/FocusGain.java": "server only; two moments and two yes or no",
+    "energy/focus/FocusSignals.java": "server only; when he was last shown a line, the rest is for tests",
+    "energy/focus/HitReport.java": "server only; written and read within one hit",
+    "energy/skills/CursedRun.java": "server only; forgotten as soon as the clip is another one",
+    "energy/skills/Ricochet.java": "server only; shots, and no shot comes back",
+    "energy/skills/StartedSkills.java": "server only; keys that are down, and the time of a press",
 }
 
 
@@ -179,7 +221,7 @@ class Repo:
         props = self.read("gradle.properties") or ""
         found = re.search(r"^modId\s*=\s*(\S+)", props, re.M)
         self.mod_id = found.group(1) if found else "epicfight_sorcery"
-        self.java = [JavaFile(f, self.read(f)) for f in self.files if f.startswith(JAVA_ROOT + "/") and f.endswith(".java")]
+        self.java = [JavaFile(f, self.read(f)) for f in self.files if f.startswith((JAVA_ROOT + "/", GAMETEST_ROOT + "/")) and f.endswith(".java")]
         self.resources = {}  # path below a resource root -> path in the repository
         for f in self.files:
             for res_root in RESOURCE_ROOTS:
@@ -231,6 +273,8 @@ class Repo:
         Reads the usual NeoForge pattern, one registry per field:
             REGISTRY = DeferredRegister.createItems(MOD_ID);
             REGISTRY.register("cursed_relic", ...);
+        or a method of the same file that hands its name on, as SorcerySounds has it:
+            sound("hit.quick_light");  ...  return REGISTRY.register(name, ...);
         """
         kinds = {}
         declaration = re.compile(
@@ -238,7 +282,10 @@ class Repo:
         for java in self.java:
             for field, call, registry in declaration.findall(java.code_with_strings):
                 kind = {"createItems": "item", "createBlocks": "block"}.get(call, registry.lower())
-                use = re.compile(r"\b%s\s*\.\s*register\w*\s*\(\s*\"(%s)\"" % (re.escape(field), ID_PATH))
+                calls = [r"%s\s*\.\s*register\w*" % re.escape(field)]
+                calls += [helper for helper, name in re.findall(r"\b(\w+)\s*\(\s*(?:final\s+)?String\s+(\w+)[^()]*\)\s*\{", java.code)
+                          if re.search(r"\b%s\s*\.\s*register\w*\s*\(\s*%s\b" % (re.escape(field), name), java.code)]
+                use = re.compile(r"\b(?:%s)\s*\(\s*\"(%s)\"" % ("|".join(calls), ID_PATH))
                 for name in use.findall(java.code_with_strings):
                     kinds.setdefault(kind, {})[name] = (java.path, java.line_of('"%s"' % name))
         return kinds
@@ -284,7 +331,7 @@ def check_json(repo, report):
         return dict(pairs)
 
     for f in repo.files:
-        if not f.endswith((".json", ".mcmeta")) or not f.startswith(("src/", "tools/test-datapack/")):
+        if not f.endswith((".json", ".mcmeta")) or not f.startswith("src/"):
             continue
         text = repo.read(f)
         if text is None:
@@ -311,7 +358,7 @@ def check_file_names(repo, report):
 
 
 def check_lang(repo, report):
-    """Every text key the code or a registered item or mob needs is in en_us.json.
+    """Every text key the code or a registered item, mob or effect needs is in en_us.json.
 
     A missing key does not break anything; the player just sees
     "item.epicfight_sorcery.cursed_relic" instead of a name.
@@ -335,7 +382,7 @@ def check_lang(repo, report):
             elif key_start.fullmatch(value) and not any(k.startswith(value) for k in lang):
                 report.error(java.path, 'no key in en_us.json starts with "%s"' % value, line)
 
-    for kind, prefix in (("item", "item"), ("block", "block"), ("entity_type", "entity")):
+    for kind, prefix in (("item", "item"), ("block", "block"), ("entity_type", "entity"), ("mob_effect", "effect")):
         for name, (path, line) in sorted(repo.registered().get(kind, {}).items()):
             key = "%s.%s.%s" % (prefix, repo.mod_id, name)
             if key not in lang:
@@ -400,10 +447,11 @@ def check_textures(repo, report):
         elif f.endswith(".png") and png_size(repo.root / f) is None:
             report.error(f, "is not a PNG image")
 
-    in_code = re.compile(r"fromNamespaceAndPath\s*\(\s*(?:[\w.]*MOD_?ID|\"%s\")\s*,\s*\"(textures/[^\"]+)\"" % re.escape(repo.mod_id))
+    # A whole file name is ours however it is handed on, unless the call before it gives it to the game or to another mod.
+    in_code = re.compile(r"(withDefaultNamespace\s*\(\s*|fromNamespaceAndPath\s*\(\s*\"(?!%s\")[^\"]*\"\s*,\s*)?\"(textures/[^\"]+\.png)\"" % re.escape(repo.mod_id))
     for java in repo.java:
-        for texture in in_code.findall(java.code_with_strings):
-            if not repo.asset(texture):
+        for not_ours, texture in in_code.findall(java.code_with_strings):
+            if not not_ours and not repo.asset(texture):
                 report.error(java.path, 'uses the texture "%s", which does not exist' % texture, java.line_of(texture))
 
 
@@ -412,10 +460,16 @@ def check_animations(repo, report):
 
     Epic Fight loads clips when the game starts, after the build. A clip that
     is missing or has an unsorted "time" list plays wrong or not at all.
+
+    A name in quotes and a constant ending in _FILE are files of ours. A constant ending in _ID is
+    Epic Fight's own clip under a new name, and a name built from parts is read by the game only.
     """
     folder = "animmodels/animations/"
     for java in repo.java:
-        for clip in re.findall(r"nextAccessor\s*\(\s*\"([^\"]+)\"", java.code_with_strings):
+        files = dict(re.findall(r"\b(\w+_FILE)\s*=\s*\"([^\"]+)\"", java.code_with_strings))
+        clips = re.findall(r"nextAccessor\s*\(\s*\"([^\"]+)\"", java.code_with_strings)
+        clips += [files[name] for name in re.findall(r"nextAccessor\s*\(\s*(\w+)\s*,", java.code) if name in files]
+        for clip in clips:
             if not repo.asset(folder + clip + ".json"):
                 report.error(java.path, 'registers the clip "%s", but assets/%s/%s%s.json does not exist'
                              % (clip, repo.mod_id, folder, clip), java.line_of('"%s"' % clip))
@@ -441,6 +495,25 @@ def check_animations(repo, report):
                 report.error(f, 'the track "%s" has %d times but %d poses' % (name, len(times), len(poses)))
             elif any(later < earlier for earlier, later in zip(times, times[1:])):
                 report.error(f, 'the times of the track "%s" are not in ascending order; run tools/clean_animations.py' % name)
+        lowest = lowest_hips(tracks)
+        if lowest is not None and lowest < LOWEST_HIPS:
+            report.error(f, "the hips go down to %.2f blocks: the whole body would be in the floor. A track \"Root\" next to a \"Coord\" "
+                            "holds the real height, not the way from the first picture" % lowest)
+
+
+# Even somebody who lies on his back has his hips higher than this, in blocks.
+LOWEST_HIPS = 0.05
+
+
+def lowest_hips(tracks):
+    """The lowest height of the joint Root, in blocks. None for a clip without a track "Coord": Epic Fight reads Root another way then."""
+    by_name = {track["name"]: track for track in tracks if isinstance(track, dict) and isinstance(track.get("name"), str)}
+    poses = by_name.get("Root", {}).get("transform")
+    if "Coord" not in by_name or not isinstance(poses, list):
+        return None
+    heights = [pose["loc"][1] if isinstance(pose, dict) else pose[7] for pose in poses
+               if isinstance(pose, dict) and len(pose.get("loc", [])) == 3 or isinstance(pose, list) and len(pose) == 16]
+    return min(heights, default=None)
 
 
 def check_sounds_and_particles(repo, report):
@@ -546,7 +619,7 @@ def check_sides(repo, report):
     for java in repo.java:
         if ".client." in java.package + ".":
             continue
-        allowed = ALLOWED_CLIENT_USES.get(java.path[len(JAVA_ROOT) + 1:], set())
+        allowed = ALLOWED_CLIENT_USES.get(java.path.removeprefix(JAVA_ROOT + "/"), set())
         for used in sorted(set(anywhere.findall(java.code)) - set(allowed)):
             report.error(java.path, "uses the client-only class %s; move this code into a client package "
                          "(or, for a method Epic Fight makes you override, add the class to ALLOWED_CLIENT_USES "
@@ -564,12 +637,13 @@ def check_known_traps(repo, report):
     )
     # Every damage number is in the config. These files strike with one of those; a blow somewhere else has a clip,
     # and its number comes with it.
-    strikes = ("combat/FloorWave.java", "technique/DivergentFist.java")
+    # Thorns and Pierce give on a share of a blow: that share is a config value, and what arrives is no blow (energy/skills/Prick).
+    strikes = ("combat/rules/FloorWave.java", "combat/divergent/DivergentFist.java", "energy/skills/Prick.java")
     for java in repo.java:
         found = re.search(r"\.hurt\s*\(\s*[^)\s]|\.attack\s*\([^;]*InteractionHand", java.code)
-        if found and "/gametest/" not in java.path and not java.path.endswith(strikes):
-            report.error(java.path, "deals damage by itself; give the blow a number in config/DamageKey and strike through "
-                         "combat/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
+        if found and not java.path.startswith(GAMETEST_ROOT + "/") and not java.path.endswith(strikes):
+            report.error(java.path, "deals damage by itself; give the blow a number in core/config/DamageKey and strike through "
+                         "combat/rules/FloorWave.hit (AGENTS.md, \"A damage number\")", java.code.count("\n", 0, found.start()) + 1)
         for pattern, message in traps:
             found = re.search(pattern, java.code)
             if found:
@@ -580,6 +654,47 @@ def check_known_traps(repo, report):
     for below_root, f in sorted(repo.resources.items()):
         if re.match(r"(assets|data)/efsorcery/", below_root):
             report.error(f, 'is in the placeholder namespace "efsorcery"; move it to "%s"' % repo.mod_id)
+
+
+def check_comment_dates(repo, report):
+    """A comment in the code carries no date.
+
+    A date tells how the code came to be, and Git has that. DATED_COMMENTS, at
+    the top of this file, lists the reviewed exceptions: code that reads old files.
+    """
+    months = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec"
+    date = re.compile(r"\b20\d\d-\d\d-\d\d\b|\b(?:%s)\.? \d{1,2}\b(?!\.\d)|\b\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:%s)\b" % (months, months))
+    # The unit tests are read here only: no other check asks for them.
+    tests = [f for f in repo.files if f.startswith("src/test/java/") and f.endswith(".java")]
+    for path, pieces in [(java.path, java.pieces) for java in repo.java] + [(f, split_java(repo.read(f) or "")) for f in tests]:
+        if path.removeprefix("src/") in DATED_COMMENTS:
+            continue
+        for kind, line, value in pieces:
+            for found in date.finditer(value) if kind == "comment" else ():
+                report.error(path, 'has the date "%s" in a comment; say what is so and why, without when (AGENTS.md, "He must be '
+                             'able to explain every line")' % found.group(0), line + value.count("\n", 0, found.start()))
+
+
+def check_entity_keys(repo, report):
+    """No static map or set has a player or another entity as its key.
+
+    Minecraft compares entities by their id, so a respawned player is handed
+    the dead one's entry, and in single player the server's and the client's
+    player share one. ENTITY_KEYS, at the top of this file, lists the reviewed exceptions.
+    """
+    keyed = re.compile(r"\bstatic\b[^;={}()]*\b\w*(?:Map|Set|Cache)\s*<\s*(\w*(?:Player|Entity|Mob|Projectile|Arrow))\s*[,>]")
+    below = "src/main/java/com/sorcery/epicfightsorcery/"
+    for java in repo.java:
+        if java.path.startswith(GAMETEST_ROOT + "/"):
+            continue
+        found = keyed.search(java.code)
+        reviewed = java.path.removeprefix(below) in ENTITY_KEYS
+        if found and not reviewed:
+            report.error(java.path, "keeps something in a static map or set by %s, and two entities with the same id are one key there; use an "
+                         "unsaved attachment (registry/SorceryAttachments), or give the reason why it does no harm in ENTITY_KEYS in "
+                         "tools/ci/check_repo.py" % found.group(1), java.code.count("\n", 0, found.start(1)) + 1)
+        elif reviewed and not found:
+            report.error(java.path, "has no such map any more; take it out of ENTITY_KEYS in tools/ci/check_repo.py")
 
 
 def check_mod_metadata(repo, report):
@@ -641,38 +756,112 @@ def check_committed_files(repo, report):
                 report.error(f, "has a leftover merge conflict marker", number)
                 break
         # A Russian word, not a single letter: docs may show one letter as an example.
-        # docs/ai-notes.md is the author's own notebook, and other lang files are translations.
-        if f != "docs/ai-notes.md" and "/lang/" not in f:
+        # docs/agents/ai-notes.md is the author's own notebook, and other lang files are translations.
+        if f != "docs/agents/ai-notes.md" and "/lang/" not in f:
             for number, line in enumerate(text.splitlines(), 1):
                 if re.search(r"[\u0400-\u04FF]{3}", line):
                     report.error(f, "has Russian text; everything committed is English (AGENTS.md)", number)
                     break
 
 
+CODE_MAP = "docs/agents/code-map.md"
+
+
 def check_layout(repo, report):
-    """Every package of the mod has its line in the project layout of README.md, and the other way round.
+    """Every package of the mod has its line in the project layout of docs/agents/code-map.md, and the other way round.
 
     People and agents look there to see where code belongs. In the layout, a
-    package is a line such as "├── combat/   # who is in a real fight" below
-    the path of the mod's root package. Sub-packages need no line.
+    package is a line such as "├── registry/   # items, skills" below the path
+    of the mod's root package. A folder without classes of its own, such as
+    combat/, only groups packages: each package in it needs a line too, one step
+    further in. Below a package that has classes, a line is free to be left out.
     """
     entry = next((java.path for java in repo.java if java.path.endswith("/EpicFightSorcery.java")), None)
     if not entry:
         report.error(JAVA_ROOT, "has no EpicFightSorcery.java, so the mod's root package cannot be found")
         return
     root = entry[:entry.rindex("/") + 1]
-    packages = {java.path[len(root):].split("/")[0] for java in repo.java
-                if java.path.startswith(root) and "/" in java.path[len(root):]}
-    tree = re.search(r"^%s\n((?:[├└│].*\n)+)" % re.escape(root), repo.read("README.md") or "", re.M)
+    # "combat/fist" for every folder with a class in it, and every folder above one.
+    with_classes = {java.path[len(root):].rpartition("/")[0] for java in repo.java if java.path.startswith(root)} - {""}
+    packages = {"/".join(parts[:depth]) for parts in (name.split("/") for name in with_classes)
+                for depth in range(1, len(parts) + 1)}
+
+    def needs_a_line(package):
+        above = package.split("/")[:-1]
+        return not any("/".join(above[:depth]) in with_classes for depth in range(1, len(above) + 1))
+
+    tree = re.search(r"^%s\n((?:(?:[├└│]|    ).*\n)+)" % re.escape(root), repo.read(CODE_MAP) or "", re.M)
     if not tree:
-        report.error("README.md", 'has no project layout: a line with only "%s", then the tree of packages' % root)
+        report.error(CODE_MAP, 'has no project layout: a line with only "%s", then the tree of packages' % root)
         return
-    # Only a line with a description counts.
-    named = set(re.findall(r"^[├└]── (\w+)/ +# *\S", tree.group(1), re.M))
-    for package in sorted(packages - named):
-        report.error("README.md", 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
+    named, above = set(), []
+    for indent, name, description in re.findall(r"^((?:│   |    )*)[├└]── (\w+)/( +# *\S)?", tree.group(1), re.M):
+        above = above[:len(indent) // 4] + [name]
+        if description:  # Only a line with a description counts.
+            named.add("/".join(above))
+    for package in sorted(filter(needs_a_line, packages - named)):
+        report.error(CODE_MAP, 'the project layout has no line for the package "%s"; add one that says what it is for' % package)
     for package in sorted(named - packages):
-        report.error("README.md", 'the project layout names the package "%s", which does not exist' % package)
+        report.error(CODE_MAP, 'the project layout names the package "%s", which does not exist' % package)
+
+
+def markdown_lines(text):
+    """(line number, line) of a Markdown text, without its code blocks."""
+    fence = None
+    for number, line in enumerate(text.splitlines(), 1):
+        mark = re.match(r" *(```+|~~~+)", line)
+        if mark and fence is None:
+            fence = mark.group(1)
+        elif fence is not None:
+            if mark and mark.group(1).startswith(fence):
+                fence = None
+        else:
+            yield number, line
+
+
+def heading_anchors(text):
+    """The names GitHub gives the headings of a Markdown text, for links such as file.md#a-heading."""
+    anchors = set(re.findall(r"<a (?:id|name)=\"([^\"]+)\"", text))
+    for _, line in markdown_lines(text):
+        heading = re.match(r"#{1,6} +(.*?)[ #]*$", line)
+        if heading:
+            words = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading.group(1))
+            name = re.sub(r"[^\w\- ]", "", words.lower()).replace(" ", "-")
+            anchor, again = name, 0
+            while anchor in anchors:
+                again += 1
+                anchor = "%s-%d" % (name, again)
+            anchors.add(anchor)
+    return anchors
+
+
+def check_links(repo, report):
+    """A link in a Markdown file leads to a file that is there, and to a heading that is there.
+
+    A document that moves leaves links behind, and nothing else notices. Links
+    to web pages are not followed: the check needs no network.
+    """
+    files = set(repo.files)
+    folders = {"."} | {f[:i] for f in files for i, letter in enumerate(f) if letter == "/"}
+    anchors = {}
+    for f in repo.files:
+        if not f.endswith(".md"):
+            continue
+        for number, line in markdown_lines(repo.read(f) or ""):
+            line = re.sub(r"(`+).+?\1", "", line)
+            targets = re.findall(r"\]\(<?([^)\s>]+)", line) + re.findall(r"^ {0,3}\[[^\]]+\]: +<?([^\s>]+)", line)
+            for target in targets:
+                if re.match(r"[a-zA-Z][\w+.-]*:|//", target):
+                    continue
+                path, _, anchor = target.partition("#")
+                path = normpath(join(dirname(f), unquote(path))) if path else f
+                if path not in files and path not in folders:
+                    report.error(f, 'links to "%s", which does not exist' % target, number)
+                elif anchor and path.endswith(".md"):
+                    if path not in anchors:
+                        anchors[path] = heading_anchors(repo.read(path) or "")
+                    if unquote(anchor) not in anchors[path]:
+                        report.error(f, 'links to "%s", but %s has no such heading' % (target, path), number)
 
 
 CHECKS = (
@@ -686,9 +875,12 @@ CHECKS = (
     ("data-ids", check_data_ids),
     ("sides", check_sides),
     ("known-traps", check_known_traps),
+    ("comment-dates", check_comment_dates),
+    ("entity-keys", check_entity_keys),
     ("mod-metadata", check_mod_metadata),
     ("committed-files", check_committed_files),
     ("layout", check_layout),
+    ("links", check_links),
 )
 
 

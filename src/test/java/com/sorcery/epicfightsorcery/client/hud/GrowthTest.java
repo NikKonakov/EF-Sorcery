@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.client.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.data.CeStep;
-import com.sorcery.epicfightsorcery.data.StyleStep;
+import com.sorcery.epicfightsorcery.core.data.CeStep;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 class GrowthTest {
 
     @Test
-    void bothLaddersHaveAsManyStepsAsThereAreFrames() {
-        assertEquals(Growth.STEPS, StyleStep.values().length);
+    void everyStepHasAFrameAndBlackFlashKeepsTheOneOfMastery() {
         assertEquals(Growth.STEPS, CeStep.values().length);
         for (StyleStep step : StyleStep.values()) {
-            assertTrue(step.place() >= 0 && step.place() < Growth.STEPS);
+            assertEquals(step == StyleStep.BLACK_FLASH ? Growth.stylePlace(StyleStep.MASTERY) : step.place(), Growth.stylePlace(step));
+            assertTrue(Growth.stylePlace(step) < Growth.STEPS);
         }
     }
 

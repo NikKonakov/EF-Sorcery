@@ -1,12 +1,12 @@
 package com.sorcery.epicfightsorcery.client.hud;
 
-import com.sorcery.epicfightsorcery.ce.CeModel;
-import com.sorcery.epicfightsorcery.ce.CeTuning;
-import com.sorcery.epicfightsorcery.ce.WeaponTuning;
-import com.sorcery.epicfightsorcery.data.StyleStep;
-import com.sorcery.epicfightsorcery.fist.FightingStyleRules;
-import com.sorcery.epicfightsorcery.fist.StyleLadderRules;
-import com.sorcery.epicfightsorcery.technique.DivergentFistRules;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
+import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
+import com.sorcery.epicfightsorcery.energy.focus.WeaponTuning;
 
 /**
  * What the blows of a Sorcerer would do with the Focus as it is now, for the energy display. It

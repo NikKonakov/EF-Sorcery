@@ -4,7 +4,7 @@ import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiElement;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.HumanoidArm;

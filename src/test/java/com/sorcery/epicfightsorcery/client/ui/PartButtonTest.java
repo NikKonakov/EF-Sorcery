@@ -73,6 +73,25 @@ class PartButtonTest {
     }
 
     @Test
+    void theArrowsOfAWindowStayUnderTheMouseWhileItsViewsAreNotEquallyWide() {
+        UiSize screen = new UiSize(640, 360);
+        UiSize words = new UiSize(224, 150);
+        UiSize both = new UiSize(248, 150);
+        UiSize signs = new UiSize(181, 140);
+        // From the usual place at the left edge: the wider view has no room to the left, so the corner moves once, then holds.
+        HudPositions.holdTopRight(ID, new HudBox(0, 0, words.width(), words.height()), new HudBox(0, 0, both.width(), both.height()), screen);
+        assertTrue(HudPositions.isMoved(ID));
+        int right = at(screen, both).x() + both.width();
+        UiSize now = both;
+        for (UiSize next : List.of(signs, words, both, signs, words)) {
+            HudPositions.holdTopRight(ID, at(screen, now), at(screen, next), screen);
+            assertEquals(right, at(screen, next).x() + next.width(), "the right corner");
+            assertEquals(0, at(screen, next).y(), "the top");
+            now = next;
+        }
+    }
+
+    @Test
     void aWindowAtItsUsualPlaceDoesNotCountAsMoved() {
         HudPositions.keepTopRight(ID, new HudBox(0, 300, 50, 50), new HudBox(0, 340, 50, 10), new UiSize(640, 360));
         assertFalse(HudPositions.isMoved(ID));

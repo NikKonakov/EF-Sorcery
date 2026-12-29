@@ -2,11 +2,12 @@ package com.sorcery.epicfightsorcery.client.book;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.book.StepNode;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.book.window.FrameShape;
 import com.sorcery.epicfightsorcery.client.book.window.WindowArea;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPath;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -57,7 +58,7 @@ final class BookPictures {
 
     private static final ResourceLocation NODES = picture("textures/gui/book/nodes.png");
     private static final int NODES_WIDTH = 128;
-    private static final int NODES_HEIGHT = 58;
+    private static final int NODES_HEIGHT = 87;
     private static final int PANE = 29;
     private static final int GLOW = 41;
     /** The small panes lie under the glow, the hovered one to the right. */
@@ -72,7 +73,7 @@ final class BookPictures {
      * @param page the open page: all frames are in its colour, so there is a row for each on the sheet
      */
     static void tab(GuiGraphics graphics, int x, int y, PageLook page, Tab look) {
-        graphics.blit(TABS, x - TAB_X, y - TAB_Y, look.ordinal() * (float) TAB_WIDTH, page.row() * (float) TAB_HEIGHT,
+        graphics.blit(page.sheet(TABS), x - TAB_X, y - TAB_Y, look.ordinal() * (float) TAB_WIDTH, page.row() * (float) TAB_HEIGHT,
                 TAB_WIDTH, TAB_HEIGHT, Tab.values().length * TAB_WIDTH, PageLook.ROWS * TAB_HEIGHT);
     }
 
@@ -92,7 +93,7 @@ final class BookPictures {
 
     /** The arrow from a style to the one it beats, with two swords on it. Base has none, here and below. */
     static void styleArrow(GuiGraphics graphics, int x, int y, FightingStyle style, boolean lit) {
-        triangle(graphics, x, y, lit ? ARROW_WIDTH : 0, cornerOf(style) * ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
+        triangle(graphics, BrawlerColour.of(TRIANGLE, style), x, y, lit ? ARROW_WIDTH : 0, cornerOf(style) * ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
     }
 
     /** How a medal looks. The order is the one on the sheet. */
@@ -100,21 +101,21 @@ final class BookPictures {
 
     /** @param x the middle of the medal */
     static void styleMedal(GuiGraphics graphics, int x, int y, FightingStyle style, Medal look) {
-        triangle(graphics, x - MEDAL / 2, y - MEDAL / 2, look.ordinal() * MEDAL, MEDALS_Y + style.ordinal() * MEDAL, MEDAL, MEDAL);
+        triangle(graphics, BrawlerColour.of(TRIANGLE, style), x - MEDAL / 2, y - MEDAL / 2, look.ordinal() * MEDAL, MEDALS_Y + style.ordinal() * MEDAL, MEDAL, MEDAL);
     }
 
     /** The paper charm with the kind of enemy a style is good against, on its cord. */
     static void styleSign(GuiGraphics graphics, int x, int y, FightingStyle style, boolean lit) {
-        triangle(graphics, x, y, SIGNS_X + (lit ? SIGN_WIDTH : 0), MEDALS_Y + cornerOf(style) * SIGN_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT);
+        triangle(graphics, TRIANGLE, x, y, SIGNS_X + (lit ? SIGN_WIDTH : 0), MEDALS_Y + cornerOf(style) * SIGN_HEIGHT, SIGN_WIDTH, SIGN_HEIGHT);
     }
 
     /** The same without its cord. */
     static void looseStyleSign(GuiGraphics graphics, int x, int y, FightingStyle style) {
-        triangle(graphics, x, y, SIGNS_X, LOOSE_SIGNS_Y + cornerOf(style) * LOOSE_SIGN, LOOSE_SIGN, LOOSE_SIGN);
+        triangle(graphics, TRIANGLE, x, y, SIGNS_X, LOOSE_SIGNS_Y + cornerOf(style) * LOOSE_SIGN, LOOSE_SIGN, LOOSE_SIGN);
     }
 
-    private static void triangle(GuiGraphics graphics, int x, int y, int fromX, int fromY, int width, int height) {
-        graphics.blit(TRIANGLE, x, y, fromX, fromY, width, height, TRIANGLE_WIDTH, TRIANGLE_HEIGHT);
+    private static void triangle(GuiGraphics graphics, ResourceLocation sheet, int x, int y, int fromX, int fromY, int width, int height) {
+        graphics.blit(sheet, x, y, fromX, fromY, width, height, TRIANGLE_WIDTH, TRIANGLE_HEIGHT);
     }
 
     /** The row of a style that stands at a corner. */
@@ -130,6 +131,12 @@ final class BookPictures {
             case LOCKED -> 2;
         };
         graphics.blit(NODES, x - PANE / 2, y - PANE / 2, column * (float) PANE, hovered ? PANE : 0.0F, PANE, PANE,
+                NODES_WIDTH, NODES_HEIGHT);
+    }
+
+    /** The pane of a stage of cursed energy: violet when it is open, else grey. {@code x} and {@code y} are its middle. */
+    static void stagePane(GuiGraphics graphics, int x, int y, boolean open, boolean hovered) {
+        graphics.blit(NODES, x - PANE / 2, y - PANE / 2, ((open ? 0 : 1) + (hovered ? 2 : 0)) * (float) PANE, 2.0F * PANE, PANE, PANE,
                 NODES_WIDTH, NODES_HEIGHT);
     }
 

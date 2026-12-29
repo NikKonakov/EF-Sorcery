@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.sorcery.epicfightsorcery.book.BookMove;
-import com.sorcery.epicfightsorcery.book.BookText;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
+import com.sorcery.epicfightsorcery.progress.book.BookText;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -50,8 +50,14 @@ class StyleChoiceTextTest {
     void noStyleIsWeakWhereItIsGood() throws IOException {
         JsonObject lang = lang();
         for (FightingStyle style : FightingStyle.values()) {
-            assertNotEquals(lang.get(BookText.againstKey(style)).getAsString().replace("Good", "Weak"), lang.get(BookText.weakKey(style)).getAsString());
+            assertNotEquals(afterTheFirstWord(lang, BookText.againstKey(style)), afterTheFirstWord(lang, BookText.weakKey(style)), style.id());
         }
+    }
+
+    /** "Good in a duel." and "Weak in a crowd.": what the style is good or weak at. */
+    private static String afterTheFirstWord(JsonObject lang, String key) {
+        String text = lang.get(key).getAsString();
+        return text.substring(text.indexOf(' '));
     }
 
     /** The arrows of the triangle: who beats whom. */

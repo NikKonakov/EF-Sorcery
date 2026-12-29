@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.mixin.client;
 
+import com.sorcery.epicfightsorcery.client.EarlyDodge;
 import com.sorcery.epicfightsorcery.client.EarlyPunch;
 import com.sorcery.epicfightsorcery.client.HeldGuard;
 import com.sorcery.epicfightsorcery.client.KeyDownTime;
@@ -17,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import yesman.epicfight.client.events.engine.ControlEngine;
 import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch;
 import yesman.epicfight.skill.SkillSlot;
+import yesman.epicfight.skill.SkillSlots;
 
 /**
  * Keeps a click for the next punch until the running hit lets it through, and the block key and a click apart from each other
@@ -31,7 +33,7 @@ import yesman.epicfight.skill.SkillSlot;
  * It is in the list {@code client} of {@code epicfight_sorcery.mixins.json}: a dedicated server has no
  * {@code ControlEngine}. {@code remap = false}: the target is a class of Epic Fight, so its names are
  * never translated. Like {@link ClientAnimatorMixin} it must fit the Epic Fight the mod is built against;
- * {@code ControlEngineMixinTest} fails in the build when an update has renamed something here.
+ * {@code MixinTargetsTest} fails in the build when an update has renamed something here.
  */
 @Mixin(value = ControlEngine.class, remap = false)
 public abstract class ControlEngineMixin {
@@ -72,6 +74,7 @@ public abstract class ControlEngineMixin {
     @Inject(method = "reserveKey(Lyesman/epicfight/skill/SkillSlot;Lnet/minecraft/client/KeyMapping;)V", at = @At("TAIL"))
     private void sorcery$keepTheEarlyPunch(SkillSlot slot, KeyMapping key, CallbackInfo callback) {
         this.reserveCounter = EarlyPunch.ticksToKeep(this.playerpatch, slot, this.reserveCounter);
+        EarlyDodge.isNoted(this.playerpatch, slot);
     }
 
     @Inject(method = "handleEpicFightKeyMappings()V", at = @At("HEAD"))
@@ -82,6 +85,7 @@ public abstract class ControlEngineMixin {
         if (early != null) {
             reserveKey(early.slot(), early.key());
         }
+        EarlyDodge.look(this.reservedOrHoldingSkillSlot == SkillSlots.DODGE || HeldGuard.waitsWith(SkillSlots.DODGE));
         this.reserveCounter = EarlyPunch.ticksLeft(this.playerpatch, this.reservedOrHoldingSkillSlot, this.reserveCounter);
     }
 }

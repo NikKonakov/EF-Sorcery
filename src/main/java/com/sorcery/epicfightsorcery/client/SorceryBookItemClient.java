@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
-import com.sorcery.epicfightsorcery.item.SorceryBookItem;
+import com.sorcery.epicfightsorcery.world.item.SorceryBookItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;

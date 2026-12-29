@@ -2,9 +2,10 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Canvas;
+import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
-import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
-import com.sorcery.epicfightsorcery.defense.ZoneReady;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.defense.ZoneReady;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,8 +20,11 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * too short to look down at the slot, which says the same. They are the arrows in the corners of the Zone's icon: away from him, to all
  * sides. The parry's sparks fly in the world, these lie flat on the screen. When the key gives nothing any more they are gone at once.
  */
-final class ZoneArrows {
+public final class ZoneArrows {
     private ZoneArrows() {}
+
+    /** A tester can take the arrows away to see a blow without them. */
+    public static final ClientSwitch SHOWN = ClientSwitch.of("zonesign", "Zone sign", "The arrows at the crosshair while the special key gives the Zone");
 
     /** How long an arrow is, in pixels of the interface. */
     static final int LENGTH = 4;
@@ -32,9 +36,6 @@ final class ZoneArrows {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int OPAQUE = 0xFF000000;
 
-    /** The game's crosshair is 15 wide, and its middle is the eighth pixel. */
-    private static final int CROSSHAIR = 15;
-
     static void registerLayer(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "zone_arrows"), ZoneArrows::render);
     }
@@ -42,13 +43,13 @@ final class ZoneArrows {
     private static void render(GuiGraphics graphics, DeltaTracker time) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayerPatch patch = EpicFightCapabilities.getEntityPatch(minecraft.player, LocalPlayerPatch.class);
-        if (patch == null || minecraft.options.hideGui) {
+        if (patch == null || minecraft.options.hideGui || !SHOWN.isOn()) {
             return;
         }
         ZoneReady.of(patch, time.getGameTimeDeltaPartialTick(false)).filter(ZoneReady::isThere).ifPresent(zone -> {
             UiAccent accent = StyleDodgeSkill.styleOf(patch).map(UiAccent::of).orElse(UiAccent.BASE);
-            int middleX = (graphics.guiWidth() - CROSSHAIR) / 2 + CROSSHAIR / 2;
-            int middleY = (graphics.guiHeight() - CROSSHAIR) / 2 + CROSSHAIR / 2;
+            int middleX = CrosshairPlace.middle(graphics.guiWidth());
+            int middleY = CrosshairPlace.middle(graphics.guiHeight());
             boolean calm = minecraft.options.hideLightningFlash().get();
             graphics.drawManaged(() -> paint(graphics::fill, middleX, middleY, zone.since(), accent, calm));
         });

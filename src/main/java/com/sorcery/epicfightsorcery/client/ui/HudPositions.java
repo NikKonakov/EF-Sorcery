@@ -96,8 +96,18 @@ public final class HudPositions {
      * @param after  where it is now
      */
     static void keepTopRight(String id, HudBox before, HudBox after, UiSize screen) {
+        if (isMoved(id)) {
+            holdTopRight(id, before, after, screen);
+        }
+    }
+
+    /**
+     * The same for a part at its usual place too, which counts as moved from then on: for a change that is pressed several
+     * times in a row, like the view of a window's buttons, where the arrows would run from under the mouse at each press.
+     */
+    static void holdTopRight(String id, HudBox before, HudBox after, UiSize screen) {
         int left = before.x() + before.width() - after.width();
-        if (isMoved(id) && (after.x() != left || after.y() != before.y())) {
+        if (after.x() != left || after.y() != before.y()) {
             moveTo(id, left, before.y(), screen.width(), screen.height(), after.width(), after.height());
         }
     }

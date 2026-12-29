@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client.feat;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.feat.FeatNetwork;
+import com.sorcery.epicfightsorcery.progress.feat.FeatNetwork;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 

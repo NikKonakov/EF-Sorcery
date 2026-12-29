@@ -24,9 +24,9 @@ ASSETS = "src/main/resources/assets/%s/" % MOD
 DATA = "src/main/resources/data/%s/" % MOD
 JAVA = "src/main/java/com/sorcery/epicfightsorcery/"
 
-# The project layout as README.md draws it. The folders below docs/ are not packages.
+# The project layout as docs/agents/code-map.md draws it. The folders below docs/ are not packages.
 LAYOUT = ("```\n" + JAVA + "\n├── EpicFightSorcery.java  # entry point\n├── registry/  # items\n├── book/  # the book\n"
-          "└── client/  # screens\ndocs/\n└── research/  # notes\n```\n")
+          "└── client/  # screens\n    └── book/  # pages\ndocs/\n└── research/  # notes\n```\n")
 
 
 def png(width, height):
@@ -43,7 +43,8 @@ def correct_mod():
     track = {"name": "Root", "time": [0.0, 0.5], "transform": [[1.0] * 16, [1.0] * 16]}
     return {
         "gradle.properties": "modId=%s\n" % MOD,
-        "README.md": LAYOUT,
+        "README.md": "# A mod\n",
+        "docs/agents/code-map.md": LAYOUT,
         JAVA + "EpicFightSorcery.java": "package com.sorcery.epicfightsorcery;\npublic class EpicFightSorcery { }",
         "src/main/resources/pack.mcmeta": json.dumps({"pack": {"description": "test", "pack_format": 34}}),
         "src/main/resources/META-INF/neoforge.mods.toml": 'modLoader = "javafml"\n[[mods]]\nmodId = "${modId}"\n',
@@ -134,10 +135,14 @@ class CheckRepoTest(unittest.TestCase):
         others = [p for p in report.errors() if p[1] != check]
         self.assertEqual([], others, "another check fired too")
 
-    def test_the_correct_mod_passes_every_check(self):
-        report = self.run_on()
+    def expect_clean(self, changes=None):
+        """No check may report anything."""
+        report = self.run_on(changes)
         self.assertEqual([], report.errors())
         self.assertEqual([], report.warnings())
+
+    def test_the_correct_mod_passes_every_check(self):
+        self.expect_clean()
 
     def test_json_broken_file(self):
         self.expect("json", "not valid JSON", {DATA + "loot_table/gameplay/relic_drop.json": '{"pools": [}'})
@@ -162,6 +167,22 @@ class CheckRepoTest(unittest.TestCase):
         lang = {"entity.%s.cursed_zombie" % MOD: "Z", "book.%s.title" % MOD: "S", "book.%s.tab.path" % MOD: "P"}
         self.expect("lang", "has no name", {ASSETS + "lang/en_us.json": json.dumps(lang)})
 
+    def test_lang_registered_effect_has_no_name(self):
+        code = ("package com.sorcery.epicfightsorcery.registry;\nclass SorceryEffects {\n"
+                " static final DeferredRegister<MobEffect> REGISTRY = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID);\n"
+                " static final Object MARK = REGISTRY.register(\"flash_mark\", () -> null);\n}")
+        self.expect("lang", 'add "effect.%s.flash_mark"' % MOD, {JAVA + "registry/SorceryEffects.java": code})
+
+    def test_lang_value_that_is_no_text(self):
+        lang = json.loads(correct_mod()[ASSETS + "lang/en_us.json"])
+        self.expect("lang", "needs a text value", {ASSETS + "lang/en_us.json": json.dumps(dict(lang, extra=3))})
+
+    def test_lang_file_is_gone(self):
+        self.expect("lang", "is missing", removed=[ASSETS + "lang/en_us.json"])
+
+    def test_models_parent_does_not_exist(self):
+        self.expect("models", "points at the model", {ASSETS + "models/item/egg.json": json.dumps({"parent": "%s:item/gone" % MOD})})
+
     def test_models_registered_item_has_no_model(self):
         self.expect("models", "has no model file", removed=[ASSETS + "models/item/cursed_relic.json"])
 
@@ -179,21 +200,59 @@ class CheckRepoTest(unittest.TestCase):
         code = correct_mod()[JAVA + "client/book/BookScreen.java"].replace("cursed_relic.png", "book_icon.png")
         self.expect("textures", "book_icon.png", {JAVA + "client/book/BookScreen.java": code})
 
+    def test_textures_named_in_code_and_handed_on(self):
+        code = "package com.sorcery.epicfightsorcery.client.book;\nclass Extra { static final Object PAGE = %s; }"
+        self.expect("textures", "gui/page.png", {JAVA + "client/book/Extra.java": code % 'picture("textures/gui/page.png")'})
+        for not_ours in ('ResourceLocation.withDefaultNamespace("textures/gui/page.png")',
+                         'ResourceLocation.fromNamespaceAndPath("epicfight", "textures/gui/page.png")'):
+            self.expect_clean({JAVA + "client/book/Extra.java": code % not_ours})
+
+    def test_textures_animation_without_its_picture(self):
+        self.expect("textures", "has no texture next to it", {ASSETS + "textures/item/gone.png.mcmeta": "{}"})
+
     def test_animations_registered_clip_has_no_file(self):
         self.expect("animations", "registers the clip", removed=[ASSETS + "animmodels/animations/biped/combat/jab.json"])
+
+    def test_animations_clip_whose_name_is_a_constant(self):
+        code = ('package com.sorcery.epicfightsorcery.registry;\nclass Extra {\n static final String BENT_%s = "biped/skill/bent";\n'
+                " void build(Object builder) { BENT = builder.nextAccessor(BENT_%s, null); }\n}")
+        self.expect("animations", 'registers the clip "biped/skill/bent"', {JAVA + "registry/Extra.java": code % ("FILE", "FILE")})
+        self.expect_clean({JAVA + "registry/Extra.java": code % ("ID", "ID")})
+
+    def test_animations_clip_of_another_shape(self):
+        clip = ASSETS + "animmodels/animations/biped/combat/jab.json"
+        self.expect("animations", 'has no "animation" list', {clip: json.dumps({"animation": []})})
+        self.expect("animations", 'a track needs "name"', {clip: json.dumps({"animation": [{"name": "Root", "time": [0.0]}]})})
+        track = {"name": "Root", "time": [0.0, 0.5], "transform": [[1.0] * 16]}
+        self.expect("animations", "has 2 times but 1 poses", {clip: json.dumps({"animation": [track]})})
 
     def test_animations_times_out_of_order(self):
         clip = {"animation": [{"name": "Root", "time": [0.5, 0.0], "transform": [[1.0] * 16, [1.0] * 16]}]}
         self.expect("animations", "ascending", {ASSETS + "animmodels/animations/biped/combat/jab.json": json.dumps(clip)})
 
+    def test_animations_body_in_the_floor(self):
+        track = {"name": "Coord", "time": [0.0], "transform": [[0.0] * 16]}
+        clip = {"animation": [track, dict(track, name="Root")]}
+        self.expect("animations", "in the floor", {ASSETS + "animmodels/animations/biped/combat/jab.json": json.dumps(clip)})
+
     def test_sounds_registered_sound_is_not_in_sounds_json(self):
         self.expect("sounds-particles", "would be silent", {ASSETS + "sounds.json": "{}"})
+
+    def test_sounds_registered_through_a_method(self):
+        code = ("package com.sorcery.epicfightsorcery.registry;\nclass Extra {\n"
+                " static final DeferredRegister<SoundEvent> REGISTRY = DeferredRegister.create(Registries.SOUND_EVENT, MOD_ID);\n"
+                " static final Object HIT = sound(\"hit.light\");\n"
+                " private static Object sound(String name) {\n  return REGISTRY.register(name, () -> null);\n }\n}")
+        self.expect("sounds-particles", 'the sound "hit.light" is not in', {JAVA + "registry/Extra.java": code})
 
     def test_sounds_file_does_not_exist(self):
         self.expect("sounds-particles", "black_flash.ogg", removed=[ASSETS + "sounds/black_flash.ogg"])
 
     def test_particles_registered_particle_has_no_file(self):
         self.expect("sounds-particles", "has no file", removed=[ASSETS + "particles/ce_ember.json"])
+
+    def test_particles_texture_does_not_exist(self):
+        self.expect("sounds-particles", "textures/particle/ce_ember.png", removed=[ASSETS + "textures/particle/ce_ember.png"])
 
     def test_data_ids_typo_in_a_tag(self):
         tag = {"values": ["%s:cursed_zombi" % MOD]}
@@ -252,13 +311,59 @@ class CheckRepoTest(unittest.TestCase):
     def test_known_traps_damage_past_the_config(self):
         code = "package com.sorcery.epicfightsorcery.book;\nclass Extra {\n void hit(E e) { e.hurt(source, 5.0F); } }"
         self.expect("known-traps", "deals damage by itself", {JAVA + "book/Extra.java": code})
+        code = "package com.sorcery.epicfightsorcery.book;\nclass Extra {\n void hit(P p) { p.attack(a, b, InteractionHand.MAIN_HAND); } }"
+        self.expect("known-traps", "deals damage by itself", {JAVA + "book/Extra.java": code})
+
+    def test_known_traps_placeholder_package_and_folder(self):
+        code = "package com.sorcery.epicfightsorcery.book;\nimport com.example.efsorcery.Flash;\nclass Extra { }"
+        self.expect("known-traps", 'placeholder package "com.example"', {JAVA + "book/Extra.java": code})
+        self.expect("known-traps", "is in the placeholder namespace", {"src/main/resources/assets/efsorcery/notes.txt": "x"})
 
     def test_known_traps_placeholder_namespace(self):
         code = 'package com.sorcery.epicfightsorcery.book;\nclass Extra { String id = "efsorcery:black_flash"; }'
         self.expect("known-traps", "placeholder namespace", {JAVA + "book/Extra.java": code})
 
+    def test_comment_dates(self):
+        for comment in ("// so since Dec 27", "/** Moved on 2026-12-22. */", "/**\n * The review of 20 December.\n */", "// (the author, 3rd of May)"):
+            self.expect("comment-dates", "in a comment", {JAVA + "book/Extra.java": "package com.sorcery.epicfightsorcery.book;\n%s\nclass Extra { }" % comment})
+        test = "src/test/java/com/sorcery/epicfightsorcery/book/ExtraTest.java"
+        self.expect("comment-dates", 'the date "Dec 27"', {test: "package com.sorcery.epicfightsorcery.book;\n// new on Dec 27\nclass ExtraTest { }"})
+
+    def test_comment_dates_leaves_other_numbers_and_strings_alone(self):
+        code = 'package com.sorcery.epicfightsorcery.book;\n// Decision 2.8: 27 decibels. It may 3 times.\nclass Extra { String day = "Dec 27"; }'
+        self.expect_clean({JAVA + "book/Extra.java": code})
+
+    def test_comment_dates_where_an_old_save_is_read(self):
+        self.expect_clean({"docs/agents/code-map.md": LAYOUT.replace("├── book/", "├── core/  # core\n│   └── data/  # data\n├── book/"),
+                           JAVA + "core/data/SorceryData.java": "package com.sorcery.epicfightsorcery.core.data;\n// A save from before Dec 26.\nclass SorceryData { }"})
+
+    def test_entity_keys(self):
+        for field in ("private static final Map<ServerPlayer, String> SEEN = new WeakHashMap<>();", "static final Set<LivingEntity> MET = new HashSet<>();",
+                      "private static final java.util.Map<\n Player, Integer> TIMES = new HashMap<>();"):
+            self.expect("entity-keys", "two entities with the same id are one key",
+                        {JAVA + "book/Extra.java": "package com.sorcery.epicfightsorcery.book;\nclass Extra { %s }" % field})
+
+    def test_entity_keys_leaves_other_maps_alone(self):
+        code = ("package com.sorcery.epicfightsorcery.book;\nclass Extra {\n private static final Map<UUID, ServerPlayer> BY_ID = new HashMap<>();\n"
+                " private final Set<LivingEntity> met = new HashSet<>();\n static void meets(Set<LivingEntity> all) { }\n static final Map<EntityType<?>, Integer> KINDS = Map.of();\n}")
+        self.expect_clean({JAVA + "book/Extra.java": code})
+
+    def test_entity_keys_a_reason_nobody_needs(self):
+        self.expect("entity-keys", "take it out of ENTITY_KEYS",
+                    {JAVA + "client/StyleStepSounds.java": "package com.sorcery.epicfightsorcery.client;\nclass StyleStepSounds { }"})
+
     def test_mod_metadata_broken_toml(self):
         self.expect("mod-metadata", "not valid TOML", {"src/main/resources/META-INF/neoforge.mods.toml": "[[mods]\nmodId = "})
+
+    def test_mod_metadata_that_names_nothing(self):
+        self.expect("mod-metadata", "needs a [[mods]] block", {"src/main/resources/META-INF/neoforge.mods.toml": 'modLoader = "javafml"\n'})
+        self.expect("mod-metadata", "pack_format", {"src/main/resources/pack.mcmeta": json.dumps({"pack": {}})})
+
+    def test_committed_files_that_do_not_belong(self):
+        for path, what in (("bin/options.txt", "Gradle or the IDE creates"), ("notes/logs/a.txt", "game logs"), ("a.log", "generated or system file"),
+                           (".env", "holds secrets"), ("libs/other.jar", "a jar"), (".claude/settings.json", "local Claude Code folder")):
+            self.expect("committed-files", what, {path: "x"})
+        self.expect("committed-files", "files over 5 MB", {"docs/film.bin": b"0" * (5 * 1024 * 1024 + 1)})
 
     def test_committed_files_personal_instructions(self):
         self.expect("committed-files", "personal Claude instructions", {"CLAUDE.local.md": "my notes"})
@@ -270,18 +375,55 @@ class CheckRepoTest(unittest.TestCase):
         code = "package com.sorcery.epicfightsorcery.book;\n// \u0443\u0434\u0430\u0440 \u043a\u0443\u043b\u0430\u043a\u043e\u043c\nclass Extra { }"
         self.expect("committed-files", "Russian text", {JAVA + "book/Extra.java": code})
 
+    def test_links_to_a_file_that_is_gone(self):
+        self.expect("links", '"b.md", which does not exist', {"docs/a.md": "Read [the plan](b.md).\n"})
+        self.expect("links", '"b.md", which does not exist', {"docs/a.md": "Read [the plan].\n\n[the plan]: b.md\n"})
+
+    def test_links_to_a_heading_that_is_gone(self):
+        self.expect("links", "docs/b.md has no such heading",
+                    {"docs/a.md": "[Old](b.md#2-old-name)\n", "docs/b.md": "## 2. New name\n"})
+        self.expect("links", "docs/a.md has no such heading", {"docs/a.md": "[Below](#below)\n"})
+
+    def test_links_that_are_right(self):
+        self.expect_clean({
+            "docs/a.md": "[File](plan/b.md) [heading](plan/b.md#2-the-files-name-x) [twice](plan/b.md#again-1)\n"
+                         "[folder](plan/) [up](../README.md) [web](https://example.com/x.md#y) [here](#top)\n# Top\n",
+            "docs/plan/b.md": "## 2. The file's `name`, x\n## Again\n## Again\n"})
+
+    def test_links_in_code_are_not_links(self):
+        self.expect_clean({"docs/a.md": "Write `[text](gone.md)`.\n```\n[text](gone.md)\n# No heading\n```\n"})
+
     def test_layout_new_package_has_no_line(self):
         code = "package com.sorcery.epicfightsorcery.combat;\nclass Extra { }"
         self.expect("layout", 'no line for the package "combat"', {JAVA + "combat/Extra.java": code})
 
+    def test_layout_a_package_in_a_group_needs_its_line(self):
+        code = "package com.sorcery.epicfightsorcery.combat.fist;\nclass Extra { }"
+        group = LAYOUT.replace("├── book/", "├── combat/  # the fight\n├── book/")
+        self.expect("layout", 'no line for the package "combat/fist"',
+                    {"docs/agents/code-map.md": group, JAVA + "combat/fist/Extra.java": code})
+        described = group.replace("├── book/", "│   └── fist/  # bare hands\n├── book/")
+        self.expect_clean({"docs/agents/code-map.md": described, JAVA + "combat/fist/Extra.java": code})
+
+    def test_layout_a_package_below_one_with_classes_needs_none(self):
+        self.expect_clean({JAVA + "book/pages/Extra.java":
+                           "package com.sorcery.epicfightsorcery.book.pages;\nclass Extra { }"})
+
+    def test_layout_names_a_package_in_the_wrong_group(self):
+        self.expect("layout", '"registry/relics", which does not exist',
+                    {"docs/agents/code-map.md": LAYOUT.replace("├── book/", "│   └── relics/  # relics\n├── book/")})
+
     def test_layout_line_without_a_description(self):
-        self.expect("layout", 'no line for the package "book"', {"README.md": LAYOUT.replace("book/  # the book", "book/")})
+        self.expect("layout", 'no line for the package "book"', {"docs/agents/code-map.md": LAYOUT.replace("book/  # the book", "book/")})
 
     def test_layout_is_missing(self):
-        self.expect("layout", "has no project layout", {"README.md": "# A mod\n"})
+        self.expect("layout", "has no project layout", {"docs/agents/code-map.md": "# A mod\n"})
+
+    def test_layout_without_the_entry_class(self):
+        self.expect("layout", "EpicFightSorcery", removed=[JAVA + "EpicFightSorcery.java"])
 
     def test_layout_names_a_package_that_is_gone(self):
-        self.expect("layout", '"relics", which does not exist', {"README.md": LAYOUT.replace("├── book/", "├── relics/  # relics\n├── book/")})
+        self.expect("layout", '"relics", which does not exist', {"docs/agents/code-map.md": LAYOUT.replace("├── book/", "├── relics/  # relics\n├── book/")})
 
 
 if __name__ == "__main__":

@@ -3,8 +3,8 @@ package com.sorcery.epicfightsorcery.client.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.StatGrade;
-import com.sorcery.epicfightsorcery.book.TechniqueStats;
+import com.sorcery.epicfightsorcery.progress.book.StatGrade;
+import com.sorcery.epicfightsorcery.progress.book.TechniqueStats;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

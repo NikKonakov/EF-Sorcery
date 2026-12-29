@@ -5,8 +5,8 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiFit;
 import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
-import com.sorcery.epicfightsorcery.testui.TestPanelLayout;
+import com.sorcery.epicfightsorcery.dev.fightlog.FightLogLines;
+import com.sorcery.epicfightsorcery.dev.testui.TestPanelLayout;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
  * come from {@code client/ui/UiBuilder}; {@link TestUiClient} declares it.
  * <p>
  * The client only draws. The lines come from the server one at a time
- * ({@code fightlog/FightLog}), and only while the player has debug mode on.
+ * ({@code dev/fightlog/FightLog}), and only while the player has debug mode on.
  * <p>
  * The window is as high as the lines there are, up to {@link FightLogLines#KEPT}, or up to
  * {@link FightLogLines#KEPT_SHORT} in the short view, so it covers no more of the fight than it

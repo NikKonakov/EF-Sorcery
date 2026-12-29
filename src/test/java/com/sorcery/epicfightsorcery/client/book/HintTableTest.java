@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
-import com.sorcery.epicfightsorcery.book.BookMove;
-import com.sorcery.epicfightsorcery.book.MovesPage;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
+import com.sorcery.epicfightsorcery.progress.book.GuideMove;
+import com.sorcery.epicfightsorcery.progress.book.MovesPage;
 import java.io.IOException;
 import java.util.List;
 import java.util.stream.Stream;
@@ -44,6 +46,34 @@ class HintTableTest {
                 assertTrue(labels + HintBox.COLUMN_GAP + words <= HintBox.TEXT_WIDTH, style + ", " + move.id() + " is too wide");
             }
         }
+    }
+
+    /** With Focus, under the row that says when it comes. */
+    @Test
+    void theTablesWithFocusFitTheHint() throws IOException {
+        JsonObject lang = StyleChoiceTextTest.lang();
+        int looked = 0;
+        for (FightingStyle style : FightingStyle.values()) {
+            for (BookMove move : MovesPage.of(style)) {
+                if (!lang.has(move.focusDescriptionKey())) {
+                    continue;
+                }
+                looked++;
+                List<HintTable.Row> rows = HintTable.of("When|" + momentOf(lang, style, move) + ";" + lang.get(move.focusDescriptionKey()).getAsString()).rows();
+                assertTrue(rows.size() <= MOST_ROWS, move.id() + " has " + rows.size() + " rows");
+                assertTrue(rows.stream().noneMatch(row -> row.label().isEmpty() || row.words().isEmpty()), move.id());
+                int labels = rows.stream().mapToInt(row -> StyleChoiceTextTest.width(row.label())).max().orElseThrow();
+                int words = rows.stream().mapToInt(row -> StyleChoiceTextTest.width(row.words())).max().orElseThrow();
+                assertTrue(labels + HintBox.COLUMN_GAP + words <= HintBox.TEXT_WIDTH, move.id() + " with Focus is too wide");
+            }
+        }
+        assertTrue(looked >= FightingStyle.values().length, "only " + looked + " texts with Focus were found");
+    }
+
+    /** The words of the row "When", as the page has them. */
+    private static String momentOf(JsonObject lang, FightingStyle style, BookMove move) {
+        boolean toTheSide = GuideMove.of(style, SpecialHit::breaksBlockByDefault).stream().anyMatch(one -> one.line().equals(move) && one.isToTheSide());
+        return lang.get(toTheSide ? "book.epicfight_sorcery.moves.side_or_dodge" : move.when().aloneKey()).getAsString();
     }
 
     /** The row about every attack stands under the texts of the series, beside the one about full hands. */

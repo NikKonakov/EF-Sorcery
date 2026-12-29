@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.feat;
 
 import com.sorcery.epicfightsorcery.client.book.BookIcon;
-import com.sorcery.epicfightsorcery.feat.Feat;
-import com.sorcery.epicfightsorcery.feat.ProgressNotice;
+import com.sorcery.epicfightsorcery.progress.feat.Feat;
+import com.sorcery.epicfightsorcery.progress.feat.ProgressNotice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

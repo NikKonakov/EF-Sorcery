@@ -24,7 +24,7 @@ enum PartButton {
 
         @Override
         void change(UiElement part, UiSize screen) {
-            part.changeLook(false);
+            part.changeLook(false, screen);
         }
     },
     NEXT_LOOK {
@@ -40,7 +40,7 @@ enum PartButton {
 
         @Override
         void change(UiElement part, UiSize screen) {
-            part.changeLook(true);
+            part.changeLook(true, screen);
         }
     },
     SMALLER {

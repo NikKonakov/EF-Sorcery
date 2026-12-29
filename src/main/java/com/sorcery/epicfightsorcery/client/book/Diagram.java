@@ -7,7 +7,7 @@ import java.util.function.DoubleToIntFunction;
 
 /**
  * The places of a diagram's nodes and the ways between them, in pixels. No Minecraft classes.
- * {@link SpiralTree} and {@link SunArms} make one; {@link StepDiagramView} draws it.
+ * {@link SpiralTree} makes one; {@link StepDiagramView} draws it.
  *
  * @param x     the middle of each node
  * @param y     the middle of each node

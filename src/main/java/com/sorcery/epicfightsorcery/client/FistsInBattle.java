@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
-import com.sorcery.epicfightsorcery.hotbar.FistsInBattleRules;
-import com.sorcery.epicfightsorcery.hotbar.HeldWeapon;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.combat.hotbar.FistsInBattleRules;
+import com.sorcery.epicfightsorcery.combat.hotbar.HeldWeapon;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +25,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * Being in battle mode already is not entering it: after a login, a death or the awakening the hand stays as it is.
  * <p>
  * It has to happen before Epic Fight tells the server of the battle mode, because the server draws
- * the style's way into the stance at that moment and looks at the hand ({@code ce/FocusCharge}).
+ * the style's way into the stance at that moment and looks at the hand ({@code energy/focus/FocusCharge}).
  * Epic Fight's event comes after that packet, so {@code mixin/client/LocalPlayerPatchMixin} asks
  * here first. Client only, as Epic Fight's own switch between the two modes.
  */
@@ -35,6 +35,11 @@ public final class FistsInBattle {
     /** Whose hand has to wait for its fists, and which slot was selected then. Null while nobody's has. */
     private static LocalPlayer waitingFor;
     private static int waitingSlot;
+
+    /** No player is there any more. */
+    static void forget() {
+        waitingFor = null;
+    }
 
     /** Battle mode is about to begin, by the key, by a weapon in the hand or by a command. */
     public static void onBattleModeBegins(LocalPlayerPatch patch) {

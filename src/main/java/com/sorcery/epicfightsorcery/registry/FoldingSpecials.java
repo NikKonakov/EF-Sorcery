@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAP_BLEND;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.RUNNING_BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.STONE_FOLLOWS_THE_HEAD;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
@@ -11,29 +12,35 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.staggers;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.PhaseClock;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.special.DrivenDown;
-import com.sorcery.epicfightsorcery.special.GoesOn;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SideAfterDodge;
-import com.sorcery.epicfightsorcery.special.SpecialAims;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialTiming;
-import com.sorcery.epicfightsorcery.special.StompPath;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
+import com.sorcery.epicfightsorcery.combat.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.special.DrivenDown;
+import com.sorcery.epicfightsorcery.combat.special.GoesOn;
+import com.sorcery.epicfightsorcery.combat.special.LongLeap;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ShadowStanceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ShadowWay;
+import com.sorcery.epicfightsorcery.combat.special.SideAfterDodge;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAims;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.combat.special.StompPath;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.ZoneShadowRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.animation.property.AnimationEvent;
@@ -41,13 +48,17 @@ import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimation
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProperty;
 import yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty;
 import yesman.epicfight.api.animation.property.MoveCoordFunctions;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.AttackAnimation.JointColliderPair;
 import yesman.epicfight.api.animation.types.AttackAnimation.Phase;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.collider.Collider;
 import yesman.epicfight.api.collider.MultiOBBCollider;
 import yesman.epicfight.api.utils.TimePairList;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -59,6 +70,10 @@ public final class FoldingSpecials {
 
     /** In {@link SorcerySpecials#CHASE_OFF_FAR}: {@link SorcerySpecials#CHASE_RUSH} begins with this picture. */
     public static final float RUSH_BEGINS = 0.830F;
+    /** In {@link SorcerySpecials#CHASE_OFF}: he stands. After a hit he would stay there for half a second, so the rush begins here, in the same pose. */
+    public static final float LANDS_FROM_THE_FLIP = 0.810F;
+    /** Whoever has glided away from a plain flip is up to so many blocks further off than any other leap goes after somebody. */
+    private static final float RUSH_CATCHES_UP = 6.0F;
     /** In {@link SorcerySpecials#CHASE_RUSH}: off the floor; the fist is at the enemy; and past him, where {@link SorcerySpecials#CHASE_RUSH_MISS} goes on. */
     public static final float RUSH_TAKES_OFF = 0.620F;
     /** The air is heard while his weight is still going forward, or half of it would be over when he arrives. */
@@ -159,12 +174,17 @@ public final class FoldingSpecials {
      * drops ({@link StompPath}). The floor breaks and the enemy is hit in one moment. He can aim until the roll is over.
      */
     static SpecialAnimation chaseStomp(AnimationAccessor<SpecialAnimation> clip) {
-        AnimationEvent.E0 asFastAsHeWas = (patch, self, params) -> StompPath.begins(patch, self);
+        return stomp(clip, StompPath::begins);
+    }
+
+    /** @param begins what his own client finds out about the way when the clip begins */
+    static SpecialAnimation stomp(AnimationAccessor<SpecialAnimation> clip, BiConsumer<LivingEntityPatch<?>, AssetAccessor<? extends StaticAnimation>> begins) {
+        AnimationEvent.E0 findsHisWay = (patch, self, params) -> begins.accept(patch, self);
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_STOMP, 0.499F, STOMP_LANDS, STOMP_LANDED, 1.040F, 1.120F).down();
         return struck(StruckPicture.DOWN, new SpecialAnimation(LEAP_BLEND, clip, timing, List.of(SpecialHit.CHASE_STOMP), SpecialAims::stomp,
             SpecialPaths.waitsForTheFloor(STOMP_WAITS, STOMP_LANDS), strike(timing, 0.0F, 0.454F, STOMP_LANDS, fist(body().toolR), fist(body().toolL))))
             .movedBy(StompPath::goes, STOMP_LANDED)
-            .addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(asFastAsHeWas, AnimationEvent.Side.LOCAL_CLIENT));
+            .addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, AnimationEvent.SimpleEvent.create(findsHisWay, AnimationEvent.Side.LOCAL_CLIENT));
     }
 
     static MissAnimation chaseHeadbuttKill(AnimationAccessor<MissAnimation> clip) {
@@ -186,7 +206,30 @@ public final class FoldingSpecials {
     static SpecialAnimation leapOutOfARun(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F).lookingAside(LEAP_MEETS_BESIDE).braking(brakes);
         return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F, 1.327F, 1.600F), 0.40F, 0.727F, run.way(), foot(body().legR),
-            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP);
+            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP)
+            .endedBefore(SorcerySpecials.CHASE_RUN_BEFORE, START_KICKED, 0.0F);
+    }
+
+    /** In {@link SorcerySpecials#CHASE_RUN_OVER} everything from the kick on comes so much later than in {@link SorcerySpecials#CHASE_RUN}. */
+    private static final float OVER_TAKES_LONGER = 0.1833F;
+    static final float OVER_KICKED = START_KICKED + OVER_TAKES_LONGER;
+
+    /**
+     * The same leap with Focus. He turns to the one he looks at at the press and flies at him alone, higher, for he goes over everybody in between, and longer:
+     * half as far again. The way in the air is worked out ({@link LongLeap}), up to the take-off and after the kick it is as drawn.
+     */
+    static SpecialAnimation leapOverThem(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUN_OVER, 0.400F, 0.400F, OVER_KICKED, 1.327F + OVER_TAKES_LONGER, 1.600F + OVER_TAKES_LONGER);
+        SpecialAnimation over = leap(clip, SpecialHit.CHASE_START, SpecialAims::kickOnlyHim, timing, 0.0F, 0.727F + OVER_TAKES_LONGER, MoveCoordFunctions.RAW_COORD,
+            foot(body().legR)).endedBefore(SorcerySpecials.CHASE_RUN_BEFORE, OVER_KICKED, OVER_TAKES_LONGER);
+        return over.addProperty(ActionAnimationProperty.COORD_GET, LongLeap::goes)
+            .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(LongLeap.TAKES_OFF, LongLeap.ARRIVES));
+    }
+
+    /** The leap forward at an enemy who was chosen for it: he is looked at before the first picture, and the way may be as long as he can be away. */
+    static SpecialAnimation leapToTheNext(AnimationAccessor<SpecialAnimation> clip) {
+        return leap(clip, SpecialHit.CHASE_FORWARD, SpecialAims::kickOnlyHim, SpecialTiming.of(SpecialPhases.CHASE_LEAP, 0.100F, 0.317F, FORWARD_KICKED, 0.600F, 0.650F),
+            0.0F, 0.367F, SpecialPaths.fittedTo(0.400F, 1.05F, () -> SorceryConfig.STRENGTHENED.nextEnemyBlocks.get().floatValue()), foot(body().legR));
     }
 
     static MissAnimation fliesPast(AnimationAccessor<MissAnimation> clip, SpecialPhases phases) {
@@ -224,7 +267,7 @@ public final class FoldingSpecials {
     /**
      * He hangs in front of the enemy and kicks him seven times, left and right, high and low, pushes off his face into a
      * somersault and comes down on him with the heel. Nothing pulls him to the floor before that. All eight blows meet the same
-     * enemy ({@link SpecialAims#strikeTheSameAgain}), and on his way he stays with him, however he gives way.
+     * enemy, with Focus also those beside him ({@link SpecialAims#kickInAStorm}), and on his way he stays with him, however he gives way.
      *
      * @param later  seconds by which everything comes later than in {@link SorcerySpecials#CHASE_STORM}
      * @param leaves seconds until he is off the floor
@@ -244,7 +287,7 @@ public final class FoldingSpecials {
         strikes.add(strike(timing, begins, begins, later + STORM_HEEL, foot(body().legR)));
         hits.add(SpecialHit.CHASE_STORM_HEEL);
         SpecialAnimation storm = struck(StruckPicture.DOWN,
-            new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::strikeTheSameAgain, strikes.toArray(Phase[]::new))
+            new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickInAStorm, strikes.toArray(Phase[]::new))
                 .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW));
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
         List<SpecialPaths.Beside> places = STORM_PLACES.stream()
@@ -263,7 +306,7 @@ public final class FoldingSpecials {
             strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
-                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, SorceryConfig.SPECIAL::chaseCatchUp))
+                new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, () -> SorceryConfig.SPECIAL.chaseCatchUp() + RUSH_CATCHES_UP))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         rush.addEvents(AnimationEvent.InTimeEvent.create(RUSH_IS_HEARD, Animations.ReusableSources.PLAY_SOUND, AnimationEvent.Side.SERVER)
             .params(SorcerySounds.SWING_RUSH.get()));
@@ -356,5 +399,85 @@ public final class FoldingSpecials {
         top.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         top.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         return top;
+    }
+
+    /** In {@link SorcerySpecials#CHASE_TOP}: up to this picture he turns on the spot; {@link SorcerySpecials#CHASE_TOP_TRAVELS} begins with it. */
+    public static final float TOP_SETS_OUT = 0.950F;
+    /** In {@link SorcerySpecials#CHASE_TOP_TRAVELS}: the quick kicks, the last one, and with nobody met {@link SorcerySpecials#CHASE_TOP_MISS} goes on. */
+    private static final float[] TRAVEL_KICKS = {0.100F, 0.300F, 0.485F, 0.710F, 0.865F, 1.030F};
+    private static final float TRAVEL_GATHERS = 1.317F;
+    private static final float TRAVEL_LAST_KICK = 1.517F;
+    public static final float TRAVEL_IS_OVER = 1.567F;
+    /** The same: up to here he steers. Then both hands stand, and he turns on the spot for the last kick. */
+    private static final float TRAVEL_STEERS = 1.300F;
+
+    /**
+     * The top on its way through the crowd, from hand to hand, so that none of them slides. He goes where the player looks. Every kick meets whoever is round
+     * him at that moment; whom he has passed gets no more, and the last one is for those at the end. Nothing breaks him off, but what hits him hurts him.
+     */
+    static SpecialAnimation topTravels(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.CHASE_TOP, TRAVEL_IS_OVER, 1.897F, 1.957F);
+        List<SpecialHit> hits = new ArrayList<>();
+        List<Phase> strikes = new ArrayList<>();
+        JointColliderPair[] feet = {foot(body().legR), foot(body().legL)};
+        float begins = 0.0F;
+        for (int kick = 0; kick < TRAVEL_KICKS.length; kick++) {
+            float at = TRAVEL_KICKS[kick];
+            float ends = kick + 1 < TRAVEL_KICKS.length ? (at + TOP_KICK_WINDOW + TRAVEL_KICKS[kick + 1]) / 2.0F : TRAVEL_GATHERS;
+            strikes.add(new Phase(begins, begins, at, at + TOP_KICK_WINDOW, ends, ends, InteractionHand.MAIN_HAND, feet));
+            hits.add(SpecialHit.CHASE_TOP_KICK);
+            begins = ends;
+        }
+        strikes.add(strike(timing, begins, begins, TRAVEL_LAST_KICK, feet));
+        hits.add(SpecialHit.CHASE_TOP);
+        SpecialAnimation top = new SpecialAnimation(0.0F, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new))
+            .steersUntil(TRAVEL_STEERS);
+        top.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
+        top.addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
+        top.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return top;
+    }
+
+    /** In {@link SorcerySpecials#ZONE_SHADOW}: blocks to the middle of whoever is in his way at which the run-in stops. */
+    private static final float SHADOW_BRAKES_BEFORE = 1.6F;
+    /** Blocks to the middle of the picked one where he comes out, and where he stands when the fist arrives. */
+    private static final double SHADOW_COMES_OUT = 2.18;
+    private static final double SHADOW_STRIKES_FROM = 1.05;
+    /** Blocks in a tick, in the last step: whoever backs off is reached, and whoever runs is not. */
+    private static final double SHADOW_STEP = 0.35;
+    private static final float SHADOW_HIT_WINDOW = 0.030F;
+
+    /**
+     * In the Zone in place of the leap: two steps take the run out, he sinks over the front leg with the fingers of one hand on the floor and the other arm high
+     * behind him, and charges. Then the back leg throws him off, low.
+     */
+    static ShadowStanceAnimation zoneShadow(AnimationAccessor<ShadowStanceAnimation> clip) {
+        ShadowStanceAnimation stance = new ShadowStanceAnimation(RUNNING_BLEND, clip);
+        stance.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stopsInFront(MoveCoordFunctions.RAW_COORD, SHADOW_BRAKES_BEFORE, LivingEntity::isAlive))
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return stance;
+    }
+
+    /** Three long steps, of which three moments are to be seen. The drawing is played as long as {@code special.phases.zoneShadow} says he is gone. */
+    static ActionAnimation zoneShadowGone(AnimationAccessor<ActionAnimation> clip) {
+        ActionAnimation gone = StepInSpecials.nobodyHitsHim(0.0F, clip);
+        gone.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (playing, patch, speed, before, now) ->
+                ZoneShadowRules.IS_GONE_FOR / Math.max(0.05F, SorceryConfig.SPECIAL.lengths(SpecialPhases.ZONE_SHADOW).attack()))
+            .addProperty(ActionAnimationProperty.MOVE_VERTICAL, true)
+            .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, Float.MAX_VALUE))
+            .addProperty(ActionAnimationProperty.COORD_GET, ShadowWay.toHim(clip, SHADOW_COMES_OUT));
+        return gone;
+    }
+
+    /** He is there again and takes one long low step; the front leg opens under him, and the fist comes from beside the knee up into the body. */
+    static SpecialAnimation zoneShadowBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_SHADOW, ZoneShadowRules.HITS + SHADOW_HIT_WINDOW, 0.620F, 1.620F);
+        SpecialAnimation blow = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.ZONE_SHADOW), SpecialAims::kickOnlyHim,
+            strike(timing, 0.0F, 0.0F, ZoneShadowRules.HITS - SHADOW_HIT_WINDOW, fist(body().toolR)));
+        blow.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, MoveCoordFunctions.RAW_COORD)
+            .addProperty(ActionAnimationProperty.COORD_GET, ShadowWay.upToHim(clip, SHADOW_STRIKES_FROM, ZoneShadowRules.HITS, SHADOW_STEP));
+        return blow;
     }
 }

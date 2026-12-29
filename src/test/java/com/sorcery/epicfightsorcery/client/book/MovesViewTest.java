@@ -4,11 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
-import com.sorcery.epicfightsorcery.book.GuideMove;
-import com.sorcery.epicfightsorcery.book.MoveOrder;
-import com.sorcery.epicfightsorcery.book.MoveOrder.Section;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.Strengthened;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.GuideMove;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder.Section;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -20,14 +21,20 @@ class MovesViewTest {
         return order.sections(GuideMove.of(style, SpecialHit::breaksBlockByDefault));
     }
 
+    /** Every move with the heading it stands under, in the order of the page. */
+    private static List<String> moves(List<Section> sections) {
+        return sections.stream().flatMap(section -> section.moves().stream().map(move -> section.head() + ": " + move.line().id())).toList();
+    }
+
     @Test
     void everyOrderFitsThePage() {
         for (FightingStyle style : FightingStyle.values()) {
             for (MoveOrder order : MoveOrder.values()) {
                 List<List<Section>> columns = MovesView.columnsOf(sections(style, order));
-                assertEquals(sections(style, order), columns.stream().flatMap(List::stream).toList(), style + ", " + order);
+                assertEquals(moves(sections(style, order)), moves(columns.stream().flatMap(List::stream).toList()), style + ", " + order);
                 for (List<Section> column : columns) {
-                    int height = column.stream().mapToInt(MovesView::heightOf).sum();
+                    assertTrue(column.stream().noneMatch(section -> section.moves().isEmpty()), style + ", " + order + ": a heading without a move");
+                    int height = MovesView.heightOf(column);
                     assertTrue(height <= MovesView.ROOM, style + ", " + order + " is " + (height - MovesView.ROOM) + " pixels too high");
                 }
             }
@@ -54,6 +61,28 @@ class MovesViewTest {
                 }
             }
         }
+    }
+
+    /** What a special is with Focus has its own name and words. The bolt of the Black Flash stands behind both names. */
+    @Test
+    void theTextsWithFocusFitTheirPlace() throws IOException {
+        JsonObject lang = StyleChoiceTextTest.lang();
+        for (FightingStyle style : FightingStyle.values()) {
+            for (GuideMove move : GuideMove.of(style, SpecialHit::breaksBlockByDefault)) {
+                if (move.flash()) {
+                    assertFits(lang, move.line().nameKey(), MovesView.NAME_WIDTH);
+                }
+                if (!move.isHit() && Strengthened.changes(move.special())) {
+                    assertTrue(lang.has(move.line().focusNameKey()), "no text for " + move.line().id() + " with Focus");
+                    assertFits(lang, move.line().focusNameKey(), move.flash() ? MovesView.NAME_WIDTH : MovesView.TEXT_WIDTH);
+                    assertFits(lang, move.line().focusShortKey(), MovesView.TEXT_WIDTH);
+                }
+            }
+        }
+        assertFits(lang, "book.epicfight_sorcery.moves.flash", MovesView.FLASH_LEGEND_WIDTH);
+        String from = lang.get("book.epicfight_sorcery.style_step.mastery").getAsString();
+        assertTrue(StyleChoiceTextTest.width(lang.get("book.epicfight_sorcery.moves.focus.on").getAsString().formatted(from)) <= MovesView.FOCUS_LEGEND_WIDTH);
+        assertTrue(StyleChoiceTextTest.width(lang.get("book.epicfight_sorcery.moves.focus.hold").getAsString().formatted("Button 4")) <= MovesView.FOCUS_LEGEND_WIDTH);
     }
 
     private static void assertFits(JsonObject lang, String key, int width) {

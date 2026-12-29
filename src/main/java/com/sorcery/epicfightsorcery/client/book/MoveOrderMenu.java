@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.MoveOrder;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
+import com.sorcery.epicfightsorcery.progress.book.MoveOrder;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;

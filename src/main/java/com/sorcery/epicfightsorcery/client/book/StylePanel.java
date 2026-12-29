@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.BookMove;
-import com.sorcery.epicfightsorcery.book.BookText;
-import com.sorcery.epicfightsorcery.book.StyleStrengths;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
+import com.sorcery.epicfightsorcery.progress.book.BookText;
+import com.sorcery.epicfightsorcery.progress.book.StyleStrengths;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;

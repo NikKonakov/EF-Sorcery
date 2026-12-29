@@ -1,17 +1,21 @@
 package com.sorcery.epicfightsorcery.client.hitstop;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.hitstop.HitStop;
-import com.sorcery.epicfightsorcery.hitstop.HitStopPayload;
-import com.sorcery.epicfightsorcery.hitstop.HitStopRules;
-import com.sorcery.epicfightsorcery.hitstop.HoldTimeline;
-import com.sorcery.epicfightsorcery.special.TurnRound;
+import com.sorcery.epicfightsorcery.client.fx.StyleHits;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStopPayload;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitStopRules;
+import com.sorcery.epicfightsorcery.combat.hitstop.HoldTimeline;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +36,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
- * The client's half of the hit-stop ({@code hitstop/HitStop} is the server's): it holds the
+ * The client's half of the hit-stop ({@code combat/hitstop/HitStop} is the server's): it holds the
  * picture of an entity for a moment and then lets it catch up with the game.
  * <p>
  * Two things are held:
@@ -47,8 +51,10 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  *       the whole model outside the pose.</li>
  * </ul>
  * After a hit of the mod's own styles both wait until the attacker's clip shows the struck picture: the box at the fist
- * touches a body before the arm is stretched ({@code fist/StruckPicture}). Until then the target already gives way, but
+ * touches a body before the arm is stretched ({@code combat/fist/StruckPicture}). Until then the target already gives way, but
  * stays in his place, so that the fist arrives in him and not behind him.
+ * <p>
+ * The effect of the blow begins together with the hold ({@code client/fx/StyleHits}).
  * <p>
  * After a heavy hit the target is held a moment later, folded over, and its held picture shudders.
  * <p>
@@ -86,9 +92,9 @@ public final class HitStopClient {
      */
     private record Waiting(HitStopPayload asked, @Nullable LivingEntity target, Vec3 position, double since) {
 
-        /** The impact of a heavy hit keeps him in his place in the game itself. */
+        /** The impact of a heavy hit keeps him in his place in the game itself, and a hold of 0 milliseconds holds nobody. */
         private boolean holdsInPlace(LivingEntity entity) {
-            return entity == target && !asked.heavy();
+            return entity == target && !asked.heavy() && asked.milliseconds() > 0;
         }
     }
 
@@ -166,9 +172,13 @@ public final class HitStopClient {
                 (float) ((now - waiting.since()) / TICKS_PER_SECOND));
             if (wait == HitStopRules.Wait.IS_OVER) {
                 begin(minecraft.level, payload, waiting.since(), now, partialTick);
-            } else if (wait == HitStopRules.Wait.BROKEN_OFF && waiting.target() != null && waiting.holdsInPlace(waiting.target())) {
-                // No hold, but he goes to where the game has him in a few pictures and not in one.
-                hold(waiting.target(), LETS_GO, partialTick, null);
+            } else if (wait == HitStopRules.Wait.BROKEN_OFF && waiting.target() != null) {
+                // It has landed all the same.
+                drawBlow(minecraft.level, payload, 0.0F, now, partialTick);
+                if (waiting.holdsInPlace(waiting.target())) {
+                    // No hold, but he goes to where the game has him in a few pictures and not in one.
+                    hold(waiting.target(), LETS_GO, partialTick, null);
+                }
             }
             return wait != HitStopRules.Wait.GOES_ON;
         });
@@ -185,6 +195,8 @@ public final class HitStopClient {
     private static void begin(Level level, HitStopPayload payload, double touched, double now, float partialTick) {
         Entity attacker = level.getEntity(payload.attackerId());
         Entity target = level.getEntity(payload.targetId());
+        // Before he is held: from then on he is drawn somewhere else.
+        drawBlow(level, payload, payload.seconds(), now, partialTick);
         if (payload.holdsHim()) {
             hold(attacker, payload.seconds(), partialTick, null);
         }
@@ -193,6 +205,23 @@ public final class HitStopClient {
             FOLDING.add(new Folding(payload.targetId(), payload.seconds() - (float) ((folded - now) / TICKS_PER_SECOND), folded, between(attacker, target)));
         } else {
             hold(target, payload.seconds(), partialTick, null);
+        }
+    }
+
+    /**
+     * The effect stands where the target is seen. In the game itself he may be on his way already.
+     *
+     * @param held for how many seconds the two stand: 0 when the attacker's clip was broken off
+     */
+    private static void drawBlow(Level level, HitStopPayload payload, float held, double now, float partialTick) {
+        Entity target = level.getEntity(payload.targetId());
+        if (target != null) {
+            Vec3 shift = target instanceof LivingEntity living ? shift(living, now, partialTick) : Vec3.ZERO;
+            if (payload.look().kind() == HitKind.BLACK_FLASH && !payload.heavy()) {
+                // With an ordinary attack it is heard when the arm is there. The thunder of a special comes from the server ({@code combat/special/BlackFlash}).
+                level.playLocalSound(target.getX(), target.getY(), target.getZ(), SorcerySounds.FLASH_HIT.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
+            }
+            StyleHits.landed(payload, held, level.getEntity(payload.attackerId()), target, target.getPosition(partialTick).add(shift), partialTick);
         }
     }
 
@@ -279,6 +308,12 @@ public final class HitStopClient {
             // shift, and Minecraft drops the whole matrix once the entity is done.
             event.getPoseStack().translate(shift.x, shift.y, shift.z);
         }
+    }
+
+    /** Where this entity is seen standing: a held one is drawn in his old place although a blow has moved him on already. */
+    public static Vec3 shownAt(Entity entity, float partialTick) {
+        Vec3 real = entity.getPosition(partialTick);
+        return entity instanceof LivingEntity living ? real.add(shift(living, ticks + partialTick, partialTick)) : real;
     }
 
     /** How far from its real place an entity is drawn, in blocks; {@link Vec3#ZERO} for not at all. */

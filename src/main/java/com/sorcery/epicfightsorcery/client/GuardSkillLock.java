@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
 import com.sorcery.epicfightsorcery.mixin.client.SkillBookScreenAccessor;
 import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;

@@ -1,25 +1,26 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.config.StyleConfig;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.defense.GuardZone;
-import com.sorcery.epicfightsorcery.fist.BlowOutcome;
-import com.sorcery.epicfightsorcery.fist.BlowBox;
-import com.sorcery.epicfightsorcery.fist.BlowPause;
-import com.sorcery.epicfightsorcery.fist.BlowPauseRules;
-import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.PhaseClock;
-import com.sorcery.epicfightsorcery.fist.PhasedClip;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.SeriesEnd;
-import com.sorcery.epicfightsorcery.fist.SprintHit;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.sound.BlowSounds;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
+import com.sorcery.epicfightsorcery.combat.fist.BesideBox;
+import com.sorcery.epicfightsorcery.combat.fist.BlowBox;
+import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPause;
+import com.sorcery.epicfightsorcery.combat.fist.BlowPauseRules;
+import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
+import com.sorcery.epicfightsorcery.combat.fist.PhaseClock;
+import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.SeriesEnd;
+import com.sorcery.epicfightsorcery.combat.fist.SprintHit;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.rules.WhipAnimation;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.config.StyleConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
@@ -51,7 +53,6 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 import yesman.epicfight.gameasset.ColliderPreset;
 import yesman.epicfight.model.armature.HumanoidArmature;
-import yesman.epicfight.registry.entries.EpicFightParticles;
 import yesman.epicfight.registry.entries.EpicFightSounds;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
@@ -77,13 +78,13 @@ import yesman.epicfight.world.damagesource.StunType;
  *       closes and is given only where that is no pose to stand in. The other hits have a number of their
  *       own: the limb still out, both feet down. The plain style's side kick is the exception: there the limb is a leg.</li>
  * </ul>
- * A click that comes before "next" is kept until then ({@code fist/KeptClick}).
+ * A click that comes before "next" is kept until then ({@code combat/fist/KeptClick}).
  * <p>
- * Where each number comes from, and how far each hit reaches, is in {@code docs/animations.md}.
+ * Where each number comes from, and how far each hit reaches, is in {@code docs/content/animations.md}.
  * <p>
  * A name that ends in {@code _follow} is a hit drawn a second time, so that the body goes with the
  * blow. Hits that a style had before are in
- * {@code docs/unused-moves}.
+ * {@code docs/archive/unused-moves}.
  * <p>
  * No clip lifts the player. Epic Fight switches that off for combo and sprint hits by itself;
  * for air hits it has to be done here (see {@link #air}).
@@ -184,10 +185,15 @@ public final class SorceryStyleHits {
     public static AnimationAccessor<WhipAnimation> SHAKEN;
     /** Whom the side sweep shoves aside for the next hit: he whips that way as after a hook, and the push takes him there. */
     public static AnimationAccessor<WhipAnimation> WHIRLED_TO_HIS_LEFT;
+    /** Whom the blows after the Brawler's knee have met, from above and from below: the pictures of the Powerhouse's series on the spot. */
+    public static AnimationAccessor<WhipAnimation> DRIVEN_TO_HIS_KNEES;
+    public static AnimationAccessor<WhipAnimation> HEAD_THROWN_BACK;
     public static AnimationAccessor<WhipAnimation> WHIRLED_TO_HIS_RIGHT;
     /** Ids without a file of their own: Epic Fight's stagger, and the pictures of {@link #whips} without their half block. */
     private static final String SHAKEN_ID = "biped/skill/shaken";
     private static final String WHIRLED_TO_HIS_LEFT_ID = "biped/skill/whirled_left";
+    private static final String DRIVEN_TO_HIS_KNEES_ID = "biped/skill/driven_to_his_knees";
+    private static final String HEAD_THROWN_BACK_ID = "biped/skill/head_thrown_back";
     private static final String WHIRLED_TO_HIS_RIGHT_ID = "biped/skill/whirled_right";
     /** Blocks of that drag, and between him and the enemy's middle when the elbow is at him. */
     private static final float DRAG_BLOCKS = 1.88F;
@@ -224,6 +230,13 @@ public final class SorceryStyleHits {
         BlowBox.on(body.legL, FOOT), BlowBox.on(body.legL, FIST));
     /** Blocks between him and the middle of whoever stands in the way of that kick's step: the knee and the foot both meet him there. */
     private static final float SIDE_KICK_STAND_OFF = 0.80F;
+    /** The right fist from above comes down right of the middle: the second box meets who stands a little to the left. */
+    private static final Limb RIGHT_FIST_AND_BESIDE = body -> strikers(BlowBox.on(body.toolR, FIST),
+        new BesideBox(body.rootJoint, new Vec3(0.0, 0.55, 0.40), new Vec3(0.0, 0.95, -0.75), () -> SorceryConfig.STYLE.foldingMeetsBeside.get()));
+    /** Blocks between the Trickster and somebody ahead or a little beside him when his steps end there: all four hits meet him from there. */
+    private static final float FOLDING_STAND_OFF = 0.80F;
+    /** Blocks beside his line up to which a target stands in the way of his body: then his way is Epic Fight's own. */
+    private static final double STRAIGHT_AHEAD = 0.3;
     static final Limb RIGHT_FOOT = body -> strikers(BlowBox.on(body.legR, FOOT));
     private static final Limb BOTH_FEET = body -> strikers(BlowBox.on(body.legR, FOOT), BlowBox.on(body.legL, FOOT));
     /**
@@ -295,15 +308,15 @@ public final class SorceryStyleHits {
                 HitSplash.cracksTheFloor(wide(air(clip, 0.360F, 0.450F, 0.550F, 0.650F, BRACED_BOTH)), 0.450F, 0.85))));
 
         // Folding, the files' "chase": one turn of the body runs through
-        // all four hits, and every hit that lands leads into a leap (special/ChaseRules). So nobody falls:
+        // all four hits, and every hit that lands leads into a leap (combat/special/ChaseRules). So nobody falls:
         // Epic Fight counts a hit on somebody who lies on the floor as blocked.
         HITS.put(FightingStyle.FOLDING, new Hits(List.of(
             // Hook in a long step, straight leg out of the turn, fist from above, both heels over the hands.
             // After the kick the pause begins when the foot is back on the floor.
-            builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> series(clip, 0.180F, 0.250F, LEFT_FIST)),
-            builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT)),
-            builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> series(clip, 0.180F, 0.260F, RIGHT_FIST)),
-            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> last(clip, 0.267F, 0.367F, 0.599F, 0.599F, BOTH_FEET))),
+            builder.nextAccessor("biped/combat/chase_b_auto_1", clip -> stopsBeside(series(clip, 0.180F, 0.250F, LEFT_FIST), 0.180F)),
+            builder.nextAccessor("biped/combat/chase_b_auto_2", clip -> stopsBeside(series(clip, 0.283F, 0.367F, 0.540F, RIGHT_FOOT), 0.283F)),
+            builder.nextAccessor("biped/combat/chase_b_auto_3", clip -> stopsBeside(series(clip, 0.180F, 0.260F, RIGHT_FIST_AND_BESIDE), 0.180F)),
+            builder.nextAccessor("biped/combat/chase_b_auto_4", clip -> stopsBeside(last(clip, 0.267F, 0.367F, 0.599F, 0.599F, BOTH_FEET), 0.267F))),
             // Drops low at the end of one long bound, leaps, and pulls both arms down as the knee comes up.
             builder.nextAccessor("biped/combat/chase_b_dash_charge", clip -> staggers(sprintCharge(clip, FightingStyle.FOLDING,
                 0.590F, 0.640F, 0.710F, 0.860F, 1.060F, RIGHT_KNEE, 0.72F, 0.60F, new RunUp.Later(2.8F, 0.270F, 0.58F), new RunUp.Later(3.4F, 0.190F, 0.70F),
@@ -340,6 +353,10 @@ public final class SorceryStyleHits {
             .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_left"));
         WHIRLED_TO_HIS_RIGHT = builder.nextAccessor(WHIRLED_TO_HIS_RIGHT_ID, clip -> new WhipAnimation(clip, 0.0F)
             .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_right"));
+        DRIVEN_TO_HIS_KNEES = builder.nextAccessor(DRIVEN_TO_HIS_KNEES_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_down"));
+        HEAD_THROWN_BACK = builder.nextAccessor(HEAD_THROWN_BACK_ID, clip -> new WhipAnimation(clip, 0.0F)
+            .setResourceLocation(EpicFightSorcery.MOD_ID, "biped/skill/whip_up"));
     }
 
     /** A hit that begins in the middle of another one: no blend, no wind-up, and the elbow is out from its first picture on. */
@@ -434,7 +451,24 @@ public final class SorceryStyleHits {
      */
     private static ComboAttackAnimation endsInFront(ComboAttackAnimation hit, float until, float standOff) {
         MoveCoordSetter unaimed = SpecialPaths.endsInFront(until, standOff);
-        MoveCoordSetter way = (self, patch, sheet) -> (patch.getTarget() == null ? unaimed : MoveCoordFunctions.TRACE_TARGET_DISTANCE).set(self, patch, sheet);
+        return goes(hit, (self, patch, sheet) -> (patch.getTarget() == null ? unaimed : MoveCoordFunctions.TRACE_TARGET_DISTANCE).set(self, patch, sheet));
+    }
+
+    /**
+     * The steps of the Trickster's series go up to 1.2 blocks. Past an enemy a little beside his line they carried him on,
+     * and the third and fourth hit struck the air. Now they end beside that one, as {@link #endsInFront} does it, if he is not further aside than the setting says.
+     * Epic Fight keeps whom he has looked at as his target for a while, also when that one is no longer ahead: then its own way goes past him too.
+     */
+    private static ComboAttackAnimation stopsBeside(ComboAttackAnimation hit, float until) {
+        MoveCoordSetter beside = SpecialPaths.endsBeside(until, FOLDING_STAND_OFF, () -> SorceryConfig.STYLE.foldingMeetsBeside.get());
+        return goes(hit, (self, patch, sheet) -> {
+            LivingEntity target = patch.getTarget();
+            boolean straightAhead = target != null && SpecialPaths.aside(patch.getOriginal(), patch.getYRot(), target) <= STRAIGHT_AHEAD;
+            (straightAhead || target != null && !(SorceryConfig.STYLE.foldingMeetsBeside.get() > 0.0) ? MoveCoordFunctions.TRACE_TARGET_DISTANCE : beside).set(self, patch, sheet);
+        });
+    }
+
+    private static ComboAttackAnimation goes(ComboAttackAnimation hit, MoveCoordSetter way) {
         hit.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);
         hit.addProperty(ActionAnimationProperty.COORD_SET_TICK, way);
         return hit;
@@ -487,7 +521,7 @@ public final class SorceryStyleHits {
     static GuardZone zone(AnimationAccessor<GuardZone> clip, FightingStyle style, float opens, float closes, float stands, Limb limb) {
         GuardZone zone = new GuardZone(clip, opens, closes, stands, limb.of(Armatures.BIPED.get()));
         struck(zone);
-        zone.addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST);
+        zone.addProperty(AttackPhaseProperty.PARTICLE, SorceryParticles.DRAWN_BLOW);
         Optional<SoundEvent> shock = BlowSounds.ofTheZone(style);
         zone.addProperty(AttackPhaseProperty.HIT_SOUND, BlowSounds.hit(style, shock.isPresent() ? HitKind.COMBO : HitKind.LAST));
         zone.addProperty(AttackPhaseProperty.SWING_SOUND, shock.orElseGet(() -> BlowSounds.swing(style, HitKind.LAST)));
@@ -502,7 +536,7 @@ public final class SorceryStyleHits {
     /**
      * What every hit of the ground combo does. Impact, stun and particle are those of the punches it
      * replaces. It follows attack speed and has no speed of its own: the one speed rule of the
-     * styles, {@code fist/FightingStyleRules.followsAttackSpeed}.
+     * styles, {@code combat/fist/FightingStyleRules.followsAttackSpeed}.
      */
     private static ComboAttackAnimation struck(ComboAttackAnimation hit) {
         hit.phases[0].addProperty(AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER))
@@ -525,7 +559,7 @@ public final class SorceryStyleHits {
     /**
      * The hit out of a sprint, drawn as one charge ({@link RunUp}): he runs on from the click, and with somebody near the clip
      * begins later. It stuns whom it meets where he stands (thrown on his back he could not be hit, and "the combo
-     * cannot go on"; {@code combat/HoldStun} gives the stun its length), and attack speed does not change it. How long the wind-up lasts and how far he goes are
+     * cannot go on"; {@code combat/rules/HoldStun} gives the stun its length), and attack speed does not change it. How long the wind-up lasts and how far he goes are
      * settings of the style, {@code style.<name>.sprint}; the rest after it is the same for all ({@link SprintHit}).
      *
      * @param arrives     the moment the limb is drawn to arrive
@@ -593,7 +627,7 @@ public final class SorceryStyleHits {
     /**
      * Epic Fight's classes for the attack out of a sprint and the one in the air multiply the damage by 1.1 and by 1.5.
      * All damage of the mod is a config value, so that is taken off again here:
-     * {@code fist/OrdinaryHit} holds both as start values and {@code fist/FightingStyleEffects} puts in what the config
+     * {@code combat/fist/OrdinaryHit} holds both as start values and {@code combat/fist/FightingStyleEffects} puts in what the config
      * says. A clip that stands in no moveset (the old hits of Folding, by command only) deals one plain punch.
      */
     private static void damageFromTheProfile(AttackAnimation hit) {
@@ -609,7 +643,7 @@ public final class SorceryStyleHits {
      */
     private static Phase strike(float commits, float opens, float closes, float stands, float next, Limb limb) {
         return new Phase(0.0F, commits, opens, closes, BlowPauseRules.freeAt(stands, next), Float.MAX_VALUE, InteractionHand.MAIN_HAND, limb.of(Armatures.BIPED.get()))
-            .addProperty(AttackPhaseProperty.PARTICLE, EpicFightParticles.AIR_BURST)
+            .addProperty(AttackPhaseProperty.PARTICLE, SorceryParticles.DRAWN_BLOW)
             .addProperty(AttackPhaseProperty.HIT_SOUND, EpicFightSounds.BLUNT_HIT.get());
     }
 }

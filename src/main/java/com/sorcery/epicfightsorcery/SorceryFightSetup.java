@@ -1,15 +1,33 @@
 package com.sorcery.epicfightsorcery;
 
-import com.sorcery.epicfightsorcery.ce.FocusCharge;
-import com.sorcery.epicfightsorcery.ce.FocusGain;
-import com.sorcery.epicfightsorcery.ce.CursedEnergy;
-import com.sorcery.epicfightsorcery.combat.Airborne;
-import com.sorcery.epicfightsorcery.combat.CombatTracker;
-import com.sorcery.epicfightsorcery.dummy.TrainingDummy;
-import com.sorcery.epicfightsorcery.fist.MountedLanding;
-import com.sorcery.epicfightsorcery.fist.StyleLadder;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.cooldown.Cooldowns;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
+import com.sorcery.epicfightsorcery.combat.fist.MountedLanding;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadder;
+import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
+import com.sorcery.epicfightsorcery.combat.flash.FlashStep;
+import com.sorcery.epicfightsorcery.combat.flash.Zone;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.combat.rules.Airborne;
+import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
+import com.sorcery.epicfightsorcery.combat.weapon.RushBehind;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
+import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
+import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.EnergyPanel;
+import com.sorcery.epicfightsorcery.energy.skills.Pierce;
+import com.sorcery.epicfightsorcery.energy.skills.Rebound;
+import com.sorcery.epicfightsorcery.energy.skills.Redirect;
+import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
+import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
+import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.skills.Thorns;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -33,13 +51,38 @@ final class SorceryFightSetup {
         // Steps 3.2 and 3.3: Divergent Fist's second impact. It is switched on here, with the
         // fight rules, because the charged hit above asks it how much of the Focus a hit takes.
         DivergentFist.register(NeoForge.EVENT_BUS);
+        // The timed hit of Mastery: a tap of the energy key as the fist touches lands that
+        // impact at once. After Divergent Fist, whose waiting impact it takes.
+        TimedHit.register(NeoForge.EVENT_BUS);
         // Build plan block 2: the style ladder. It counts what a Sorcerer does in a fight toward
         // the next step (Lag, Echo, Rhythm, Mastery) and opens it.
         StyleLadder.register(NeoForge.EVENT_BUS);
+        // The gauge of Black Flash: blows that land, parries and dodged blows fill it, a blow he takes lowers it.
+        FlashGauge.register(NeoForge.EVENT_BUS);
+        Zone.register(NeoForge.EVENT_BUS);
+        FlashStep.register(NeoForge.EVENT_BUS);
         // The styles' landing clip is for a player on foot; a rider keeps Epic Fight's reaction.
         MountedLanding.register(NeoForge.EVENT_BUS);
+        // The Trickster's two daggers: behind the enemy only after a kick that landed.
+        RushBehind.register();
         // The empty hotbar slot for bare hands.
         EmptySlot.register(NeoForge.EVENT_BUS);
+        // The skills of cursed energy. The Outburst, the cursed dash and breaking free have no event of their own:
+        // the Zone, the dash and the dodge key ask them.
+        Thorns.register();
+        Ricochet.register();
+        Pierce.register();
+        CursedRun.register();
+        StartedSkills.register();
+        CursedJump.register();
+        Rubble.register();
+        Redirect.register();
+        Rebound.register();
+        BorrowedTime.register();
+        EnergyPanel.register();
+        // Everything that has to wait, in one list: told to the player's client, for the icons, the test panel and "No cooldowns".
+        Cooldowns.register(NeoForge.EVENT_BUS);
+        SkillTrials.register();
         // A testing tool, not a game feature: the training dummy of /sorcery dummy reports
         // the hits, second impacts and stuns it takes.
         TrainingDummy.register(NeoForge.EVENT_BUS);

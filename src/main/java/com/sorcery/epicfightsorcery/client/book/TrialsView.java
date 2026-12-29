@@ -1,12 +1,12 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.BookRules;
-import com.sorcery.epicfightsorcery.book.BookState;
-import com.sorcery.epicfightsorcery.book.TrialsPage;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.window.TrialsDawn;
 import com.sorcery.epicfightsorcery.client.book.window.TrialsLight;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.progress.book.BookRules;
+import com.sorcery.epicfightsorcery.progress.book.BookState;
+import com.sorcery.epicfightsorcery.progress.book.TrialsPage;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The Trials page: the tree of deeds, with the next ones told beside their panes. What is on it was
- * decided in {@code book/TrialsPage}.
+ * decided in {@code progress/book/TrialsPage}.
  */
 final class TrialsView {
 

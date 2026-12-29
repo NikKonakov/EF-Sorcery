@@ -20,7 +20,7 @@ public final class SorceryItemPresets {
      * Divergent Fist moveset.
      * <p>
      * Nothing uses it yet: bare hands have no item capability until the bare-hand hook from the
-     * v0.1 roadmap exists. Until then a datapack can bind it to any item for testing, see docs/animations.md.
+     * v0.1 roadmap exists. Until then a datapack can bind it to any item for testing, see docs/content/animations.md.
      */
     public static final DeferredWeapon DIVERGENT_FIST = REGISTRY.registerWeapon("divergent_fist",
         () -> WeaponCapability.builder()

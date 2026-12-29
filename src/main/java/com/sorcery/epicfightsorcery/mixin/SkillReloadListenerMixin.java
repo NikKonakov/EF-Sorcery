@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.cemoves.SorcererSkills;
+import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
 import java.util.Collection;
 import java.util.function.Predicate;
 import org.spongepowered.asm.mixin.Mixin;

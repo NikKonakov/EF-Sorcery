@@ -4,28 +4,33 @@ import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.RUNNING_BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.charge;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.endsTurned;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.fist;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.stopsAtEdges;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.strike;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.HitSplash;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.special.AirDrop;
-import com.sorcery.epicfightsorcery.special.Lariat;
-import com.sorcery.epicfightsorcery.special.LariatRules;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SideAfterDodge;
-import com.sorcery.epicfightsorcery.special.SpecialAims;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialTiming;
-import com.sorcery.epicfightsorcery.special.TurnRound;
-import com.sorcery.epicfightsorcery.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.special.AirDrop;
+import com.sorcery.epicfightsorcery.combat.special.ChargeAheadAnimation;
+import com.sorcery.epicfightsorcery.combat.special.Lariat;
+import com.sorcery.epicfightsorcery.combat.special.LariatRules;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SideAfterDodge;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAims;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.combat.special.TurnRound;
+import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.ZoneRoller;
+import com.sorcery.epicfightsorcery.combat.special.ZoneRollerRules;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.List;
 import javax.annotation.Nullable;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -58,7 +63,7 @@ public final class BracedSpecials {
     /** So far in front of the enemy's middle he stands when both hands come down, as drawn. */
     private static final float HAMMER_STAND_OFF = 1.0F;
     /** In {@link SorcerySpecials#AIR_LARIAT}: the arm is at the neck of whoever stands where the clip expects him. */
-    private static final float NECK_ON_THE_ARM = 0.368F;
+    private static final float NECK_ON_THE_ARM = 0.505F;
     /** In {@link SorcerySpecials#GROUND_BLOW}: he is still down on his fists, and all its endings begin in this picture. */
     public static final float GROUND_BLOW_ENDS = 1.200F;
     /** In {@link SorcerySpecials#ELBOW_DROP}: the whole body lies flat; both its endings begin in this picture. */
@@ -73,13 +78,52 @@ public final class BracedSpecials {
     static final float SWEPT = 0.740F;
     /** One big step takes him round the enemy by about so much, and he turns to him by as much. */
     public static final float SWEEP_TURNS = 45.0F;
+    /** In the clip of the sweep: his body turns by as much ({@link TurnRound}). */
+    public static final float SWEEP_TURNS_BODY = 0.760F;
     /** In {@link SorcerySpecials#BRACE_ANSWER_STRIKE}: the fist is through; with nobody hit, the ending goes on from here. */
     static final float ANSWERED = 0.740F;
+    /** In the same clip: the fist is where it strikes. */
+    public static final float ANSWER_LANDS = 0.690F;
+    /** In {@link SorcerySpecials#BRACE}: he has set himself, and he lets go. */
+    public static final float BRACE_IS_SET = 0.260F;
+    /** In the same clip: he has stamped, risen again and stands. From here on nothing but his breath moves. */
+    public static final float BRACE_STANDS = 0.665F;
+    public static final float BRACE_LETS_GO = 1.200F;
+    /** In the clip of the sweep: with Focus the hand bites here, and the rake goes on from this picture. */
+    public static final float RAKE_BITES = 0.750F;
+    /** In the clip of the rake: the hips begin to pull, and the other arm has closed the heap. */
+    public static final float RAKE_PULLS = 0.050F;
+    public static final float RAKE_CLOSES = 0.300F;
     /** Out of the stand into the blow that meets it: it must be seen at once. */
     private static final float STRUCK_BLEND = 0.05F;
 
     /** The shoulder and the upper arm: the joint is the shoulder, and the arm hangs down along the body when he shoves. */
     private static final Collider SHOULDER = new MultiOBBCollider(3, 0.45D, 0.45D, 0.45D, 0.0D, 0.1D, 0.0D);
+
+    /** In {@link SorcerySpecials#ZONE_ROLLER}: blocks to the middle of whoever stops him. In the blow: where that one stands when the fists arrive. */
+    private static final float ROLLER_STANDS_OFF = 1.45F;
+    private static final float ROLLER_STRIKES_FROM = 1.15F;
+    private static final float ROLLER_HIT_WINDOW = 0.030F;
+
+    /** In the Zone in place of the dropkick: he stamps, goes down behind the shoulder and runs, through everybody but those who stop him ({@code combat/special/ZoneRoller}). */
+    static ChargeAheadAnimation zoneRoller(AnimationAccessor<ChargeAheadAnimation> clip) {
+        ChargeAheadAnimation run = new ChargeAheadAnimation(RUNNING_BLEND, clip, SpecialPhases.ZONE_ROLLER, ZoneRollerRules.STANCE, ZoneRollerRules.ENDS);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.runsInTheZone(ZoneRollerRules.WAY, SorceryConfig.STRENGTHENED.zoneRollerBlocks, ROLLER_STANDS_OFF,
+            other -> !ZoneRoller.letsHimThrough(other));
+        run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
+            .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
+            .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        return run;
+    }
+
+    /** His foot stops him, the heap runs on a little, he sits back, and both fists come out of the legs and the hips. */
+    static SpecialAnimation zoneRollerBlow(AnimationAccessor<SpecialAnimation> clip) {
+        SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ZONE_ROLLER, ZoneRollerRules.HITS + ROLLER_HIT_WINDOW, 0.840F, 1.700F);
+        return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.ZONE_ROLLER), SpecialAims::strikeTheHeap,
+            strike(timing, 0.0F, 0.0F, ZoneRollerRules.HITS - ROLLER_HIT_WINDOW, fist(body().toolR), fist(body().toolL))
+                .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_HEAVY.get())),
+            SpecialPaths.endsInFront(ZoneRollerRules.HITS, ROLLER_STRIKES_FROM));
+    }
 
     /** Goes on from the picture in which he is down on his fists: he sinks, steps and tears upward. */
     static SpecialAnimation groundWave(AnimationAccessor<SpecialAnimation> clip) {
@@ -114,8 +158,8 @@ public final class BracedSpecials {
 
     /** The first picture is the blow that meets him: half a block back on both feet, then the front foot steps in. */
     static SpecialAnimation braceAnswerStrike(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.BRACE_ANSWER, 0.430F, 0.690F, ANSWERED, 0.850F, 1.150F);
-        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, 0.690F), 0.700F, 1.10F,
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.BRACE_ANSWER, 0.430F, ANSWER_LANDS, ANSWERED, 0.850F, 1.150F);
+        MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, ANSWER_LANDS), 0.700F, 1.10F,
             SorceryConfig.SPECIAL::followUpCatchUp);
         return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
             strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT)
@@ -137,7 +181,7 @@ public final class BracedSpecials {
      * code ({@link Lariat#flies}); until he throws himself forward he can still aim.
      */
     static SpecialAnimation lariat(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_LARIAT, LariatRules.THROWS, LariatRules.STRIKES, LariatRules.LANDS, 0.700F, 0.850F);
+        SpecialTiming timing = SpecialTiming.of(SpecialPhases.AIR_LARIAT, LariatRules.THROWS, LariatRules.STRIKES, LariatRules.LANDS, 0.830F, 0.980F);
         SpecialAnimation lariat = struck(StruckPicture.at(NECK_ON_THE_ARM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.AIR_LARIAT),
             Lariat::takesThemByTheNeck, Lariat.WAITS, strike(timing, 0.0F, timing.loads(), timing.strikes(), fist(body().toolR))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_MASSIVE_SWEEP.get())))
@@ -176,14 +220,15 @@ public final class BracedSpecials {
 
     /**
      * The Powerhouse runs after whoever staggers from his broken block. The steps are made longer or shorter so that he is in front of him
-     * when both hands come down. He turns with the enemy and not with the player ({@code special/RunsAfter}).
+     * when both hands come down. He turns with the enemy and not with the player ({@code combat/special/RunsAfter}).
      */
     static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
         // The blend only counts when he leaves out the push for the long bound.
         SpecialAnimation run = hammer(clip, RUNNING_BLEND, SpecialPhases.DROPKICK_CHASE, SpecialHit.DROPKICK_CHASE, 0.530F + CHASE_TAKES_LONGER, 0.0F,
             CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF)).untouchable(Untouchable.ALL_OF_IT);
         run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
-        return run;
+        // Its first pictures come out of the roll, so they are other ones too.
+        return run.endedBefore(SorcerySpecials.DROPKICK_CHASE_BEFORE, 0.0F, 0.0F);
     }
 
     /**
@@ -213,8 +258,8 @@ public final class BracedSpecials {
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes));
-        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
+        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes)).endedBefore(SorcerySpecials.DROPKICK_BEFORE, DROPKICK_MISSED, 0.0F);
+        kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.staysAtABlackFlash(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);
     }
@@ -238,7 +283,7 @@ public final class BracedSpecials {
 
     /** On the right of the enemy he turns to his left. The blow sends them off to the side, so neither body nor view goes after one of them. */
     private static TurnRound.Turn turnsWithTheSweep(boolean toTheLeft) {
-        return new TurnRound.Turn(0.760F, toTheLeft ? SWEEP_TURNS : -SWEEP_TURNS, 0.160F, 0.740F).asDrawn();
+        return new TurnRound.Turn(SWEEP_TURNS_BODY, toTheLeft ? SWEEP_TURNS : -SWEEP_TURNS, 0.160F, 0.740F).asDrawn();
     }
 
     /** The arm has met nobody and pulls him once round himself, over the other foot. */
@@ -247,6 +292,16 @@ public final class BracedSpecials {
         round.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
         TurnRound.addTo(round, turnsWithTheSweep(toTheLeft).seenFrom(SWEPT));
         return round;
+    }
+
+    /**
+     * What follows the sweep with Focus, once the arm has passed everybody. The hand bites, he drops his hips and steps back under himself, the hips pull
+     * first and the arm last, the other arm closes the heap, and he steps up to it. Out of the series he goes on with the next hit. It is a part of a move
+     * that has hit, so it is the same kind of clip as an ending.
+     */
+    static MissAnimation rakesThemTogether(AnimationAccessor<MissAnimation> clip, boolean toTheLeft) {
+        return endsTurned(new MissAnimation(clip, SpecialTiming.goesOn(SpecialPhases.SIDE_SWEEP, RAKE_CLOSES, 0.400F, 0.800F)),
+            turnsWithTheSweep(toTheLeft).seenFrom(RAKE_BITES));
     }
 
     /**

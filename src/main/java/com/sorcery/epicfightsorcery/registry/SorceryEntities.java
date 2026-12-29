@@ -1,10 +1,11 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.entity.CursedHusk;
-import com.sorcery.epicfightsorcery.entity.CursedSkeleton;
-import com.sorcery.epicfightsorcery.entity.CursedSpider;
-import com.sorcery.epicfightsorcery.entity.CursedZombie;
+import com.sorcery.epicfightsorcery.world.entity.CursedHusk;
+import com.sorcery.epicfightsorcery.world.entity.CursedSkeleton;
+import com.sorcery.epicfightsorcery.world.entity.CursedSpider;
+import com.sorcery.epicfightsorcery.world.entity.CursedZombie;
+import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -24,7 +25,7 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.SpiderPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.ZombiePatch;
 
 /**
- * The mod's entity types: the Cursed mobs.
+ * The mod's entity types: the Cursed mobs, and the stone a player throws.
  * <p>
  * A new mob needs four things before Epic Fight can animate it, and all four
  * are registered from this class: the entity type itself, its attributes
@@ -78,6 +79,18 @@ public final class SorceryEntities {
                     .passengerAttachments(0.765F)
                     .clientTrackingRange(8)
                     .build("cursed_spider"));
+
+    /** The stone of the Rubble ({@code energy/skills/Rubble}). No mob: it is drawn by the mod and lives for one throw. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RubbleStone>> RUBBLE_STONE = REGISTRY.register(
+            "rubble_stone",
+            () -> EntityType.Builder.<RubbleStone>of(RubbleStone::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .build("rubble_stone"));
 
     private SorceryEntities() {
     }

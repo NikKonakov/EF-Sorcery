@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.sorcery.epicfightsorcery.book.BookMove;
 import com.sorcery.epicfightsorcery.client.charge.ChargeKey;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
+import com.sorcery.epicfightsorcery.progress.book.BookMove;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
@@ -14,7 +14,7 @@ import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 
 /**
- * The picture of a key in the guide to the moves: a small mouse with the button lit for the left
+ * The picture of a key in the guide to the moves and on the Cursed Energy page: a small mouse with the button lit for the left
  * and the right mouse button, a key cap with the key's name for everything else.
  * <p>
  * Which key it is comes from the player's own settings, because every one of them can be changed
@@ -44,7 +44,10 @@ record KeySign(Component name, int mouse) {
     private static final String CUT = "...";
 
     static KeySign of(BookMove.Key key) {
-        KeyMapping mapping = mappingOf(key);
+        return of(mappingOf(key));
+    }
+
+    static KeySign of(KeyMapping mapping) {
         InputConstants.Key bound = mapping.getKey();
         boolean mouse = bound.getType() == InputConstants.Type.MOUSE && bound.getValue() <= InputConstants.MOUSE_BUTTON_RIGHT
                 && mapping.getKeyModifier() == KeyModifier.NONE;

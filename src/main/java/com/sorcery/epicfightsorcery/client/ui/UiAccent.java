@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.ui;
 
-import com.sorcery.epicfightsorcery.data.FightingStyle;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 
 /**
  * A colour in five steps, from nearly black to nearly white. A screen or a page takes one, and its
@@ -21,12 +22,14 @@ public enum UiAccent {
     MOON(0x0F1D2A, 0x27485E, 0x5F97AE, 0xAEDBE4, 0xF0FCFF),
     /** Violet: cursed energy. */
     ENERGY(0x1A0A42, 0x43209A, 0x7D45EF, 0xB58BFF, 0xF2E8FF),
-    /** Dark red: a fight, and the fighting style Brawler. The darkest of all. */
+    /** Dark red: a fight. The darkest of all. */
     STRIKE(0x2A040C, 0x6A0E20, 0xC2243C, 0xF8776E, 0xFFE4D8),
     /** Gold: deeds. The lightest of the four pages. */
     DEEDS(0x2E1A05, 0x7D4D14, 0xDC9F34, 0xFBD77C, 0xFFF6D4),
     /** Steel blue: the fighting style Base. Paler than the blue of the Focus, which can show on the screen at the same time. */
     BASE(0x111830, 0x343F70, 0x8A9CD8, 0xBAC8F2, 0xEEF2FF),
+    /** Raspberry: the Brawler. Not red, which is the Black Flash. */
+    BRAWLER(0x2A0418, 0x6A0E40, 0xC82A80, 0xF880BC, 0xFFE2F0),
     /** Amber: the Powerhouse. */
     POWERHOUSE(0x2E1603, 0x86500C, 0xF09A1C, 0xFFC850, 0xFFF4D0),
     /** Mint: the Trickster. */
@@ -50,7 +53,7 @@ public enum UiAccent {
     public static UiAccent of(FightingStyle style) {
         return switch (style) {
             case DIVERGENT -> BASE;
-            case STEP_IN -> STRIKE;
+            case STEP_IN -> BrawlerColour.RED.isOn() ? STRIKE : BRAWLER;
             case BRACED -> POWERHOUSE;
             case FOLDING -> TRICKSTER;
         };

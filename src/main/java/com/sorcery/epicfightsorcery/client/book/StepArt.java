@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.StepNode;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** What a step and an open or closed way to it look like, the same on every page that has them. */
@@ -18,8 +18,11 @@ final class StepArt {
         BookPictures.pane(graphics, x, y, state, hovered);
     }
 
+    /** The drawing of a pane has its middle a pixel higher than its tile, and the icon stands in the middle of the drawing. */
+    static final int PANE_MIDDLE = -1;
+
     static void icon(GuiGraphics graphics, PixelIcon icon, StepNode.State state, int x, int y) {
-        icon.draw(graphics, x - icon.width() / 2, y - icon.height() / 2, StepHint.colorOf(state));
+        icon.draw(graphics, x - icon.width() / 2, y + PANE_MIDDLE - icon.height() / 2, StepHint.colorOf(state));
     }
 
     /** To the next step: golden dashes that run towards it. */

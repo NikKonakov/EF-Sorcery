@@ -1,0 +1,24 @@
+{
+    "vertex": "epicfight_sorcery:whole_picture",
+    "fragment": "epicfight_sorcery:impact_frame",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        { "name": "Sampler0" },
+        { "name": "Sampler1" }
+    ],
+    "uniforms": [
+        { "name": "ToWorld", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "OneLow", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "OneHigh", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "OtherLow", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "OtherHigh", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Center", "type": "float", "count": 2, "values": [ 0.5, 0.5 ] },
+        { "name": "Reach", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Luck", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Paper", "type": "float", "count": 3, "values": [ 1.0, 1.0, 1.0 ] },
+        { "name": "Ink", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] }
+    ]
+}

@@ -1,11 +1,11 @@
 package com.sorcery.epicfightsorcery;
 
-import com.sorcery.epicfightsorcery.command.OldNames;
-import com.sorcery.epicfightsorcery.command.SorceryCommand;
-import com.sorcery.epicfightsorcery.config.OldConfigKeys;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryDataEvents;
-import com.sorcery.epicfightsorcery.network.SorceryPayloads;
+import com.sorcery.epicfightsorcery.core.command.OldNames;
+import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
+import com.sorcery.epicfightsorcery.core.config.OldConfigKeys;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryDataEvents;
+import com.sorcery.epicfightsorcery.core.network.SorceryPayloads;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;

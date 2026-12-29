@@ -1,17 +1,17 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StarTrail;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
 import com.sorcery.epicfightsorcery.client.ui.HeldKey;
 import com.sorcery.epicfightsorcery.client.ui.UiButton;
 import com.sorcery.epicfightsorcery.client.ui.UiTheme;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.fist.StyleChoiceRules;
-import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Answer;
-import com.sorcery.epicfightsorcery.fist.StyleChoiceRules.Situation;
+import com.sorcery.epicfightsorcery.combat.fist.StyleChoiceRules.Answer;
+import com.sorcery.epicfightsorcery.combat.fist.StyleChoiceRules.Situation;
+import com.sorcery.epicfightsorcery.combat.fist.StyleChoiceRules;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.network.ChooseStylePayload;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;

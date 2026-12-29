@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.MoveTrait;
+import com.sorcery.epicfightsorcery.progress.book.MoveTrait;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**

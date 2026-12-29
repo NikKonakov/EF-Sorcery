@@ -3,43 +3,49 @@ package com.sorcery.epicfightsorcery.registry;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.LEAP_BLEND;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.body;
+import static com.sorcery.epicfightsorcery.registry.SpecialParts.catchesHimself;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.foot;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.staggers;
 import static com.sorcery.epicfightsorcery.registry.SpecialParts.struck;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.WhipAnimation;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.fist.RunUp;
-import com.sorcery.epicfightsorcery.fist.StruckPicture;
-import com.sorcery.epicfightsorcery.hitstop.HitKind;
-import com.sorcery.epicfightsorcery.special.AirDrop;
-import com.sorcery.epicfightsorcery.special.HeavyImpact;
-import com.sorcery.epicfightsorcery.special.Lariat;
-import com.sorcery.epicfightsorcery.special.BraceAnimation;
-import com.sorcery.epicfightsorcery.special.DrivenDown;
-import com.sorcery.epicfightsorcery.special.FeintAnimation;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialHit;
-import com.sorcery.epicfightsorcery.special.SpecialPaths;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
-import com.sorcery.epicfightsorcery.special.SpecialTiming;
-import com.sorcery.epicfightsorcery.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.combat.fist.RunUp;
+import com.sorcery.epicfightsorcery.combat.fist.StruckPicture;
+import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
+import com.sorcery.epicfightsorcery.combat.rules.WhipAnimation;
+import com.sorcery.epicfightsorcery.combat.special.AirDrop;
+import com.sorcery.epicfightsorcery.combat.special.BraceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ChargeAheadAnimation;
+import com.sorcery.epicfightsorcery.combat.special.DrivenDown;
+import com.sorcery.epicfightsorcery.combat.special.FeintAnimation;
+import com.sorcery.epicfightsorcery.combat.special.GlideAnimation;
+import com.sorcery.epicfightsorcery.combat.special.HeavyImpact;
+import com.sorcery.epicfightsorcery.combat.special.Lariat;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.ShadowStanceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
+import com.sorcery.epicfightsorcery.combat.special.StanceAnimation;
+import com.sorcery.epicfightsorcery.combat.special.StompPath;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.List;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.ActionAnimationProperty;
+import yesman.epicfight.api.animation.types.ActionAnimation;
 import yesman.epicfight.api.animation.types.KnockdownAnimation;
 import yesman.epicfight.api.animation.types.LongHitAnimation;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.gameasset.Armatures;
 
 /**
- * The clips of the special moves (build plan, block 3; package {@code special/} runs them): the
+ * The clips of the special moves (build plan, block 3; package {@code combat/special/} runs them): the
  * author's picks for the four fighting styles. The numbers are seconds on
  * each clip's own timeline and belong to the drawing. Where they come from is in
- * {@code docs/animations.md}. How long wind-up, attack and endlag really last is a config value
+ * {@code docs/content/animations.md}. How long wind-up, attack and endlag really last is a config value
  * ({@link SpecialPhases}); each clip's {@link SpecialTiming} says where in the drawing they lie.
  * <p>
  * Here is the list of all clips in the order in which they are registered. How a clip is put together, with its times, is
@@ -53,6 +59,26 @@ public final class SorcerySpecials {
     private SorcerySpecials() {}
 
     public static AnimationAccessor<SpecialAnimation> RETURN_BLOW;
+    /** Base waits behind his forearms for a blow; when none comes he lowers them and stands open. */
+    public static AnimationAccessor<StanceAnimation> ANSWER_STANCE;
+    /** The first pictures of {@link #ANSWER_STANCE} and of {@link #BRACE} as they were before the way into them was drawn: for the test menu only. */
+    static AnimationAccessor<ActionAnimation> ANSWER_STANCE_SHORT_ENTRY;
+    static AnimationAccessor<ActionAnimation> BRACE_SHORT_ENTRY;
+
+    // The other endings of the specials out of a run, kept for later (combat/special/RunEndings): four of a miss, and the pictures after a hit.
+    public static AnimationAccessor<MissAnimation> FLYING_KICK_MISS_BEFORE;
+    public static AnimationAccessor<MissAnimation> SLIDE_MISS_BEFORE;
+    public static AnimationAccessor<MissAnimation> DROPKICK_MISS_BEFORE;
+    public static AnimationAccessor<MissAnimation> CHASE_RUN_MISS_BEFORE;
+    static AnimationAccessor<ActionAnimation> FLYING_KICK_BEFORE;
+    static AnimationAccessor<ActionAnimation> SLIDE_KICK_BEFORE;
+    static AnimationAccessor<ActionAnimation> DROPKICK_BEFORE;
+    static AnimationAccessor<ActionAnimation> DROPKICK_CHASE_BEFORE;
+    static AnimationAccessor<ActionAnimation> CHASE_RUN_BEFORE;
+    /** He has caught one: it presses his forearms down and him onto the rear foot. Its end is the picture out of which he strikes. */
+    public static AnimationAccessor<ActionAnimation> ANSWER_CATCH;
+    /** Then the drawing of {@link #RETURN_BLOW} from that picture on: the three blows without the short block before them. */
+    public static AnimationAccessor<SpecialAnimation> RETURN_BLOW_AFTER_THE_CATCH;
     /** Base, standing: one long bound, and both palms send everybody in front of him away. */
     public static AnimationAccessor<SpecialAnimation> TWO_HAND_PUSH;
     /** The same with somebody right there: he gathers and steps in once. From the stamp on it is the same drawing. */
@@ -92,7 +118,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<MissAnimation> AIR_KICK_MISS;
     public static AnimationAccessor<SpecialAnimation> GROUND_BLOW;
     public static AnimationAccessor<MissAnimation> GROUND_BLOW_MISS;
-    /** The second movement after a charged blow on the ground: he tears the wave out. */
+    /** The second movement after the blow on the ground, with Focus: he tears the wave out. */
     public static AnimationAccessor<SpecialAnimation> GROUND_WAVE;
     public static AnimationAccessor<SpecialAnimation> DROPKICK;
     public static AnimationAccessor<MissAnimation> DROPKICK_MISS;
@@ -177,6 +203,16 @@ public final class SorcerySpecials {
     public static AnimationAccessor<SpecialAnimation> CHASE_TOP;
     /** Nobody was near: the hand gives way, he slides round on his back and has to get up. */
     public static AnimationAccessor<MissAnimation> CHASE_TOP_MISS;
+    /** With Focus the top travels: from hand to hand through the crowd, and the same last turn at its end. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_TOP_TRAVELS;
+    /** With Focus the leap out of a run goes over whoever stands in front: the drawing of {@link #CHASE_RUN}, but higher and longer in the air ({@link LongLeap}). */
+    public static AnimationAccessor<SpecialAnimation> CHASE_RUN_OVER;
+    /** With Focus the stomp comes down where he looks: the drawing of {@link #CHASE_STOMP} on another way ({@link StompPath#placeHeLooksAt}). */
+    public static AnimationAccessor<SpecialAnimation> CHASE_STOMP_FAR;
+    /** After a kill the leap forward goes on to the next enemy: the drawing of {@link #CHASE_FORWARD}, but from its first picture on he cannot turn away. */
+    public static AnimationAccessor<SpecialAnimation> CHASE_NEXT;
+    /** Whoever the headbutt with Focus drives into the floor alive: the drawing of {@link #DRIVEN_INTO_THE_FLOOR}. */
+    public static AnimationAccessor<LongHitAnimation> DRIVEN_DOWN_ALIVE;
     /** The end of the slow first leap when the kick met nobody: he hops on after his own weight. */
     public static AnimationAccessor<MissAnimation> CHASE_MISS;
     /** The same after {@link #CHASE_RUN}: he comes down, falls forward over his foot and catches himself. */
@@ -203,12 +239,47 @@ public final class SorcerySpecials {
     /** The Brawler's knee from below, and whoever it has met: the head flies back, then he reels on the spot. */
     public static AnimationAccessor<SpecialAnimation> KNEE_UP;
     static AnimationAccessor<MissAnimation> kneeMiss;
+    /** With Focus after that knee: three blows, across, down and up. */
+    public static AnimationAccessor<SpecialAnimation> KNEE_BLOWS;
     public static AnimationAccessor<WhipAnimation> REELS_FROM_THE_KNEE;
     /** {@link #DIES_THROWN} for a blow that is held as long as a special. */
     public static AnimationAccessor<LongHitAnimation> DIES_FOLDED;
     /** Base to his right and to his left: rolls out of the line, falls on both hands with his back to the enemy, and the heel goes back and up. */
     static SpecialClips.Side backKickRight;
     static SpecialClips.Side backKickLeft;
+    /** The same with Focus, from the sole in his chest on: he pushes himself off, turns in the air and lands three blocks away, facing him. */
+    static AnimationAccessor<MissAnimation> backKickAwayRight;
+    static AnimationAccessor<MissAnimation> backKickAwayLeft;
+    /** With Focus the Powerhouse rakes whom his sweep has passed into one heap in front of him. */
+    static AnimationAccessor<MissAnimation> sideSweepRakeRight;
+    static AnimationAccessor<MissAnimation> sideSweepRakeLeft;
+    /** With Focus the Brawler is after whom his Air Kick has sent off: out of the landing a leap with both fists. */
+    public static AnimationAccessor<SpecialAnimation> AIR_KICK_LUNGE;
+    /** Whom that kick has met: he folds over, flies, hits the floor, turns up in the air and comes down on his feet. */
+    public static AnimationAccessor<LongHitAnimation> KICKED_OFF;
+    /** The Brawler's slide with Focus ({@code combat/special/Vanishing}): the sprinter's start and the run, the moment nobody sees him, how he appears, and the stop. */
+    public static AnimationAccessor<MissAnimation> SPRINT_START;
+    public static AnimationAccessor<ActionAnimation> SPRINT_GONE;
+    public static AnimationAccessor<ActionAnimation> SPRINT_BEHIND;
+    public static AnimationAccessor<MissAnimation> SPRINT_STOP;
+    /** The Brawler's in the Zone ({@code combat/special/ZoneGlide}): the stance and the glide, and its blow. */
+    public static AnimationAccessor<GlideAnimation> ZONE_GLIDE;
+    public static AnimationAccessor<SpecialAnimation> ZONE_BLOW;
+    /** The Base style's in the Zone ({@code combat/special/ZoneBreach}): the stance and the run behind the forearms, and the fist. */
+    public static AnimationAccessor<ChargeAheadAnimation> ZONE_BREACH;
+    public static AnimationAccessor<SpecialAnimation> ZONE_BREACH_BLOW;
+    /** The Powerhouse's in the Zone ({@code combat/special/ZoneRoller}): the stance and the run behind the shoulder, and both fists. */
+    public static AnimationAccessor<ChargeAheadAnimation> ZONE_ROLLER;
+    public static AnimationAccessor<SpecialAnimation> ZONE_ROLLER_BLOW;
+    /** The Trickster's in the Zone ({@code combat/special/ZoneShadow}): the stance, the way on which he is gone, and his blow. */
+    public static AnimationAccessor<ShadowStanceAnimation> ZONE_SHADOW;
+    public static AnimationAccessor<ActionAnimation> ZONE_SHADOW_GONE;
+    public static AnimationAccessor<SpecialAnimation> ZONE_SHADOW_BLOW;
+    /** Somebody has shot at him in the stance of Counter Barrage, and he has Focus: he drops under the shot, is gone, and lunges out of nowhere from behind. */
+    public static AnimationAccessor<ActionAnimation> COUNTER_SLIPS_A_SHOT;
+    public static AnimationAccessor<SpecialAnimation> COUNTER_LUNGE;
+    /** The same as a Black Flash. */
+    public static AnimationAccessor<SpecialAnimation> COUNTER_BEHIND_HOOK;
     /** Whoever that leg has met, by HIS side: tips over, lies and gets up. */
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_RIGHT;
     public static AnimationAccessor<KnockdownAnimation> KICKED_OVER_LEFT;
@@ -218,7 +289,7 @@ public final class SorcerySpecials {
     public static AnimationAccessor<KnockdownAnimation> THROWN_AFTER;
     /** Epic Fight's death, the same for whoever a heavy blow has killed. */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN;
-    /** The same without the wait, for whoever another closing blow has killed ({@code combat/KillingBlow}). */
+    /** The same without the wait, for whoever another closing blow has killed ({@code combat/rules/KillingBlow}). */
     public static AnimationAccessor<LongHitAnimation> DIES_THROWN_AT_ONCE;
     /** {@link #THROWN} for whom somebody else has run into: he falls at once and goes no further than the push says. */
     public static AnimationAccessor<KnockdownAnimation> KNOCKED_OVER;
@@ -267,8 +338,16 @@ public final class SorcerySpecials {
     // And files of ours that two clips play.
     private static final String FLIPPED_FILE = "biped/skill/flipped_over_an_arm";
     private static final String DIES_FLIPPED_ID = "biped/skill/dies_flipped_over_an_arm";
+    private static final String RETURN_BLOW_FILE = "biped/skill/divergent_fist_b_three_blows";
+    private static final String RETURN_BLOW_AFTER_ID = "biped/skill/divergent_fist_b_three_blows_after_the_catch";
     private static final String CHASE_MISS_FILE = "biped/skill/chase_b_forward_miss";
     private static final String CHASE_FORWARD_MISS_ID = "biped/skill/chase_b_forward_leap_miss";
+    private static final String CHASE_FORWARD_FILE = "biped/skill/chase_b_forward";
+    private static final String CHASE_NEXT_ID = "biped/skill/chase_b_forward_to_the_next";
+    private static final String CHASE_STOMP_FILE = "biped/skill/chase_b_air_stomp";
+    private static final String CHASE_STOMP_FAR_ID = "biped/skill/chase_b_air_stomp_far";
+    private static final String DRIVEN_FILE = "biped/skill/driven_into_the_floor";
+    private static final String DRIVEN_DOWN_ALIVE_ID = "biped/skill/driven_down_alive";
     private static final String HAMMER_MISS_FILE = "biped/skill/planted_b_sledge_miss";
     private static final String ELBOW_DROP_FILE = "biped/skill/planted_b_air_drop";
     private static final String ELBOW_DROP_SHORT_ID = "biped/skill/planted_b_air_drop_short";
@@ -278,7 +357,7 @@ public final class SorcerySpecials {
     /** Called once, after every other clip of the mod, so that none of their ids moves. */
     static void build(AnimationBuilder builder) {
         // --- Plain style ---
-        RETURN_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_three_blows", PlainSpecials::returnBlow);
+        RETURN_BLOW = builder.nextAccessor(RETURN_BLOW_FILE, PlainSpecials::returnBlow);
         GUARD_CRASH = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge", PlainSpecials::guardCrash);
         // The arms fly open and he falls forward over his feet until he catches himself.
         GUARD_CRASH_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_guard_ram_charge_miss", clip ->
@@ -327,7 +406,7 @@ public final class SorcerySpecials {
         // away: an attack with a retreat. He lands late, so he is free again while he still rises: with the whole way
         // back a miss would cost more than one of the sweep.
         CHASE_OFF = builder.nextAccessor("biped/skill/chase_b_off", clip ->
-            FoldingSpecials.leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, 0.810F, 0.890F), 0.10F, 0.200F,
+            FoldingSpecials.leap(clip, SpecialHit.CHASE_OFF, SpecialTiming.of(SpecialPhases.CHASE_OFF, 0.100F, 0.200F, 0.280F, FoldingSpecials.LANDS_FROM_THE_FLIP, 0.890F), 0.10F, 0.200F,
                 SpecialPaths.fittedTo(0.200F, 0.69F, SorceryConfig.SPECIAL::chaseCatchUp), foot(body().legR), foot(body().legL)));
         CHASE_LOW = builder.nextAccessor("biped/skill/chase_b_low_circle", FoldingSpecials::sweep);
         // Begins in the picture the kick ends with, a third of a block up; the game's gravity brings him down.
@@ -355,19 +434,18 @@ public final class SorcerySpecials {
         // Crashes on his hip, is thrown over his heels into a roll over the left shoulder and brakes on a knee and both hands. He is
         // free before he has got up.
         DROPKICK_MISS = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.340F, 1.360F)));
+            catchesHimself(clip, SpecialPhases.DROPKICK, 0.920F, 2.250F));
 
         // --- Folding, a third time ---
         // Down on the foot that kicked, over it with loose arms, and two steps catch him. The game's gravity brings him down.
         CHASE_RUN_MISS = builder.nextAccessor("biped/skill/chase_b_forward_far_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUN, 0.880F, 0.900F)));
+            catchesHimself(clip, SpecialPhases.CHASE_RUN, 0.860F, 1.750F));
 
         // --- Step-in, once more ---
         // The sole digs in, he loses more than half of his speed in three ticks, and it throws him over the foot: one roll over the
         // right shoulder, a hand on the floor, a step.
-        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip -> StepInSpecials.givesTheSprintBack(
-            new MissAnimation(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.343F, 1.383F).movingOn())
-                .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2))));
+        SLIDE_MISS = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll", clip ->
+            StepInSpecials.slideMiss(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 0.700F, 1.950F).longAsDrawn()));
 
         // --- Folding, the end of the series ---
         CHASE_HEADBUTT = builder.nextAccessor("biped/skill/chase_b_headbutt", FoldingSpecials::chaseHeadbutt);
@@ -408,7 +486,8 @@ public final class SorcerySpecials {
         SIDE_SWEEP_LEFT = builder.nextAccessor("biped/skill/planted_b_clear_l", clip -> BracedSpecials.sweepsOneSide(clip, true));
         SIDE_SWEEP_RIGHT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_r_miss", clip -> BracedSpecials.dragsHimRound(clip, false));
         SIDE_SWEEP_LEFT_MISS = builder.nextAccessor("biped/skill/planted_b_clear_l_miss", clip -> BracedSpecials.dragsHimRound(clip, true));
-        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, 0.260F, 1.200F, 1.450F));
+        BRACE = builder.nextAccessor("biped/skill/planted_b_brace", clip -> new BraceAnimation(BLEND, clip, BracedSpecials.BRACE_IS_SET, BracedSpecials.BRACE_LETS_GO, 1.450F)
+            .withShortEntry(BRACE_SHORT_ENTRY));
         BRACE_ANSWER_STRIKE = builder.nextAccessor("biped/skill/planted_b_brace_answer", BracedSpecials::braceAnswerStrike);
         BRACE_ANSWER_MISS = builder.nextAccessor("biped/skill/planted_b_brace_answer_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.BRACE_ANSWER, 1.000F, 1.090F)));
@@ -464,7 +543,7 @@ public final class SorcerySpecials {
             staggers(clip, SpecialTiming.missed(SpecialPhases.TWO_HAND_PUSH, 0.900F, 0.950F)));
         FLYING_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick", clip -> PlainSpecials.flyingKick(clip, null));
         FLYING_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss", clip ->
-            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.181F, 1.433F)));
+            catchesHimself(clip, SpecialPhases.FLYING_KICK, 0.620F, 2.000F));
         AXE_KICK = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick", PlainSpecials::axeKick);
         AXE_KICK_MISS = builder.nextAccessor("biped/skill/divergent_fist_b_axe_kick_miss", clip ->
             staggers(clip, SpecialTiming.missed(SpecialPhases.AXE_KICK, 0.830F, 0.900F)));
@@ -522,5 +601,76 @@ public final class SorcerySpecials {
         // The game takes the dead one away before the clip has him sit up again.
         DIES_FLIPPED = builder.nextAccessor(DIES_FLIPPED_ID, clip ->
             SpecialFalls.turnsOverTheArm(SpecialFalls.dies(new LongHitAnimation(BLEND, clip, Armatures.BIPED).setResourceLocation(EpicFightSorcery.MOD_ID, FLIPPED_FILE))));
+
+        // --- What the specials become with Focus ---
+        backKickAwayRight = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_r", clip -> PlainSpecials.backKickAway(clip, false));
+        backKickAwayLeft = builder.nextAccessor("biped/skill/divergent_fist_b_back_kick_away_l", clip -> PlainSpecials.backKickAway(clip, true));
+        sideSweepRakeRight = builder.nextAccessor("biped/skill/planted_b_clear_rake_r", clip -> BracedSpecials.rakesThemTogether(clip, false));
+        sideSweepRakeLeft = builder.nextAccessor("biped/skill/planted_b_clear_rake_l", clip -> BracedSpecials.rakesThemTogether(clip, true));
+        AIR_KICK_LUNGE = builder.nextAccessor("biped/skill/compact_b_airborne_kick_lunge", StepInSpecials::airKickLunge);
+        KNEE_BLOWS = builder.nextAccessor("biped/skill/compact_b_knee_blows", StepInSpecials::kneeBlows);
+        SPRINT_START = builder.nextAccessor("biped/skill/compact_b_sprint_start", StepInSpecials::sprinterStart);
+        SPRINT_GONE = builder.nextAccessor("biped/skill/compact_b_sprint_gone", clip -> StepInSpecials.nobodyHitsHim(0.0F, clip));
+        SPRINT_BEHIND = builder.nextAccessor("biped/skill/compact_b_sprint_behind", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        SPRINT_STOP = builder.nextAccessor("biped/skill/compact_b_sprint_stop", StepInSpecials::sprintStop);
+        COUNTER_SLIPS_A_SHOT = builder.nextAccessor("biped/skill/compact_b_gone_from_wait", clip -> StepInSpecials.nobodyHitsHim(0.05F, clip));
+        COUNTER_LUNGE = builder.nextAccessor("biped/skill/compact_b_far_lunge", StepInSpecials::lungeFromBehind);
+        COUNTER_BEHIND_HOOK = builder.nextAccessor("biped/skill/compact_b_behind_hook", StepInSpecials::hookFromBehind);
+        KICKED_OFF = builder.nextAccessor("biped/skill/kicked_off_the_floor", SpecialFalls::kickedOff);
+        CHASE_TOP_TRAVELS = builder.nextAccessor("biped/skill/chase_b_spinning_top_travels", FoldingSpecials::topTravels);
+        CHASE_RUN_OVER = builder.nextAccessor("biped/skill/chase_b_forward_over", FoldingSpecials::leapOverThem);
+        CHASE_STOMP_FAR = builder.nextAccessor(CHASE_STOMP_FAR_ID, clip ->
+            FoldingSpecials.stomp(clip, StompPath::beginsFar).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_STOMP_FILE));
+        CHASE_NEXT = builder.nextAccessor(CHASE_NEXT_ID, clip ->
+            FoldingSpecials.leapToTheNext(clip).setResourceLocation(EpicFightSorcery.MOD_ID, CHASE_FORWARD_FILE));
+        DRIVEN_DOWN_ALIVE = builder.nextAccessor(DRIVEN_DOWN_ALIVE_ID, clip -> HeavyImpact.foldsFirst(SpecialFalls.staysAtTheFist(
+            SpecialFalls.bounced(clip).setResourceLocation(EpicFightSorcery.MOD_ID, DRIVEN_FILE)), SpecialFalls.HANGS_AT_THE_BROW, SpecialHit.CHASE_HEADBUTT));
+
+        // --- Plain style, with "sneak" held ---
+        ANSWER_STANCE = builder.nextAccessor("biped/skill/divergent_fist_b_answer_stance", PlainSpecials::answerStance);
+        ANSWER_CATCH = builder.nextAccessor("biped/skill/divergent_fist_b_answer_catch", PlainSpecials::answerCatch);
+        RETURN_BLOW_AFTER_THE_CATCH = builder.nextAccessor(RETURN_BLOW_AFTER_ID, clip ->
+            PlainSpecials.returnBlowAfterTheCatch(clip).setResourceLocation(EpicFightSorcery.MOD_ID, RETURN_BLOW_FILE));
+
+        // --- Step-in, out of a run in the Zone ---
+        ZONE_GLIDE = builder.nextAccessor("biped/skill/compact_b_zone_glide", StepInSpecials::zoneGlide);
+        ZONE_BLOW = builder.nextAccessor("biped/skill/compact_b_zone_blow", StepInSpecials::zoneBlow);
+
+        // --- Plain, out of a run in the Zone ---
+        ZONE_BREACH = builder.nextAccessor("biped/skill/divergent_fist_b_zone_breach", PlainSpecials::zoneBreach);
+        ZONE_BREACH_BLOW = builder.nextAccessor("biped/skill/divergent_fist_b_zone_breach_blow", PlainSpecials::zoneBreachBlow);
+
+        // --- Braced, out of a run in the Zone ---
+        ZONE_ROLLER = builder.nextAccessor("biped/skill/planted_b_zone_roller", BracedSpecials::zoneRoller);
+        ZONE_ROLLER_BLOW = builder.nextAccessor("biped/skill/planted_b_zone_roller_blow", BracedSpecials::zoneRollerBlow);
+
+        // --- Folding, out of a run in the Zone ---
+        ZONE_SHADOW = builder.nextAccessor("biped/skill/chase_b_zone_shadow", FoldingSpecials::zoneShadow);
+        ZONE_SHADOW_GONE = builder.nextAccessor("biped/skill/chase_b_zone_shadow_gone", FoldingSpecials::zoneShadowGone);
+        ZONE_SHADOW_BLOW = builder.nextAccessor("biped/skill/chase_b_zone_shadow_blow", FoldingSpecials::zoneShadowBlow);
+    }
+
+    /** Called once, after every other clip of the mod, for the same reason. */
+    static void buildShortEntries(AnimationBuilder builder) {
+        // The same kind of clip as the stance, or a dedicated server, on which the tests compare the two, would not read the picture.
+        ANSWER_STANCE_SHORT_ENTRY = builder.nextAccessor("biped/skill/divergent_fist_b_answer_stance_short_entry", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        BRACE_SHORT_ENTRY = builder.nextAccessor("biped/skill/planted_b_brace_short_entry", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        buildEndingsOfBefore(builder);
+    }
+
+    private static void buildEndingsOfBefore(AnimationBuilder builder) {
+        FLYING_KICK_MISS_BEFORE = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_miss_before", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.FLYING_KICK, 1.181F, 1.433F)));
+        SLIDE_MISS_BEFORE = builder.nextAccessor("biped/skill/compact_b_slide_rush_roll_before", clip ->
+            StepInSpecials.slideMiss(clip, SpecialTiming.missed(SpecialPhases.SLIDE, 1.343F, 1.383F).movingOn()));
+        DROPKICK_MISS_BEFORE = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_miss_before", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.DROPKICK, 1.340F, 1.360F)));
+        CHASE_RUN_MISS_BEFORE = builder.nextAccessor("biped/skill/chase_b_forward_far_miss_before", clip ->
+            staggers(clip, SpecialTiming.missed(SpecialPhases.CHASE_RUN, 0.880F, 0.900F)));
+        FLYING_KICK_BEFORE = builder.nextAccessor("biped/skill/divergent_fist_b_turn_kick_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        SLIDE_KICK_BEFORE = builder.nextAccessor("biped/skill/compact_b_slide_kick_kip_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        DROPKICK_BEFORE = builder.nextAccessor("biped/skill/planted_b_dropkick_drive_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        DROPKICK_CHASE_BEFORE = builder.nextAccessor("biped/skill/planted_b_dropkick_chase_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
+        CHASE_RUN_BEFORE = builder.nextAccessor("biped/skill/chase_b_forward_far_before", clip -> new ActionAnimation(0.0F, clip, Armatures.BIPED));
     }
 }

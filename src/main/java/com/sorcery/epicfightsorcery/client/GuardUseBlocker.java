@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.CeGuardRules;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.combat.guard.CeGuardRules;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ShieldItem;
@@ -26,7 +26,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * Guard and "use item" are both on the right mouse button. Epic Fight has a client setting for
  * that conflict ("key conflict resolve scope"), and its default lets the item be used next to
  * the guard. That is harmless for a sword, which has no use. It matters since
- * {@code cemoves/BareHandGuard} lets a Sorcerer guard with any plain item in the hand. This
+ * {@code combat/guard/BareHandGuard} lets a Sorcerer guard with any plain item in the hand. This
  * class makes the choice for Sorcerers, so nobody has to change an Epic Fight setting.
  * <p>
  * The price: in battle mode a Sorcerer with the Guard skill cannot eat, place blocks or open

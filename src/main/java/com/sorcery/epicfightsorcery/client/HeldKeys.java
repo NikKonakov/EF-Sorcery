@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client;
 
-import com.sorcery.epicfightsorcery.special.ChaseRules;
+import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.MinecraftInputAction;
 

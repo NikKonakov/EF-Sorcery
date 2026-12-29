@@ -2,10 +2,10 @@ package com.sorcery.epicfightsorcery.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
-import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt.Place;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.client.book.CooldownArt;
+import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,7 +31,7 @@ final class SpecialCooldownView {
 
     /** The small window, the gap to the next one, and the gap to the window of the slot. */
     static final int SMALL = 22;
-    private static final int GAP = 1;
+    static final int GAP = 1;
     static final int GAP_TO_SLOT = 2;
     private static final int AT_MOST = 3;
     /** The small window's frame, and the half-size icon in it. */
@@ -76,13 +76,23 @@ final class SpecialCooldownView {
      * @param x      the left edge of the slot's icon; y its upper edge
      */
     static void drawOthers(GuiGraphics graphics, FightingStyle style, List<Cooling> others, int x, int y) {
-        ResourceLocation window = SpecialWindow.smallPicture(style);
+        ResourceLocation window = BrawlerColour.of(SpecialWindow.smallPicture(style), style);
         int right = x + ICON + CHAINS_OVER;
-        int over = y - SpecialWindow.ICON - GAP_TO_SLOT - SMALL;
+        int over = rowOver(y);
         int row = over >= 0 ? over : y - SpecialWindow.ICON + SpecialWindow.SIZE + GAP_TO_SLOT;
         for (int i = 0; i < Math.min(AT_MOST, others.size()); i++) {
             drawSmall(graphics, window, others.get(i), right - SMALL - i * (SMALL + GAP), row);
         }
+    }
+
+    /** Where the row stands when it has room over the slot; below 0 it has none and stands under it. */
+    private static int rowOver(int y) {
+        return y - SpecialWindow.ICON - GAP_TO_SLOT - SMALL;
+    }
+
+    /** How many small windows {@link #drawOthers} puts over the slot for these moves: none when the row stands under it. */
+    static int windowsOver(List<Cooling> others, int y) {
+        return rowOver(y) >= 0 ? Math.min(AT_MOST, others.size()) : 0;
     }
 
     private static void drawSmall(GuiGraphics graphics, ResourceLocation window, Cooling cooling, int x, int y) {
@@ -93,7 +103,7 @@ final class SpecialCooldownView {
         graphics.setColor(light, light, light, 1.0F);
         graphics.pose().pushPose();
         graphics.pose().translate(x + SMALL_ICON_AT, y + SMALL_ICON_AT, 0.0F);
-        graphics.blit(SpecialIcons.of(cooling.move()), 0, 0, SMALL_ICON, SMALL_ICON, 0.0F, 0.0F, 1, 1, 1, 1);
+        graphics.blit(BrawlerColour.ofIcon(SpecialIcons.of(cooling.move())), 0, 0, SMALL_ICON, SMALL_ICON, 0.0F, 0.0F, 1, 1, 1, 1);
         graphics.pose().popPose();
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();

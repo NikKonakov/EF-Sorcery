@@ -1,10 +1,15 @@
 package com.sorcery.epicfightsorcery.client.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.client.ui.ButtonGrid;
+import com.sorcery.epicfightsorcery.client.ui.HudPositions;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
 import com.sorcery.epicfightsorcery.client.ui.UiPlace;
-import com.sorcery.epicfightsorcery.fightlog.FightLogLines;
+import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
+import com.sorcery.epicfightsorcery.dev.fightlog.FightLogLines;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
@@ -23,6 +28,8 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 @Mod(value = EpicFightSorcery.MOD_ID, dist = Dist.CLIENT)
 public final class TestUiClient {
+
+    private static final ButtonGrid MENU = TestTools.grid();
 
     public TestUiClient() {
         // The left side had the combat label at the top (an icon in the middle since #51) and the bars at the bottom; the top
@@ -71,11 +78,33 @@ public final class TestUiClient {
                 .name("ui.epicfight_sorcery.tools")
                 .testPart(TestTools::isOffered)
                 .window()
-                .buttonGrid(TestTools.grid())
+                .buttonGrid(MENU)
                 .shownWhen(() -> false)
                 .place(UiPlace.topLeft(4, 106))
                 .register();
         NeoForge.EVENT_BUS.addListener(TestUiClient::onClientTick);
+        if (SorceryCommand.debugIsRegistered()) {
+            ShownSwitches.setUp();
+        }
+    }
+
+    /** The tabs of the test menu, by the names they are remembered by. */
+    public static List<String> testTabs() {
+        return MENU.tabIds();
+    }
+
+    public static void openTestTab(String id) {
+        MENU.openTab(id);
+    }
+
+    /** The three ways to look at the test menu, by the names they are remembered by; the first is the one nobody had to choose. */
+    public static List<String> testViews() {
+        return Arrays.stream(ButtonGrid.View.values()).map(ButtonGrid.View::id).toList();
+    }
+
+    /** As if the player had gone there with the arrows of its title bar. Not written to the file. */
+    public static void showTestView(String id) {
+        HudPositions.setLook(HudSpots.TOOLS, id.equals(testViews().getFirst()) ? null : id);
     }
 
     private static void onClientTick(ClientTickEvent.Post event) {

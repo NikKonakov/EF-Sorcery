@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
-import com.sorcery.epicfightsorcery.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.data.SorceryView;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 

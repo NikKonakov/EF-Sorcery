@@ -70,7 +70,7 @@ class MarkMotionTest {
                 assertTrue(field.getInt(null) != BookColors.MARK, field.getName() + " has the colour of the marks");
             }
         }
-        for (var grade : com.sorcery.epicfightsorcery.book.StatGrade.values()) {
+        for (var grade : com.sorcery.epicfightsorcery.progress.book.StatGrade.values()) {
             assertTrue(grade.color() != BookColors.MARK, grade + " has the colour of the marks");
         }
         assertEquals(0xFF, BookColors.MARK >>> 24, "the marks are not see-through");

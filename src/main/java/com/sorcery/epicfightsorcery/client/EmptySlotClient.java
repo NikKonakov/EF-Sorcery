@@ -4,9 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.hud.EmptySlotCell;
 import com.sorcery.epicfightsorcery.client.ui.UiKeys;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlot;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlotPayload;
-import com.sorcery.epicfightsorcery.hotbar.EmptySlotRules;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlotPayload;
+import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlotRules;
 import com.sorcery.epicfightsorcery.mixin.client.MultiPlayerGameModeInvoker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -43,7 +43,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 public final class EmptySlotClient {
 
     /**
-     * Default: 0, the key right of the 9. Vanilla, Epic Fight and the addons in docs/checks.md
+     * Default: 0, the key right of the 9. Vanilla, Epic Fight and the addons in docs/agents/checks.md
      * (section 2) leave it free.
      */
     public static final KeyMapping KEY = new KeyMapping("key.epicfight_sorcery.empty_slot",
@@ -104,6 +104,10 @@ public final class EmptySlotClient {
             FistsInBattle.tick(player);
             // Whatever ended the choice, a pick in creative mode or another mod: the server learns it here at the latest.
             tellServer(player);
+        } else {
+            // No world: whoever was in the last one would keep all of it in memory.
+            toldFor = null;
+            FistsInBattle.forget();
         }
     }
 

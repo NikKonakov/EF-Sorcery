@@ -1,6 +1,6 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.data.SorceryPath;
+import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 
 /**
  * The book's colours as 0xAARRGGBB, taken from the purple and gold of the
@@ -16,7 +16,6 @@ final class BookColors {
 
     static final int BOX = 0xFF161026;
     static final int BOX_HOVER = 0xFF2B2145;
-    static final int BOX_BORDER = 0xFF4A3B78;
 
     static final int TEXT = 0xFFE6E0F0;
     static final int TEXT_DIM = 0xFFA098B4;

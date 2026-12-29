@@ -3,11 +3,11 @@ package com.sorcery.epicfightsorcery.client.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.StepNode;
-import com.sorcery.epicfightsorcery.book.StylePage;
-import com.sorcery.epicfightsorcery.book.StyleProgress;
 import com.sorcery.epicfightsorcery.client.book.backdrop.Backdrop;
 import com.sorcery.epicfightsorcery.client.book.backdrop.StyleBackdrop;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
+import com.sorcery.epicfightsorcery.progress.book.StylePage;
+import com.sorcery.epicfightsorcery.progress.book.StyleProgress;
 import org.junit.jupiter.api.Test;
 
 /** The diagram winds outwards from its first step, joins every step to the one before it, and fits the page. */

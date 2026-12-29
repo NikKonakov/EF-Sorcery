@@ -3,7 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.sorcery.epicfightsorcery.book.MoveTrait;
+import com.sorcery.epicfightsorcery.progress.book.MoveTrait;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;

@@ -1,11 +1,12 @@
 package com.sorcery.epicfightsorcery.client.charge;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.ce.ChargeKeyPayload;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.focus.ChargeKeyPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Client-only entry point for the energy key (once the Charge key, roadmap step 2.6). It registers the
  * key and tells the server when the key goes down and when it comes up. Nothing else: what a press means is
- * decided by the server ({@code ce/EnergyKey}).
+ * decided by the server ({@code energy/focus/EnergyKey}).
  * <p>
  * {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */
@@ -29,7 +30,8 @@ public final class SorceryChargeClient {
 
     public SorceryChargeClient(IEventBus modEventBus) {
         modEventBus.addListener(SorceryChargeClient::registerKeys);
-        NeoForge.EVENT_BUS.addListener(SorceryChargeClient::onClientTick);
+        // Before Epic Fight sends the skills of this tick: of two keys pressed at once the server has to hear of this one first.
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, SorceryChargeClient::onClientTick);
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -54,7 +56,7 @@ public final class SorceryChargeClient {
         if (newPlayer || held != sentHeld) {
             sentFor = player;
             sentHeld = held;
-            PacketDistributor.sendToServer(new ChargeKeyPayload(held, player.isCrouching()));
+            PacketDistributor.sendToServer(new ChargeKeyPayload(held));
         }
     }
 }

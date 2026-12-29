@@ -31,7 +31,7 @@ import yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerP
  * lists it under {@code client}: a dedicated server never loads it. {@code remap = false}: the
  * target is a class of Epic Fight, not of Minecraft, so its names are never translated.
  * {@code require = 0}: if an Epic Fight update renames the method, a player's game must start all the
- * same. {@code LocalPlayerPatchMixinTest} turns red in the build then.
+ * same. {@code MixinTargetsTest} turns red in the build then.
  */
 @Mixin(value = LocalPlayerPatch.class, remap = false)
 public abstract class LocalPlayerPatchMixin {

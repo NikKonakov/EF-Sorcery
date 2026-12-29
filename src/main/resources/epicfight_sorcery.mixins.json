@@ -7,6 +7,7 @@
     "AttackPhaseMixin",
     "ComboAttacksMixin",
     "DeathHarvestOrbMixin",
+    "GuardSkillMixin",
     "InventoryMixin",
     "LivingEntityMixin",
     "LivingEntityPatchMixin",
@@ -14,12 +15,15 @@
     "PlayerStepMixin",
     "SkillContainerMixin",
     "SkillReloadListenerMixin",
-    "VanillaEntityEventHooksMixin"
+    "VanillaEntityEventHooksMixin",
+    "WeaponCapabilityMixin"
   ],
   "client": [
     "client.BattleModeGuiMixin",
+    "client.CameraInvoker",
     "client.ClientAnimatorMixin",
     "client.ControlEngineMixin",
+    "client.GameRendererMixin",
     "client.GuiMixin",
     "client.InventoryWheelMixin",
     "client.LocalPlayerPatchMixin",

@@ -1,8 +1,8 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.item.CursedRelicItem;
-import com.sorcery.epicfightsorcery.item.SorceryBookItem;
+import com.sorcery.epicfightsorcery.world.item.CursedRelicItem;
+import com.sorcery.epicfightsorcery.world.item.SorceryBookItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;

@@ -4,6 +4,7 @@
 !src/**/build/
 build/*
 run/*
+logs/
 .idea/*
 .claude/*
 

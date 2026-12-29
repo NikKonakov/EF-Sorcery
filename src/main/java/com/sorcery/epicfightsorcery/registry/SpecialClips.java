@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.registry;
 
-import com.sorcery.epicfightsorcery.special.LariatRules;
-import com.sorcery.epicfightsorcery.special.MissAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialAnimation;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
-import com.sorcery.epicfightsorcery.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.combat.special.LariatRules;
+import com.sorcery.epicfightsorcery.combat.special.MissAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -26,8 +26,16 @@ public final class SpecialClips {
      */
     public record Miss(AnimationAccessor<MissAnimation> clip, float from) {}
 
-    /** The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance. */
-    public record Side(AnimationAccessor<SpecialAnimation> kick, Miss miss) {}
+    /**
+     * The clips of a blow to one side. The two sides are drawn apart, because he begins and ends in his own stance.
+     *
+     * @param afterADodge the drawing of the blow for the one that follows a dodge ({@code combat/special/SideAfterDodge}); null when that is the same one
+     */
+    public record Side(AnimationAccessor<SpecialAnimation> kick, Miss miss, @Nullable AnimationAccessor<SpecialAnimation> afterADodge) {
+        public Side(AnimationAccessor<SpecialAnimation> kick, Miss miss) {
+            this(kick, miss, null);
+        }
+    }
 
     /**
      * The clips of a move.
@@ -57,6 +65,7 @@ public final class SpecialClips {
             case FLYING_KICK -> new Clips(SorcerySpecials.FLYING_KICK, SorcerySpecials.FLYING_KICK_MISS, PlainSpecials.FLYING_KICKED);
             case AXE_KICK -> new Clips(SorcerySpecials.AXE_KICK, SorcerySpecials.AXE_KICK_MISS, PlainSpecials.AXE_KICKED);
             case RETURN_BLOW -> new Clips(SorcerySpecials.RETURN_BLOW);
+            case ANSWER_STANCE -> new Clips(SorcerySpecials.ANSWER_STANCE);
             case BACK_KICK -> new Clips(SorcerySpecials.backKickRight, SorcerySpecials.backKickLeft);
             case GUARD_CRASH -> new Clips(SorcerySpecials.GUARD_CRASH, SorcerySpecials.GUARD_CRASH_MISS, PlainSpecials.CRASH_MISSED);
             case FINAL_BLOW -> new Clips(SorcerySpecials.FINAL_BLOW);
@@ -107,6 +116,12 @@ public final class SpecialClips {
         return Optional.ofNullable(toTheLeft ? clips.left() : clips.right()).orElseThrow();
     }
 
+    /** The drawing of its own for a blow to the side that follows a dodge; empty when the usual one only begins later. */
+    public static Optional<AnimationAccessor<SpecialAnimation>> afterADodge(SpecialMove move, boolean toTheLeft) {
+        Clips clips = of(move);
+        return Optional.ofNullable(toTheLeft ? clips.left() : clips.right()).map(Side::afterADodge);
+    }
+
     /**
      * How a move ends that met nobody; empty for one that has no clip of its own for that.
      *
@@ -117,6 +132,15 @@ public final class SpecialClips {
             return Optional.of(new Miss(SorcerySpecials.CHASE_RUN_MISS, FoldingSpecials.START_KICKED));
         }
         return toTheLeft ? Optional.of(sideOf(move, true).miss()) : Optional.ofNullable(of(move).miss());
+    }
+
+    /** The other ending of a miss out of a run ({@code combat/special/RunEndings}); every other miss as it is. */
+    public static Miss asBefore(Miss miss) {
+        AnimationAccessor<MissAnimation> before = miss.clip() == SorcerySpecials.FLYING_KICK_MISS ? SorcerySpecials.FLYING_KICK_MISS_BEFORE
+            : miss.clip() == SorcerySpecials.SLIDE_MISS ? SorcerySpecials.SLIDE_MISS_BEFORE
+            : miss.clip() == SorcerySpecials.DROPKICK_MISS ? SorcerySpecials.DROPKICK_MISS_BEFORE
+            : miss.clip() == SorcerySpecials.CHASE_RUN_MISS ? SorcerySpecials.CHASE_RUN_MISS_BEFORE : miss.clip();
+        return new Miss(before, miss.from());
     }
 
     // The clips a move goes on with, or has for a special case, end in a clip of their own too.
@@ -136,9 +160,24 @@ public final class SpecialClips {
         return new Miss(SorcerySpecials.CHASE_STORM_MISS, FoldingSpecials.STORM_MISSED + FoldingSpecials.STORM_HOP_TAKES);
     }
 
+    /** The end of {@link SorcerySpecials#CHASE_RUN_OVER} when he was gone, or gave way. */
+    public static Miss missOfTheLeapOverThem() {
+        return new Miss(SorcerySpecials.CHASE_RUN_MISS, FoldingSpecials.OVER_KICKED);
+    }
+
     /** The end of {@link SorcerySpecials#TWO_HAND_PUSH_NEAR} when it met nobody. */
     public static Miss missOfThePushWithOneStep() {
         return new Miss(SorcerySpecials.TWO_HAND_PUSH_MISS, PlainSpecials.PUSHED_NEAR);
+    }
+
+    /** With Focus, once Base's Back Kick has met somebody: he pushes himself off and lands away from him. */
+    public static AnimationAccessor<MissAnimation> awayAfterTheBackKick(boolean toTheLeft) {
+        return toTheLeft ? SorcerySpecials.backKickAwayLeft : SorcerySpecials.backKickAwayRight;
+    }
+
+    /** With Focus, once the Powerhouse's sweep has passed everybody: he rakes them into one heap in front of him. */
+    public static AnimationAccessor<MissAnimation> rakeAfterTheSweep(boolean toTheLeft) {
+        return toTheLeft ? SorcerySpecials.sideSweepRakeLeft : SorcerySpecials.sideSweepRakeRight;
     }
 
     // Another drawing of a run-up for an enemy who is near.

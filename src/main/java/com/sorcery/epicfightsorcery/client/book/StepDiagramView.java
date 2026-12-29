@@ -3,16 +3,16 @@ package com.sorcery.epicfightsorcery.client.book;
 import java.util.Arrays;
 import java.util.List;
 
-import com.sorcery.epicfightsorcery.book.StepNode;
 import com.sorcery.epicfightsorcery.client.ui.UiAccent;
+import com.sorcery.epicfightsorcery.progress.book.StepNode;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Draws a diagram of steps and the hint on the cursor, for the Style page and the Cursed Energy page.
- * What they say was decided in {@code book/StylePage} and {@code book/EnergyPage}; nothing here knows what a hidden goal is.
+ * Draws a diagram of steps and the hint on the cursor, for the Style page.
+ * What they say was decided in {@code progress/book/StylePage}; nothing here knows what a hidden goal is.
  */
 final class StepDiagramView {
 

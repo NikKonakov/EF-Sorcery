@@ -1,10 +1,10 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.CeGuardSkill;
-import com.sorcery.epicfightsorcery.cemoves.GuardPressPayload;
-import com.sorcery.epicfightsorcery.special.FeintPayload;
-import com.sorcery.epicfightsorcery.special.SpecialMoves;
+import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
+import com.sorcery.epicfightsorcery.combat.guard.GuardPressPayload;
+import com.sorcery.epicfightsorcery.combat.special.FeintPayload;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -24,12 +24,12 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  * <p>
  * Epic Fight asks every tick whether the button is down, not whether it was pressed. After a
  * punch, a stagger or a dash has ended a block, the guard comes up again by itself. CE Guard
- * parries only a block the player pressed for ({@code cemoves/ParryTimer}), so the client tells
+ * parries only a block the player pressed for ({@code combat/guard/ParryTimer}), so the client tells
  * the server which of the two it is ({@code CeGuardSkill.gatherHoldArguments}).
  * <p>
  * A press made while the guard cannot start yet, for example in the middle of a punch, still
  * counts when the guard comes up: the press is used up by a block, not by time. Or by a feint: in the wind-up of
- * Final Blow it breaks the move off ({@code special/SpecialMoves.feints}).
+ * Final Blow it breaks the move off ({@code combat/special/SpecialMoves.feints}).
  * <p>
  * Client only. {@code dist = Dist.CLIENT} makes NeoForge load this class only on a game client.
  */

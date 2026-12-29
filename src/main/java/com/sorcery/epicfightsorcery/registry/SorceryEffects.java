@@ -1,0 +1,18 @@
+package com.sorcery.epicfightsorcery.registry;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMark;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.MobEffect;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The mod's effects, in the game's sense of the word: what hangs on somebody for a time, like poison. */
+public final class SorceryEffects {
+    private SorceryEffects() {}
+
+    public static final DeferredRegister<MobEffect> REGISTRY = DeferredRegister.create(Registries.MOB_EFFECT, EpicFightSorcery.MOD_ID);
+
+    /** {@code epicfight_sorcery:black_flash_mark}: whoever a Black Flash has met is slower and weaker for a while. */
+    public static final DeferredHolder<MobEffect, FlashMark> BLACK_FLASH_MARK = REGISTRY.register("black_flash_mark", FlashMark::new);
+}

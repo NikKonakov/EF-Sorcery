@@ -217,6 +217,8 @@ The Epic Fight hook line uses the API as read from Epic Fight's source (`BladeRu
 
 ## Combat music (after v0.1)
 
+The Zone alone has music, a piece of the mod's own that a resource pack can replace: [zone-music.md](../content/zone-music.md). The rest of this section is for a fight as a whole.
+
 **Make the music adaptive by layering: three stems of one track loop together, and the mod only changes their volume for calm, combat and Zone, plus a one-shot stinger on Black Flash.**
 
 ### How it plays in game
@@ -289,7 +291,7 @@ Which music to use:
 | Decision | Default | Other choice |
 | --- | --- | --- |
 | Add a VFX library? | Decided: Lodestone 1.8.2, optional, through adapters | Effect code calls `VfxBackend`: `LodestoneVfxBackend` when Lodestone is installed, `VanillaVfxBackend` (own code) otherwise. Bolts, hit-stop and screen flash stay own code. Setup in `vfx/LODESTONE.md` |
-| Hit-stop on Black Flash? | Decided: yes, 3 ticks, in the starter code | **Since Dec 23:** 0.5 seconds, the config value `hitStop.blackFlashSeconds` ([hit-stop.md](hit-stop.md)) |
+| Hit-stop on Black Flash? | Decided: yes, 3 ticks, in the starter code | **Since Dec 23:** a config value, `hitStop.blackFlashStopSeconds`, 1.4 seconds ([hit-stop.md](hit-stop.md)) |
 | Post-processing blur? | Not in v0.1 | Add later behind a config switch |
 
 The black-and-red palette in the code (glow 0.95/0.05/0.10, core almost black) is a first guess; change the numbers in `BoltParticle` and `EmberParticle` once you see it in game.

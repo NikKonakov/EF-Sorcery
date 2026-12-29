@@ -1,9 +1,9 @@
 package com.sorcery.epicfightsorcery.client;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.cemoves.DashRules;
-import com.sorcery.epicfightsorcery.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
+import com.sorcery.epicfightsorcery.combat.guard.DashRules;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import yesman.epicfight.api.animation.types.GuardAnimation;
@@ -55,6 +55,7 @@ public final class DashOutOfGuard {
         boolean anyMovementKey = keys.vertical() != 0 || keys.horizontal() != 0;
         if (event.getSkillContainer().getSkill() instanceof StyleDodgeSkill && StyleDodgeSkill.styleOf(patch).isPresent()) {
             StyleDodgeSkill.tellTheWay(event.getArguments(), anyMovementKey, EpicFightCameraAPI.getInstance().getForwardYRot());
+            StyleDodgeSkill.tellTheSkillKey(event.getArguments(), EarlyDodge.hadTheSkillKey(patch.getOriginal()));
             return;
         }
         // The guard key is down, or the recoil of a blocked hit is playing.

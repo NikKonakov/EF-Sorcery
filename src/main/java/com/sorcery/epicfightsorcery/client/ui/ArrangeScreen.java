@@ -191,9 +191,9 @@ public final class ArrangeScreen extends Screen {
         ButtonGrid.Button inside = free && hovered == null ? this.contentButtonAt(mouseX, mouseY) : null;
         if (hovered != null) {
             this.setTooltipForNextRenderPass(hovered.hint(this.active, this.screen()));
-        } else if (inside != null && !inside.explanation().isEmpty()) {
+        } else if (inside != null && !this.active.explanation(inside).isEmpty()) {
             // Under the mouse, not beside it: the other buttons of the row stay in sight.
-            this.setTooltipForNextRenderPass(Tooltip.splitTooltip(this.minecraft, Component.literal(inside.explanation())), ArrangeScreen::under, true);
+            this.setTooltipForNextRenderPass(Tooltip.splitTooltip(this.minecraft, Component.literal(this.active.explanation(inside))), ArrangeScreen::under, true);
         }
         for (UiElement part : this.parts) {
             part.hoverContent(part == this.active ? inside : null);
@@ -364,7 +364,10 @@ public final class ArrangeScreen extends Screen {
         HudPositions.save();
     }
 
-    /** The mouse wheel over a part changes its size: away from the player for larger, toward them for smaller. */
+    /**
+     * The mouse wheel over a part changes its size: away from the player for larger, toward them for smaller. Over the rows of
+     * a window that has more of them than room it moves the rows; the size is on the title bar there, and on its buttons.
+     */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         // While something is being dragged nothing changes under it: the hold was taken at this size.
@@ -377,6 +380,11 @@ public final class ArrangeScreen extends Screen {
         if (part == null) {
             this.wheel.forget();
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        }
+        if (!part.isHidden() && part.scrollsAt(mouseX, mouseY, this.screen())) {
+            this.wheel.forget();
+            part.scrollContent(scrollY > 0.0 ? -1 : scrollY < 0.0 ? 1 : 0);
+            return true;
         }
         int steps = this.wheel.add(part.id(), scrollY);
         if (steps != 0 && !part.isHidden()) {

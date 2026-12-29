@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
-import com.sorcery.epicfightsorcery.special.SpecialCooldown;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +31,16 @@ class CooldownsShownTest {
         assertEquals(-3.0, torn.left());
         assertFalse(torn.waits());
         assertTrue(shown.show(List.of(), 1252, 0.0F).isEmpty());
+    }
+
+    /** The one that runs on is another move, so it does not take the place of the one that is over. */
+    @Test
+    void theChainsOfOneFallWhileAnotherStillWaits() {
+        shown.show(List.of(LEAP, STORM), 1239, 0.0F);
+        List<Cooling> both = shown.show(List.of(STORM), 1243, 0.0F);
+        assertEquals(List.of(SpecialMove.CHASE_STORM, SpecialMove.CHASE_FORWARD), both.stream().map(Cooling::move).toList());
+        assertTrue(both.getFirst().waits());
+        assertFalse(both.getLast().waits());
     }
 
     @Test

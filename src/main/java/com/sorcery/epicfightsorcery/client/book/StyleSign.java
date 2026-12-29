@@ -1,9 +1,10 @@
 package com.sorcery.epicfightsorcery.client.book;
 
-import com.sorcery.epicfightsorcery.book.BookText;
-import com.sorcery.epicfightsorcery.data.FightingStyle;
-import com.sorcery.epicfightsorcery.special.SpecialIcons;
-import com.sorcery.epicfightsorcery.special.SpecialMove;
+import com.sorcery.epicfightsorcery.client.BrawlerColour;
+import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.progress.book.BookText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -17,7 +18,7 @@ final class StyleSign {
     static final int SIZE = 34;
 
     static void drawIcon(GuiGraphics graphics, FightingStyle style, int x, int y) {
-        graphics.blit(SpecialIcons.of(moveOf(style)), x, y, 0.0F, 0.0F, SIZE, SIZE, SIZE, SIZE);
+        graphics.blit(BrawlerColour.ofIcon(SpecialIcons.of(moveOf(style))), x, y, 0.0F, 0.0F, SIZE, SIZE, SIZE, SIZE);
     }
 
     static Component nameOf(FightingStyle style) {

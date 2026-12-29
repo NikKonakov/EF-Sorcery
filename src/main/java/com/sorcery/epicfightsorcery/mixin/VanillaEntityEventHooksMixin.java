@@ -2,7 +2,7 @@ package com.sorcery.epicfightsorcery.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.sorcery.epicfightsorcery.combat.Pushes;
+import com.sorcery.epicfightsorcery.combat.rules.Pushes;
 import java.util.function.Consumer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;

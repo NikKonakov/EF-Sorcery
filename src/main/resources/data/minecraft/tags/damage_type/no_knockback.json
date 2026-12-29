@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "epicfight_sorcery:thorns",
+    "epicfight_sorcery:pierce",
+    "epicfight_sorcery:rubble",
+    "epicfight_sorcery:cursed_jump"
+  ]
+}

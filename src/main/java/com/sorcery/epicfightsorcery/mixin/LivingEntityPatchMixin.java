@@ -1,7 +1,7 @@
 package com.sorcery.epicfightsorcery.mixin;
 
-import com.sorcery.epicfightsorcery.fist.SorcererFist;
-import com.sorcery.epicfightsorcery.technique.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
+import com.sorcery.epicfightsorcery.combat.fist.SorcererFist;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -14,11 +14,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
- * The mod's first mixin, for both sides. (The others: {@code SkillContainerMixin},
- * {@code SkillReloadListenerMixin} and two classes in {@code mixin/client/} keep CE Guard in a
- * Sorcerer's guard slot; {@code mixin/client/ClientAnimatorMixin} is the hit-stop's and
- * {@code mixin/client/LocalPlayerPatchMixin} a test switch's.) It changes two answers of Epic Fight's {@code LivingEntityPatch},
- * the object Epic Fight keeps next to every living entity it animates.
+ * Changes two answers of Epic Fight's {@code LivingEntityPatch}, the object Epic Fight keeps next
+ * to every living entity it animates, on both sides. All mixins of the mod are listed in
+ * {@code epicfight_sorcery.mixins.json}, and each says for itself what it changes.
  * <p>
  * A mixin is code that is woven into another mod's class when the game loads that class. It is
  * the last resort, used only where Epic Fight has no hook.

@@ -1,0 +1,66 @@
+# What waits for the author
+
+Each line is a question only the author can answer. Until he does, the code does what the row says, and nobody has to wait for it. The number leads to the row in [decisions/](decisions/README.md) with the whole story. An answer goes into the row, and the line here goes away.
+
+The list was picked by reading all rows on Dec 28, 2026. A default that nobody objected to and that hurts nobody is not repeated here.
+
+## Shape of v0.1
+
+| Question | Row |
+| --- | --- |
+| When are the three weapon styles switched on, does each weapon get a special of its own, and what does energy do in a weapon? | [383](decisions/301-400.md) |
+
+## Answered by playing
+
+| Question | Row |
+| --- | --- |
+| Does a new player see why the Focus bar grows and what his next blow will do? | [175](decisions/101-200.md) |
+| Are three seconds right for a press of the energy key, and should a weapon get longer? | [173](decisions/101-200.md) |
+| The heel that bounces the enemy off the floor, and the same move when it misses: do they look right? | [183](decisions/101-200.md) |
+| Is a stagger of two seconds after the broken block right against a player? | [192](decisions/101-200.md) |
+| Should the cursed jump go farther? | [385](decisions/301-400.md) |
+| Are the marks on the combat icon the right ones? | [103](decisions/101-200.md) |
+| Which of the six studies from Codex becomes a move? The agent's pick: the Brawler's duck with two punches first, then the Powerhouse's lariat from standing | [animations.md](../content/animations.md#studies-to-watch-six-possible-new-moves) |
+| Is the torn air behind an arm or a leg wide enough, and is any of the ten new effects of the specials too much? | [450, 451](decisions/401-500.md) |
+
+## Rules of the fight
+
+| Question | Row |
+| --- | --- |
+| What does "more defensive" mean for the Base style, and is a blow after a block stronger? | [74](decisions/001-100.md) |
+| Should the Focus have two ways to be spent, and should damage grow with all of the cursed energy? | [93](decisions/001-100.md) |
+| Should other blows that go through a block also leave the blocker standing? | [180](decisions/101-200.md) |
+| Does an enemy who dodges the ram count as met? Today he does | [193](decisions/101-200.md) |
+| Should the strengthened counter answer a shot too? Not built | [200](decisions/101-200.md) |
+| Is the last blow of the answer stance a starter or an extender of a series? | [305](decisions/301-400.md) |
+| Should the empty hotbar slot switch battle mode on? Today it does not | [189](decisions/101-200.md) |
+| Should a player be protected against one stun after another from several strong enemies? Today only the dodge, the block and Break Free help | [426](decisions/401-500.md) |
+| CE Guard is there from the start, so its feat opens nothing. What should it open, or should it go? | [348](decisions/301-400.md) |
+| Which of the 28 proposals that came with the new drawings of the specials should be built, and do they replace the forms with Focus he has picked? Today none is built | [439](decisions/401-500.md) |
+
+## Choices an agent made for a skill of cursed energy
+
+| Skill | Row |
+| --- | --- |
+| The skill key: no short press that waits, and a switch in the config | [292](decisions/201-300.md) |
+| Borrowed time | [295](decisions/201-300.md) |
+| Pierce | [316](decisions/301-400.md) |
+| Rubble | [317](decisions/301-400.md) |
+| Ricochet | [318](decisions/301-400.md) |
+| Rebound: which blows and skills a wall answers | [425](decisions/401-500.md) |
+
+## Sounds and looks
+
+| Question | Row |
+| --- | --- |
+| Does the heartbeat in the charge of Final Blow stay? It was an agent's idea | [329](decisions/301-400.md) |
+| The thunder of Black Flash and the Trickster's slip: do they sound right in the game? | [338, 339](decisions/301-400.md) |
+| The second set of sounds plays by default now: does it stay, or does it tire in a long Zone? And its hit of a Black Flash: A (in the mod), B or C? | [442, 443](decisions/401-500.md) |
+| The own hits of the specials, the depth under them and the landings: right in the game, or drier, or deeper? The voice in a special with Focus: heard at all? | [444, 445](decisions/401-500.md) |
+| The sounds of the parry, the broken guard and the sprint rush | [155](decisions/101-200.md) |
+| The music of the Zone: is "Still Point" the right one of the three pieces, and is it loud enough? Should an ordinary fight get music later? Today it has none | [440](decisions/401-500.md) |
+| Black Flash through the enemy: strong enough, and still readable from behind? May the later ones in a Zone be smaller? | [446](decisions/401-500.md) |
+| Impact frames: round the blow as built, or over the whole screen? Is 0.07 s seen, and does it tire at the Headbutt? | [447](decisions/401-500.md) |
+| The Zone on the body: spikes, balls on a ring, tails, rings on the arms or the bolts of before? And do the corners of the lightning disturb with a full gauge? | [448](decisions/401-500.md) |
+| The timed hit: blue fire as built, or the glass? | [449](decisions/401-500.md) |
+| Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |
