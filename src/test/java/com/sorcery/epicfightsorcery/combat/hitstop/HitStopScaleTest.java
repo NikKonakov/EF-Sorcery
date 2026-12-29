@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -48,6 +49,7 @@ class HitStopScaleTest {
     void theSettingsBeginWithTheSetTheAuthorPicked() {
         assertEquals(HitKind.values().length, KEYS.size() + 1, "a kind of hit has no config key in this test");
         assertEquals(HitStopSet.MEDIUM, HitStopSet.START);
+        assertFalse(HitStopSet.START.seconds().isEmpty());
         HitStopSet.START.seconds().forEach((kind, held) ->
             assertEquals(held, defaultOf(kind == HitKind.HEAVIEST ? HEAVIEST : KEYS.get(kind)), kind.words()));
     }
@@ -74,7 +76,8 @@ class HitStopScaleTest {
     @Test
     void theHitsOfASeriesAreTheSameInEverySet() {
         for (HitStopSet set : HitStopSet.values()) {
-            assertFalse(set.seconds().containsKey(HitKind.COMBO), set.word());
+            assertEquals(EnumSet.of(HitKind.SPRINT, HitKind.AIR, HitKind.LAST, HitKind.SPECIAL, HitKind.HEAVY, HitKind.HEAVIEST),
+                set.seconds().keySet(), set.word());
         }
     }
 

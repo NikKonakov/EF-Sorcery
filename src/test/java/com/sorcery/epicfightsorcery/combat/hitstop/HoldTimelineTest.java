@@ -18,6 +18,7 @@ class HoldTimelineTest {
         assertTrue(hold.isHolding(102.4));
         assertFalse(hold.isHolding(102.6));
         assertFalse(hold.isOver(102.6));
+        assertFalse(hold.isHolding(102.5), "exactly at its end");
         assertEquals(0.25F, hold.heldShare(103.1), 1.0E-3F);
         assertTrue(hold.isOver(103.8));
         assertEquals(0.0F, hold.heldShare(103.8));
