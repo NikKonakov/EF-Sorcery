@@ -160,6 +160,20 @@ public final class ZoneRollerGameTests {
         FormFight.done(helper, wrong);
     }
 
+    /** A golem beside the one the Black Flash meets is too heavy to be thrown by it: he gets the lines of every other special, and not its black trail. */
+    @GameTest(template = "empty")
+    public static void whoeverIsTooHeavyLeavesTheUsualTrail(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Try one = new Try(helper).isInTheZone();
+        one.fight.with(EntityType.HUSK, 3.0, 0.0);
+        Mob golem = one.fight.with(EntityType.IRON_GOLEM, 6.0, 0.0);
+        one.runs();
+        one.presses(ALL, () -> { });
+        one.ends("a husk before a golem", one.came() && one.hasHit(0) && one.hasHit(1) && one.flashes == 2
+            && !one.moreTrails.contains(golem.getId()) && one.everybodyLeavesOneTrail(), wrong);
+        FormFight.done(helper, wrong);
+    }
+
     /** A golem, a raised shield and a wall: there the fists come at once, and a shield stops them. */
     @GameTest(template = "empty")
     public static void whoeverIsNotToBePushedStopsHim(GameTestHelper helper) {
