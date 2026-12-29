@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -38,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -104,9 +106,13 @@ public final class DamageConfigGameTests {
         // A hit with a weapon has the weapon's damage.
         SorceryWeaponHits.all().forEach(clip -> known.add(clip.registryName()));
         List<String> without = new ArrayList<>();
-        AnimationManager.getInstance().getAnimations(clip -> clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
-                && clip.get() instanceof AttackAnimation && !(clip.get() instanceof SpecialAnimation))
-            .keySet().stream().filter(id -> !known.contains(id)).forEach(id -> without.add(id.getPath()));
+        Set<ResourceLocation> attacks = AnimationManager.getInstance().getAnimations(clip -> clip.registryName().getNamespace().equals(EpicFightSorcery.MOD_ID)
+            && clip.get() instanceof AttackAnimation && !(clip.get() instanceof SpecialAnimation)).keySet();
+        // The Punish deals its blow itself and is no attack of Epic Fight.
+        Set<ResourceLocation> punishes = Arrays.stream(FightingStyle.values()).map(style -> SorceryDefense.of(style).punish().registryName()).collect(Collectors.toSet());
+        List<ResourceLocation> missed = known.stream().filter(id -> !attacks.contains(id) && !punishes.contains(id)).toList();
+        helper.assertTrue(missed.isEmpty(), "Epic Fight's list of clips has no attack " + missed + ", so it would miss a new one too");
+        attacks.stream().filter(id -> !known.contains(id)).forEach(id -> without.add(id.getPath()));
         helper.assertTrue(without.isEmpty(), "attack clips without a damage number (AGENTS.md, \"A damage number\"): " + without);
         helper.succeed();
     }
