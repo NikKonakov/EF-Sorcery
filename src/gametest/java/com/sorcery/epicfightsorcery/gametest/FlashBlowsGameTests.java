@@ -232,11 +232,13 @@ public final class FlashBlowsGameTests {
     @GameTest(template = "empty")
     public static void focusPressedJustBeforeTheBlowIsNotTooLateForTheBlackFlash(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
+        int asked = 0;
         try {
             for (Move move : MOVES) {
                 if (WhenFocusCounts.kindOf(move.special()) == StrengthenedRules.Kind.SLOW) {
                     continue;
                 }
+                asked++;
                 int lands = flashesAt(helper, move, 1, wrong);
                 if (lands < 3) {
                     wrong.add(move.special() + ": pressed at its beginning it lands in tick " + lands);
@@ -254,6 +256,10 @@ public final class FlashBlowsGameTests {
             }
         } finally {
             SorceryConfig.STRENGTHENED.focusWindUpSeconds.set(0.0);
+        }
+        // Return Blow, Liver Blow, Hammer, Headbutt and Roundhouse take Focus until their blow, however long they are wound up.
+        if (asked < 5) {
+            wrong.add("only " + asked + " specials take Focus until their blow");
         }
         FormFight.done(helper, wrong);
     }
@@ -287,15 +293,20 @@ public final class FlashBlowsGameTests {
         return flash[0];
     }
 
-    /** The very first one is not known before it lands, so its blow has taken Focus for a second impact already: it comes back. */
+    /** The very first one is not known before it lands, so its blow may have taken Focus for a second impact already: it comes back. A golem, whom no new part holds, is the one with whom it is so. */
     @GameTest(template = "empty")
     public static void theFirstOneWithFocusHasNoSecondImpact(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        FormFight fight = fight(helper, FightingStyle.STEP_IN);
-        fight.patch.toEpicFightMode(false);
-        TestSwitch.FIRST_FLASH.flip(fight.player);
-        Hurts hurts = plays(fight, SpecialMove.LIVER_BLOW, fight.with(EntityType.HUSK, 1.0, 0.0));
-        fight.isOver("the first Black Flash: " + hurts, hurts.isOneBlackFlash() && fight.impacts() == 0 && fight.focus() == 1.0F, wrong);
+        for (EntityType<? extends Mob> type : List.of(EntityType.HUSK, EntityType.IRON_GOLEM)) {
+            for (SpecialMove special : List.of(SpecialMove.LIVER_BLOW, SpecialMove.FINAL_BLOW)) {
+                FormFight fight = fight(helper, FightingStyle.STEP_IN);
+                fight.patch.toEpicFightMode(false);
+                TestSwitch.FIRST_FLASH.flip(fight.player);
+                Hurts hurts = plays(fight, special, fight.with(type, 1.0, 0.0));
+                fight.isOver(special + " at " + type.toShortString() + ", the first Black Flash: " + hurts + ", focus " + fight.focus(),
+                    hurts.isOneBlackFlash() && fight.impacts() == 0 && fight.focus() == 1.0F, wrong);
+            }
+        }
         FormFight.done(helper, wrong);
     }
 }

@@ -124,10 +124,7 @@ public final class FirstFlashGameTests {
     /** A timed hit can be it too: the enemy staggers where he stands, and in that time nothing hurts either of them. */
     @GameTest(template = "empty")
     public static void itComesWithATimedHit(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(SorceryConfig.TIMED_HIT.tuning().enabled(), "the timed hit is off in the settings of this run");
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-first-flash-fist");
         SorceryData data = SorceryPlayers.get(player);
         data.awaken();
@@ -167,10 +164,7 @@ public final class FirstFlashGameTests {
     /** With a full gauge the last hit of a series is one when its energy is timed, in every style. No other hit is, and none without the timing. */
     @GameTest(template = "empty")
     public static void theLastHitOfASeriesIsOneWhenItIsTimed(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(SorceryConfig.TIMED_HIT.tuning().enabled(), "the timed hit is off in the settings of this run");
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             List<AnimationAccessor<ComboAttackAnimation>> series = SorceryStyleHits.of(style).combo();
@@ -189,10 +183,7 @@ public final class FirstFlashGameTests {
     /** The energy of the timed hit and that of the Black Flash are one strong blow: he is hurt by the fist and once after it. */
     @GameTest(template = "empty")
     public static void theEnergyOfATimedBlackFlashHurtsOnce(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(SorceryConfig.TIMED_HIT.tuning().enabled(), "the timed hit is off in the settings of this run");
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             for (boolean flashes : new boolean[] {true, false}) {
@@ -219,10 +210,7 @@ public final class FirstFlashGameTests {
      */
     @GameTest(template = "empty")
     public static void theFlashAtTheEndOfASeriesWaitsForTheArm(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(SorceryConfig.TIMED_HIT.tuning().enabled(), "the timed hit is off in the settings of this run");
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             AnimationAccessor<ComboAttackAnimation> hit = SorceryStyleHits.of(style).combo().getLast();
@@ -263,10 +251,7 @@ public final class FirstFlashGameTests {
     /** Whoever the last hit of a series kills is still there when the picture goes on, and the game takes him away a second after that. */
     @GameTest(template = "empty")
     public static void whoeverTheEndOfASeriesKillsStaysInThePicture(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled()) {
-            helper.succeed();
-            return;
-        }
+        helper.assertTrue(SorceryConfig.TIMED_HIT.tuning().enabled(), "the timed hit is off in the settings of this run");
         Mob husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
         husk.setHealth(1.0F);
         seriesHit(helper, FightingStyle.DIVERGENT, SorceryStyleHits.of(FightingStyle.DIVERGENT).combo().getLast(), true, false, husk);

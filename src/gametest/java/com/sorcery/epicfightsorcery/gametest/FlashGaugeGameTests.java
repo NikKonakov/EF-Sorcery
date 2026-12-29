@@ -37,7 +37,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * that a full one is locked. The sizes themselves are checked by {@code FlashModelTest} and {@code FlashStateTest}; here the
  * game decides who counts as an opponent and what counts as one blow.
  * <p>
- * The first four tests call the rules with a stand-in player, whom the game never ticks and cannot hurt: a test says "the
+ * All tests but the last call the rules with a stand-in player, whom the game never ticks and cannot hurt: a test says "the
  * blow is over" between two blows and lets the ticks pass itself. The last one has a real player: a punch of battle mode, a
  * husk's hit and the player tick reach the gauge through the mod's own listeners, and his game is told.
  */
