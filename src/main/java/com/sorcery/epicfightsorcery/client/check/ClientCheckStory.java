@@ -95,6 +95,8 @@ final class ClientCheckStory {
     /** The enemy here never strikes by himself. */
     private static final String HE_STRIKES = "damage @s 2 minecraft:mob_attack by @e[type=epicfight_sorcery:cursed_husk,limit=1]";
     private static final float LOOKS_DOWN = 5.0F;
+    /** Blocks a tick. A walk is about 0.1. */
+    private static final double STANDS_STILL = 0.03;
     private static final double NEAR = 2.1;
     /** He walks while he holds the key for the special, and would stand in the enemy otherwise. */
     private static final double A_WALK_AWAY = 4.9;
@@ -216,6 +218,7 @@ final class ClientCheckStory {
     private void fightsAs(FightingStyle style) {
         String name = style.commandWord();
         check.command("sorcery style " + name);
+        check.until("he fights as " + name, SECOND, () -> SorceryPlayers.view(GAME.player).fightingStyle() == style);
         meets();
         check.pictures(name + "-stands");
         check.hold(ChargeKey.CHARGE);
@@ -269,6 +272,7 @@ final class ClientCheckStory {
         check.pause(LONG_PRESS);
         check.letGo(ATTACK);
         check.letGo(way);
+        aSpecialComes(name);
         check.waits(2 * SECOND, this::isStruck);
         burst(name);
         check.pause(SECOND);
@@ -295,10 +299,17 @@ final class ClientCheckStory {
         check.hold(ATTACK);
         check.pause(LONG_PRESS);
         check.letGo(ATTACK);
+        aSpecialComes(name);
         check.waits(2 * SECOND, this::isStruck);
         burst(name);
         check.letGo(ChargeKey.CHARGE);
         check.pause(2 * SECOND);
+    }
+
+    /** For one that need not hit: the keys have given a special at all. The server is in this game too. */
+    private void aSpecialComes(String name) {
+        check.until("a special comes: " + name, SECOND,
+            () -> SpecialMoves.moveRunning(GAME.getSingleplayerServer().getPlayerList().getPlayer(GAME.player.getUUID())).isPresent());
     }
 
     /** The energy key right after an ordinary blow has landed. */
@@ -1033,15 +1044,18 @@ final class ClientCheckStory {
     private void moves() {
         check.hold(GAME.options.keyUp);
         check.pause(SECOND);
+        check.until("he walks", 1, () -> isOnHisWay() && !GAME.player.isSprinting());
         check.pictures("walks");
         check.hold(GAME.options.keySprint);
         check.pause(2 * SECOND);
+        check.until("he runs", 1, () -> isOnHisWay() && GAME.player.isSprinting());
         check.pictures("runs");
         check.letGo(GAME.options.keySprint);
         check.letGo(GAME.options.keyUp);
         check.pause(SECOND);
         check.tap(EpicFightInputAction.DODGE.keyMapping());
         check.pause(3);
+        check.until("he dodges, and it is a plain one", SECOND, () -> stepNow() instanceof DefenseStep step && !step.isQuick());
         check.pictures("dodges");
         check.pause(2 * SECOND);
         quickDodge();
@@ -1051,6 +1065,10 @@ final class ClientCheckStory {
         quickDashOnTheRun();
         cursedSprint();
         perfectDodge();
+    }
+
+    private static boolean isOnHisWay() {
+        return GAME.player.getDeltaMovement().horizontalDistance() > STANDS_STILL;
     }
 
     /** With the skill key a dodge aside: he is gone for a blink, and his image stays. As he is there again, his legs are violet and the bright line is round him. The ticks are slow while it does. */
@@ -1227,6 +1245,7 @@ final class ClientCheckStory {
         check.pause(5);
         check.command(HE_STRIKES);
         check.pause(3);
+        check.until("the blow from the side hurts him", SECOND / 2, () -> GAME.player.hurtTime > 0);
         check.picture("side-of-a-blow");
         check.command("time set midnight");
         check.pause(SECOND);
@@ -1240,6 +1259,7 @@ final class ClientCheckStory {
         check.command("sorcery test energy");
         check.command("sorcery energy 0");
         check.pause(8);
+        check.until("his energy is gone", 1, () -> SorceryPlayers.view(GAME.player).cursedEnergy() < 0.1F * SorceryConfig.ceTuning().capacity());
         check.picture("energy-is-gone");
         check.command("sorcery test energy");
         check.pause(2 * SECOND);
@@ -1270,6 +1290,7 @@ final class ClientCheckStory {
         for (String tab : TestUiClient.testTabs()) {
             check.run("the tab " + tab, () -> TestUiClient.openTestTab(tab));
             check.pause(5);
+            check.until("the screen of the test menu", 1, () -> GAME.screen instanceof ArrangeScreen);
             check.picture("f7-" + tab);
         }
         // Its three views, on the tab with the most signs: signs beside the words, words alone, signs alone.
