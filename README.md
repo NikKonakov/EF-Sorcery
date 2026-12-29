@@ -1,100 +1,78 @@
 # Epic Fight: Sorcery
 
-An addon for [Epic Fight](https://modrinth.com/mod/epic-fight) inspired by *Jujutsu Kaisen*: become a Sorcerer, fight bare-handed in one of four styles, and put cursed energy into your blows with **Divergent Fist**.
+An addon for [Epic Fight](https://modrinth.com/mod/epic-fight) on Minecraft 1.21.1, inspired by *Jujutsu Kaisen*. You become a Sorcerer, fight with bare hands in one of four styles, and put cursed energy into your blows.
 
 > [!NOTE]
-> **Early development, working toward v0.1.** Bare-hand fighting is playable, see below. There is no release yet, and damage is not balanced. Expect things to change and break.
+> There is no release yet, and damage is not balanced.
 
-## What is it?
+## The idea
 
-Epic Fight turns Minecraft combat into an action-game system with animated attacks, combos, dodges and weapon skills. **Epic Fight: Sorcery** builds on that system instead of replacing it: its moves use Epic Fight's own animations, skill slots and damage events, so sorcery is part of the melee fight.
+**Hand-to-hand sorcery inside Epic Fight's own fight: you grow stronger by fighting well.**
 
-## Playable now
+Epic Fight turns Minecraft combat into an action game with animated attacks, combos, dodges and guards. Sorcery adds a second layer to exactly that fight. Cursed energy is no spell bar beside the melee: it goes into the punch you are throwing.
 
-- **Four fighting styles for bare hands:** Base guards and answers, Brawler is for duels, Powerhouse is slow and strong, Trickster is the most mobile. Each has its own hits, special moves, stance, walk and run.
-- **Defense:** block, parry, dash and dodge, different in each style. A blocked or parried blow can be answered at once.
-- **Divergent Fist:** a blow with energy lands a second time a moment later. Five steps to climb: Lag, Echo, Rhythm, Mastery and Black Flash.
-- **Specials with Focus:** the energy key makes a special stronger, and most of them become another move with it.
-- **Black Flash and the Zone:** a full gauge turns certain specials into a Black Flash, which opens the Zone for a few seconds. In it each style has a run special of its own.
-- **Energy skills:** the skill key spends cursed energy on the move that begins: a wider zone attack, a stronger block, a held jump, a faster run, a chunk of the ground.
-- **Becoming a Sorcerer:** choose it in the Sorcery book, or eat a Cursed Relic and win a close fight.
-- **Cursed mobs**, the **Sorcery book**, which lists every move of your style, and an interface you can rearrange with F7.
+## Why
 
-Comes later: how energy and its skills grow, new Cursed mobs, the balance of damage.
+- **The fight must never stop for energy.** In many games every ability costs mana, so players step aside to recharge. Here the energy for your blows, the Focus, fills only from fighting well: blows that land, parries, dodged blows. The way to more energy is to stay in the fight.
+- **It builds on Epic Fight instead of replacing it.** The moves use Epic Fight's animations, skill slots and damage, so they work together with its block, dodge and stamina.
+- **Fists first.** A Sorcerer pays for his energy: armor heavier than leather weakens it.
+- **Everything is told in the game.** The Sorcery book lists every move of your style and what to do next. No wiki is needed.
 
-## Planned for v0.1
+## What it is
 
-v0.1 is a player-versus-environment (PvE) release with two paths, Sorcerer and Human.
+- **Two paths.** Everybody starts as a Human, which is plain Epic Fight. A Sorcerer gets strong fists and cursed energy. You choose in the Sorcery book, or you eat a Cursed Relic and then win a close fight at half your health or less.
+- **Four fighting styles for bare hands.** Each has its own stance, walk, run, series of hits, special moves, block and dodges.
 
-| Feature | What it does |
+  | Style | In one line | Good | Weak |
+  |---|---|---|---|
+  | Base | Guards, then answers | Even against all | Best at nothing |
+  | Brawler | Fast, relentless | In a duel | In a crowd |
+  | Powerhouse | The strongest; slow and wide | In a crowd | In a chase |
+  | Trickster | The most mobile; dodges twice | At dodging | Weak protection |
+
+- **Divergent Fist.** A blow with energy lands a second time a moment later, and that second impact stuns.
+- **Special moves.** One key, about thirty moves. Which one comes depends on what you are doing: standing, running, in the air, right after a hit, holding a direction.
+- **Strengthened specials.** With energy most specials become another move: Final Blow becomes Piercing Blow, which bursts out of the enemy's back.
+- **Black Flash and the Zone.** At a full gauge certain specials land as a Black Flash. It opens the Zone for a few seconds, in which you hit harder and each style has a special of its own.
+- **Skills of cursed energy.** A second key spends the big energy bar on the move that begins: a block that costs no stamina, a jump you charge, a stone torn out of the ground, a parried arrow sent back.
+- **Cursed mobs.** Rare cursed zombies, husks, skeletons and spiders. Each drops one Cursed Relic.
+
+## How it plays
+
+| Key | What it does |
 |---|---|
-| **Cursed energy (CE)** | Earned in real fights, not by standing still. Good fighting fills the Focus: blows that land, parries, dodges. A key puts the Focus into the next blow, and at the last step of a style into its specials too. A guard raised at the right moment parries |
-| **Divergent Fist** | A Sorcerer's bare hands get their own moveset. A hit with energy lands twice: the punch, then a delayed cursed-energy impact. It grows through the steps of the style ladder, Lag, Echo, Rhythm and Mastery, one more impact per charge at each |
-| **Black Flash and the Zone** | The gauge, the blow and the Zone are built. At Mastery the first Black Flash comes by itself, by a chance that rises with the fighting, and opens the last step. From then on varied blows that land, parries and dodged blows fill the gauge. While it is full, certain specials of the style land as a Black Flash, which opens the Zone: for a few seconds every blow is harder and a strengthened attack costs no Focus |
-| **Cursed mobs and relics** | Rare cursed variants of hostile mobs, each dropping one Cursed Relic |
-| **Awakening** | A Human who eats a relic and wins a close fight awakens as a Sorcerer |
-| **Sorcery book** | One screen for your path, CE, fighting style and trials |
+| Epic Fight's attack and skill keys | Hits of the series, and the special moves |
+| Mouse button 4 | Energy key. Tap: the next blow carries energy. Hold: every blow does, as long as the Focus lasts |
+| Mouse button 5 | Skill key. Hold it, and the move that begins uses a skill of cursed energy |
+| H | The Sorcery book |
+| 0 | The empty slot beside the hotbar, for bare hands |
+| F7 | Move, size or hide every part of the interface |
 
-Progress comes from feats in real fights, so AFK farms earn nothing. Every number lives in a config file.
+All keys can be changed under Options > Controls.
 
-## Roadmap
+You have two bars. The **Focus** is small and fills only while you fight well; the energy key spends it on blows. **Cursed energy** is the large pool; the skill key spends it.
 
-| Milestone | Ships |
-|---|---|
-| M0 Finish setup | Clean repo, pre-coding checks, the repo set up for AI agents |
-| M1 Foundation | Player data, sync, debug commands, config, first Black Flash effect |
-| M2 Fight rules and CE | Combat tracker, feats, CE gain, Focus and charged hit |
-| M3 Divergent Fist | Bare-hand moveset, delayed second impact, the four steps of the style ladder |
-| M4 Black Flash and Zone | Gauge, Black Flash and Zone |
-| M5 World and awakening | Cursed mobs, relics, the awakening |
-| M6 CE moves and ladder | CE Guard, CE Rush; the stages Control, Mastery and Maximum of the technique ladder wait for a later release (roadmap question 95) |
-| M7 Book and path choice | The Sorcery book screen |
-| M8 Playtest and release | Balance, server checks, **v0.1** |
+A style grows in five steps: Lag, Echo, Rhythm, Mastery, Black Flash. Each of the first four lets a full Focus pay for one more strengthened attack. At Rhythm you choose your style, at Mastery your specials start to carry energy, and the last step opens the Black Flash.
 
-The short plan: [docs/plan/roadmap.md](docs/plan/roadmap.md). Every step in detail: [docs/plan/steps.md](docs/plan/steps.md). Everything else that is written down: [docs/](docs/README.md).
+## Examples
 
-## How this project is built
+**A series into a special (Brawler).** You land two punches and press the special key while holding left or right. That is the Liver Blow: you go round the enemy and hook under the ribs. The enemy stays bent over, so your series goes on. After the fourth punch the special key gives the Rising Uppercut, which throws the enemy up and ends the series. Hold the energy key, and as long as your Focus lasts every punch lands a second time a moment later.
 
-This is a learning project, and since December 2026 it is built **with AI coding agents** (Claude Code) on purpose. Learning to direct them well is one of the project's goals.
+**A parry and an answer (any style).** Raise your guard just as a zombie swings. That is a parry: the blow is turned aside and your Focus grows. Click now, and your series starts at once; press the special key instead, and you get your style's counter.
 
-- **Agents** research the Epic Fight API, write code and tests, and put them as commits onto the one open pull request.
-- **The author** decides the design, reviews the pull request, builds it, tests it in game and merges it.
-- **Nothing reaches `main`** without a pull request and a review.
-
-The research the agents gathered is in [docs/research/](docs/research/README.md).
+**Black Flash and the Zone.** Once you have reached the last step, varied blows, parries and dodged blows fill a gauge. When it is full, lightning stands in the corners of the screen. Now land a strong special with the energy key held, for example the Brawler's Final Blow. The picture stands still for a moment, the enemy flies, and the Zone opens. For the next seconds your blows are harder, ordinary attacks with energy cost no Focus, and without the energy key your special out of a run becomes the Zone special of your style. A few seconds later the next Black Flash is ready, up to four in one Zone.
 
 ## Requirements
 
-| Dependency | Version |
+| | Version |
 |---|---|
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.219 or newer |
-| Epic Fight | 21.17.3 or newer (NeoForge build for 1.21.1) |
-| Java (to build) | JDK 21 |
+| Epic Fight | 21.17.3 or newer |
 
-## Installation
-
-There are no public releases yet. To try the addon, [build it from source](#building-from-source) and put the jar from `build/libs/` into your `mods` folder together with Epic Fight.
-
-## Building from source
-
-```bash
-git clone https://github.com/NikKonakov/EF-Sorcery.git
-cd EF-Sorcery
-./gradlew build
-```
-
-On Windows, run `gradlew.bat build` instead. Gradle downloads NeoForge, Minecraft and Epic Fight on the first build, so it takes a while.
+To try it, build it from source with JDK 21 (`./gradlew build`, on Windows `gradlew.bat build`) and put the jar from `build/libs/` into your `mods` folder together with Epic Fight.
 
 How to run it while developing, and where the code is: [docs/agents/code-map.md](docs/agents/code-map.md).
-
-## History
-
-The first version of this project (December 2024 to April 2025) targeted Forge 1.20.1: it had Cursed Energy and Black Flash mechanics, Divergent Fist skills with custom animations, and a Cursed Fists weapon. In July 2026 the project was restarted from scratch on NeoForge 1.21.1. In December 2026 the design was rewritten (Game Design v2) and the plan was rebuilt around working with AI agents. The old code is still in the git history, in the commits before *Restart the addon from scratch on NeoForge 1.21.1*.
-
-## License
-
-All Rights Reserved, as declared in `neoforge.mods.toml`.
 
 ## Credits
 
