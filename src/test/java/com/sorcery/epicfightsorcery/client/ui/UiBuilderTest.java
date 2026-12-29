@@ -245,6 +245,23 @@ class UiBuilderTest {
     }
 
     @Test
+    void theArrowsGoThroughTheLooksInACircle() {
+        // With two looks both arrows would lead to the same one.
+        UiElement element = withLooks().look("round", "e", 40, 40, (graphics, size) -> { }).build();
+        int looks = element.lookCount();
+        assertEquals(3, looks);
+        for (int press = 1; press <= looks; press++) {
+            element.changeLook(true);
+            assertEquals(press % looks, element.lookIndex(), "to the right, press " + press);
+        }
+        element.changeLook(false);
+        assertEquals(looks - 1, element.lookIndex(), "from the first to the left comes the last");
+        assertTrue(HudPositions.isChanged(ID));
+        element.changeLook(true);
+        assertFalse(HudPositions.isChanged(ID), "the first look is the usual one, so nothing is kept for it");
+    }
+
+    @Test
     void anElementWithOneDrawingHasNoLooksToChoose() {
         assertFalse(simple().build().hasLooks());
         assertFalse(UiBuilder.element(ID).name("a").place(UiPlace.topLeft(0, 0))
