@@ -5,8 +5,8 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHitRules;
-import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.config.TimedHitConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -50,14 +51,14 @@ public final class TimedHitGameTests {
 
     private static final float SMALL = 1.0E-4F;
 
-    /** The part of a full Focus one punch takes at Mastery. */
-    private static float share() {
-        return StyleLadderRules.share(StyleStep.MASTERY, SorceryConfig.DIVERGENT.styleLadderTuning());
-    }
+    /** The part of a full Focus one punch takes at Mastery: a quarter, as the game ships. */
+    private static final float SHARE = 0.25F;
 
-    /** What the energy of one punch at Mastery deals as a second impact: no armor on the Sorcerer, default style. */
-    private static float lateImpact() {
-        return DivergentFistRules.impactDamage(StyleStep.MASTERY, share(), 1.0F, SorceryConfig.divergentTuning());
+    /** What the tests below stand on. With other settings they would check nothing, so they fail and do not pass. */
+    private static void needsATimedHit(GameTestHelper helper) {
+        TimedHitRules.Tuning tuning = SorceryConfig.TIMED_HIT.tuning();
+        helper.assertTrue(tuning.enabled() && tuning.damageTimes() > 1.0F, "the timed hit is off or worth nothing in the settings of this run");
+        helper.assertTrue(SorceryConfig.DIVERGENT.impactsMastery.get() == 4, "a punch at Mastery takes no quarter of the Focus in the settings of this run");
     }
 
     /** A Sorcerer at Mastery with a full Focus whose energy key nobody has touched. */
@@ -83,14 +84,24 @@ public final class TimedHitGameTests {
     /** The numbers of the timed hit reach the rules from the config the server has loaded. */
     @GameTest(template = "empty")
     public static void theNumbersOfTheTimedHitComeFromTheLoadedConfig(GameTestHelper helper) {
-        TimedHitRules.Tuning tuning = SorceryConfig.TIMED_HIT.tuning();
-        helper.assertTrue(tuning.enabled() == SorceryConfig.TIMED_HIT.enabled.get(), "timedHit.enabled did not reach the rules");
-        helper.assertTrue(tuning.tapSeconds() == SorceryConfig.TIMED_HIT.tapSeconds.get().floatValue(), "timedHit.tapSeconds did not reach the rules");
-        helper.assertTrue(tuning.earlySeconds() == SorceryConfig.TIMED_HIT.earlySeconds.get().floatValue(), "timedHit.earlySeconds did not reach the rules");
-        helper.assertTrue(tuning.lagSeconds() == SorceryConfig.TIMED_HIT.lagSeconds.get().floatValue(), "timedHit.lagSeconds did not reach the rules");
-        helper.assertTrue(tuning.missSeconds() == SorceryConfig.TIMED_HIT.missSeconds.get().floatValue(), "timedHit.missSeconds did not reach the rules");
-        helper.assertTrue(tuning.damageTimes() == SorceryConfig.TIMED_HIT.damageTimes.get().floatValue(), "timedHit.damageTimes did not reach the rules");
+        TimedHitConfig config = SorceryConfig.TIMED_HIT;
+        TimedHitRules.Tuning shipped = config.tuning();
+        TimedHitRules.Tuning asked = new TimedHitRules.Tuning(!shipped.enabled(), 0.3F, 0.1F, 0.25F, 0.7F, 2.5F);
+        set(config, asked);
+        TimedHitRules.Tuning read = config.tuning();
+        set(config, shipped);
+        helper.assertTrue(read.equals(asked), "the settings say " + asked + " and the rules read " + read);
+        helper.assertTrue(config.tuning().equals(shipped), "the settings of this run are not back: " + config.tuning());
         helper.succeed();
+    }
+
+    private static void set(TimedHitConfig config, TimedHitRules.Tuning numbers) {
+        config.enabled.set(numbers.enabled());
+        config.tapSeconds.set((double) numbers.tapSeconds());
+        config.earlySeconds.set((double) numbers.earlySeconds());
+        config.lagSeconds.set((double) numbers.lagSeconds());
+        config.missSeconds.set((double) numbers.missSeconds());
+        config.damageTimes.set((double) numbers.damageTimes());
     }
 
     /**
@@ -100,16 +111,18 @@ public final class TimedHitGameTests {
      */
     @GameTest(template = "empty")
     public static void aTapAtTheTouchLandsTheEnergyWithTheFist(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled() || !(lateImpact() > 0.0F)) {
-            helper.succeed();
-            return;
-        }
+        needsATimedHit(helper);
         ServerPlayer player = master(helper, "sorcery-timed-hit-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         Zombie other = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        // A zombie's own armor takes less from a hard blow than from a light one, and the two are compared.
+        zombie.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        other.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
         long now = player.level().getGameTime();
 
+        // The fist has just hurt him: for half a second the game itself lets nothing weaker through.
+        zombie.hurt(zombie.damageSources().generic(), 2.0F);
         TimedHit.touched(player, zombie, 1.0F, true, false);
         helper.assertTrue(data.getFocus() == 1.0F, "the touch alone took from the Focus: " + data.getFocus());
         helper.assertTrue(!TimedHit.runDue(player), "a key nobody has touched timed the blow");
@@ -118,18 +131,18 @@ public final class TimedHitGameTests {
         helper.assertTrue(TimedHit.tapped(player, now + 1), "a tap one tick after the touch was no timed hit");
         float taken = before - zombie.getHealth();
         helper.assertTrue(taken > 0.0F, "the timed hit took no health at once");
-        helper.assertTrue(Math.abs(data.getFocus() - (1.0F - share())) < SMALL, "the timed hit did not take one share: Focus " + data.getFocus());
+        helper.assertTrue(Math.abs(data.getFocus() - (1.0F - SHARE)) < SMALL, "the timed hit did not take one share: Focus " + data.getFocus());
         helper.assertTrue(DivergentFist.waiting(player) == 0, "a timed hit left a second impact on its way");
         helper.assertTrue(!TrainingDummy.isStunned(zombie), "a timed hit stunned the zombie");
         helper.assertTrue(!TimedHit.tapped(player, now + 2), "one touch was timed twice");
 
         // The same energy a second later, on a zombie like the first.
         float otherBefore = other.getHealth();
-        DivergentFist.strike(player, other, StyleStep.MASTERY, share());
+        DivergentFist.strike(player, other, StyleStep.MASTERY, SHARE);
         float late = otherBefore - other.getHealth();
-        if (SorceryConfig.TIMED_HIT.tuning().damageTimes() > 1.0F) {
-            helper.assertTrue(taken > late, "the timed hit took " + taken + ", the second impact " + late + ": it is not worth more");
-        }
+        float times = SorceryConfig.TIMED_HIT.damageTimes.get().floatValue();
+        helper.assertTrue(late > 0.0F && Math.abs(taken - late * times) < 0.01F,
+            "the timed hit took " + taken + ", the second impact " + late + ": that is not " + times + " times as much");
 
         zombie.discard();
         other.discard();
@@ -144,10 +157,7 @@ public final class TimedHitGameTests {
      */
     @GameTest(template = "empty")
     public static void aTapBringsTheWaitingImpactForward(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled() || !(lateImpact() > 0.0F)) {
-            helper.succeed();
-            return;
-        }
+        needsATimedHit(helper);
         ServerPlayer player = master(helper, "sorcery-timed-forward-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -180,10 +190,7 @@ public final class TimedHitGameTests {
      */
     @GameTest(template = "empty")
     public static void aTapJustBeforeTheTouchCountsWhenTheTickIsOver(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled() || !(lateImpact() > 0.0F)) {
-            helper.succeed();
-            return;
-        }
+        needsATimedHit(helper);
         ServerPlayer player = master(helper, "sorcery-timed-early-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -201,23 +208,68 @@ public final class TimedHitGameTests {
         helper.assertTrue(TimedHit.runDue(player), "a tap in the tick of the touch was no timed hit");
         helper.assertTrue(zombie.getHealth() < before && DivergentFist.waiting(player) == 0, "the energy did not land when the tick was over");
         helper.assertTrue(!TimedHit.runDue(player), "the same touch landed twice");
+        FocusCharge.setKeyHeld(player, false);
+        helper.assertTrue(!FocusCharge.asksEnergy(player), "the tap that timed this blow waits for the next one too");
 
         zombie.discard();
         data.reset();
         helper.succeed();
     }
 
-    /** A tap after the window is a press like any other: nothing lands, nothing is taken, and the touch is forgotten. */
+    /**
+     * Whoever hammers on the key times nothing: a press right after one that timed nothing does not count, one after the pause does. The same for a
+     * press just before the touch and for one just after it.
+     */
+    @GameTest(template = "empty")
+    public static void aPressRightAfterOneThatTimedNothingDoesNotCount(GameTestHelper helper) {
+        needsATimedHit(helper);
+        int lasts = SorceryConfig.ENERGY.energyKeyPressTicks();
+        int pause = Math.round(SorceryConfig.TIMED_HIT.missSeconds.get().floatValue() * 20.0F);
+        helper.assertTrue(pause > 1, "a press that timed nothing holds off no other in the settings of this run");
+        for (boolean afterTheTouch : new boolean[] {false, true}) {
+            for (int between : new int[] {pause - 1, pause}) {
+                // A fighter for each: a swing opens the window only once.
+                ServerPlayer player = master(helper, "timed-" + afterTheTouch + "-" + between);
+                Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+                long touch = player.level().getGameTime();
+                long press = afterTheTouch ? touch + 1 : touch;
+                EnergyKey key = new EnergyKey();
+                key.down(press - between, lasts, true, false);
+                key.up();
+                if (!afterTheTouch) {
+                    key.down(press, lasts, true, false);
+                }
+                player.setData(SorceryAttachments.ENERGY_KEY, key);
+                TimedHit.touched(player, zombie, 1.0F, true, false);
+                boolean timed = afterTheTouch ? TimedHit.tapped(player, press) : TimedHit.runDue(player);
+                zombie.discard();
+                SorceryPlayers.get(player).reset();
+                helper.assertTrue(timed == (between == pause), "a press " + (afterTheTouch ? "after" : "before") + " the touch, " + between
+                    + " ticks after one that timed nothing, with a pause of " + pause + ": timed " + timed);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The last tick of the window still times the blow. A tap after it is a press like any other: nothing lands,
+     * nothing is taken, and the touch is forgotten.
+     */
     @GameTest(template = "empty")
     public static void aTapAfterTheWindowChangesNothing(GameTestHelper helper) {
         ServerPlayer player = master(helper, "sorcery-timed-late-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         long now = player.level().getGameTime();
+        // A stand-in player has no client behind him: no way there and back is added.
+        long closes = now + Math.round(SorceryConfig.TIMED_HIT.tapSeconds.get() * 20.0);
+
+        ServerPlayer inTime = master(helper, "sorcery-timed-last-tick-test");
+        TimedHit.touched(inTime, zombie, 1.0F, true, false);
+        helper.assertTrue(TimedHit.tapped(inTime, closes), "a tap in the last tick of the window was no timed hit");
+        SorceryPlayers.get(inTime).reset();
 
         TimedHit.touched(player, zombie, 1.0F, true, false);
-        // A stand-in player has no client behind him: no way there and back is added.
-        long closes = TimedHitRules.closesAt(now, 0, SorceryConfig.TIMED_HIT.tuning());
         float before = zombie.getHealth();
         helper.assertTrue(!TimedHit.tapped(player, closes + 1), "a tap one tick after the window was a timed hit");
         helper.assertTrue(zombie.getHealth() == before && data.getFocus() == 1.0F, "a late tap took health or Focus");
@@ -252,6 +304,9 @@ public final class TimedHitGameTests {
         helper.assertTrue(!TimedHit.tapped(player, now + 1), "a blow was timed with the switch of the test menu off");
         TestSwitch.TIMED_HIT.flip(player);
         helper.assertTrue(zombie.getHealth() == before && data.getFocus() == 1.0F, "one of them took health or Focus");
+        // The same call for the one blow that can be timed: without it all of the above could be refused for another reason.
+        TimedHit.touched(player, zombie, 1.0F, true, false);
+        helper.assertTrue(TimedHit.tapped(player, now + 1), "an ordinary fist blow of Mastery was not timed after them");
 
         zombie.discard();
         data.reset();
@@ -264,15 +319,12 @@ public final class TimedHitGameTests {
      */
     @GameTest(template = "empty")
     public static void withLessThanAShareTheTapTakesNothing(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled() || !(lateImpact() > 0.0F) || !(share() < 1.0F)) {
-            helper.succeed();
-            return;
-        }
+        needsATimedHit(helper);
         ServerPlayer player = master(helper, "sorcery-timed-poor-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         long now = player.level().getGameTime();
-        float little = share() / 2.0F;
+        float little = SHARE / 2.0F;
         data.setFocus(little);
 
         TimedHit.touched(player, zombie, 1.0F, true, false);
@@ -294,10 +346,7 @@ public final class TimedHitGameTests {
      */
     @GameTest(template = "empty")
     public static void aTimedHitCostsWhatTheOrdinaryWayCosts(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled() || !(lateImpact() > 0.0F) || !(share() < 0.5F)) {
-            helper.succeed();
-            return;
-        }
+        needsATimedHit(helper);
         ServerPlayer player = master(helper, "sorcery-timed-price-test");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -315,10 +364,8 @@ public final class TimedHitGameTests {
         FocusGain.forget(player);
         data.reset();
         helper.assertTrue(timed, "a tap one tick after the touch was no timed hit");
-        if (SorceryConfig.ENERGY.focusGainTuning().blow() > 0.0F) {
-            helper.assertTrue(gained > 0.0F, "the plain punch filled nothing, so this test proved nothing");
-        }
-        helper.assertTrue(Math.abs(left - (0.5F - share())) < SMALL,
+        helper.assertTrue(gained > 0.0F, "the plain punch filled nothing, so this test proved nothing");
+        helper.assertTrue(Math.abs(left - (0.5F - SHARE)) < SMALL,
             "after a plain punch (+" + gained + ") and a timed hit the Focus is " + left + ", not half a bar less one share");
         helper.succeed();
     }
@@ -332,10 +379,7 @@ public final class TimedHitGameTests {
      */
     @GameTest(template = "empty")
     public static void aPressAtTheTouchOfARealPunchIsTheTimedHit(GameTestHelper helper) {
-        if (!SorceryConfig.TIMED_HIT.tuning().enabled() || !(lateImpact() > 0.0F)) {
-            helper.succeed();
-            return;
-        }
+        needsATimedHit(helper);
         ServerPlayerPatch patch = ChaseGameTests.mahito(helper, "sorcery_test_timed_real");
         ServerPlayer player = patch.getOriginal();
         SorceryData data = SorceryPlayers.get(player);
@@ -358,7 +402,7 @@ public final class TimedHitGameTests {
         ChaseGameTests.leave(patch);
         helper.assertTrue(landed, "the plain punch never landed");
         helper.assertTrue(taken > 0.0F, "the key went down in the tick of a real punch's touch and no energy landed");
-        helper.assertTrue(Math.abs(paid - share()) < SMALL, "the timed hit of a real punch took " + paid + " of the Focus, not one share");
+        helper.assertTrue(Math.abs(paid - SHARE) < SMALL, "the timed hit of a real punch took " + paid + " of the Focus, not one share");
         helper.assertTrue(waiting == 0, "a timed hit left a second impact on its way");
         helper.assertTrue(whileDown, "a key that stays down after a timed hit gives no energy to what follows");
         helper.assertTrue(!letGo, "a tap that timed a blow and was let go still gives energy to what follows");
