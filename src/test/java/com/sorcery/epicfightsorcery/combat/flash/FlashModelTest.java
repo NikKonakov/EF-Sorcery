@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  */
 class FlashModelTest {
     private static final float CLOSE = 0.0001F;
-    private static final FlashTuning T = FlashTuning.START;
+    private static final FlashTuning T = RoundNumbers.GAUGE;
 
     // =====================================================================
     // Filling

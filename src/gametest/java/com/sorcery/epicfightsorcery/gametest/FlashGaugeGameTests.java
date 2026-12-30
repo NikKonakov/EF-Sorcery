@@ -95,11 +95,11 @@ public final class FlashGaugeGameTests {
     }
 
     /**
-     * The first check of the design: twelve different ordinary attacks fill the gauge. The full gauge is locked: neither a
+     * The first check of the design: as many different ordinary attacks as the gauge has pieces fill it. The full gauge is locked: neither a
      * blow he takes nor time lowers it, his game is told until when, and when the lock ends unused half is left.
      */
     @GameTest(template = "empty")
-    public static void twelveDifferentBlowsFillItAndTheLockHoldsItFull(GameTestHelper helper) {
+    public static void enoughDifferentBlowsFillItAndTheLockHoldsItFull(GameTestHelper helper) {
         ServerPlayer player = master(helper, "sorcery_flash_full");
         SorceryData data = SorceryPlayers.get(player);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
@@ -109,14 +109,15 @@ public final class FlashGaugeGameTests {
         long now = player.level().getGameTime();
         List<String> wrong = new ArrayList<>();
 
-        for (int number = 1; number <= 11; number++) {
+        int enough = (int) Math.ceil(tuning.piecesToFull() / tuning.pieceHit());
+        for (int number = 1; number < enough; number++) {
             expect(wrong, "blow " + number, blow(player, zombie, "clip " + number), piece);
         }
         if (FlashGauge.view(player).isLocked(now)) {
             wrong.add("the gauge is locked before it is full");
         }
-        blow(player, zombie, "clip 12");
-        expect(wrong, "twelve different blows together", data.getFlow(), 1.0F);
+        blow(player, zombie, "clip " + enough);
+        expect(wrong, enough + " different blows together", data.getFlow(), 1.0F);
         FlashView view = FlashGauge.view(player);
         if (!view.isLocked(now) || view.lockedUntil() != now + lockTicks || view.lockTicks() != lockTicks) {
             wrong.add("his game is told " + view + " about a gauge that has just filled at tick " + now);
@@ -126,7 +127,7 @@ public final class FlashGaugeGameTests {
         }
 
         expect(wrong, "a blow that takes half his hearts from a locked gauge", FlashGauge.blowTaken(player, 0.5F), 0.0F);
-        expect(wrong, "one more blow into a locked gauge", blow(player, zombie, "clip 13"), 0.0F);
+        expect(wrong, "one more blow into a locked gauge", blow(player, zombie, "clip " + (enough + 1)), 0.0F);
         letPass(player, lockTicks - 1);
         expect(wrong, "the gauge one tick before the lock ends", data.getFlow(), 1.0F);
         letPass(player, 1);
@@ -278,8 +279,8 @@ public final class FlashGaugeGameTests {
             blow(player, zombie, "clip " + number);
         }
         expect(wrong, "nine different blows", data.getFlow(), 9.0F * piece);
-        float third = 1.0F / 3.0F;
-        expect(wrong, "a blow that takes a third of his hearts", FlashGauge.blowTaken(player, third), third * tuning.lossPerHealthShare());
+        float quarter = 0.25F;
+        expect(wrong, "a blow that takes a quarter of his hearts", FlashGauge.blowTaken(player, quarter), quarter * tuning.lossPerHealthShare());
         float left = data.getFlow();
 
         int idle = Math.round(tuning.graceSeconds() * FlashModel.TICKS);

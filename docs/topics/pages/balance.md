@@ -14,7 +14,7 @@ Related: [Damage settings](damage-settings.md) · [Progression](progression.md) 
 
 ## 1. Start here
 
-**Designed and approved by the author on December 28 and 29, 2026.** In code: commit 1 of [section 7](#7-five-commit-build-plan), the Focus magazine, with the choices of row [467](../../plan/decisions/401-500.md), and commit 2, the hybrid cursed energy, with those of row [477](../../plan/decisions/401-500.md). Commits 3 to 5 are not in code yet.
+**Designed and approved by the author on December 28 and 29, 2026.** In code: commit 1 of [section 7](#7-five-commit-build-plan), the Focus magazine, with the choices of row [467](../../plan/decisions/401-500.md), and commit 2, the hybrid cursed energy, with those of row [477](../../plan/decisions/401-500.md), and commit 3, the profiles and the punch curve, with those of row [478](../../plan/decisions/401-500.md). Commits 4 and 5 are not in code yet.
 
 | Item | Rule |
 |---|---|

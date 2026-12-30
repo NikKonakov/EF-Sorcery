@@ -199,6 +199,20 @@ public final class CeGuardGameTests {
         helper.succeed();
     }
 
+    /** A profile can make a block cheaper, whichever of the two pays for it. */
+    @GameTest(template = "empty")
+    public static void aBlockCostsWhatTheProfileSays(GameTestHelper helper) {
+        float full = SorceryConfig.ceTuning().capacity();
+        for (String who : new String[] {"key up", "key down"}) {
+            Price usual = price(helper, who, full, 10.0F);
+            Price[] half = new Price[1];
+            ProfileNumberGameTests.with(ProfileNumber.BLOCK_COST, 0.5 * SorceryConfig.BALANCE.number(ProfileNumber.BLOCK_COST), () -> half[0] = price(helper, who, full, 10.0F));
+            helper.assertTrue(usual.energy() + usual.stamina() > 0.0F && half[0].is(0.5F * usual.energy(), 0.5F * usual.stamina(), false),
+                who + ": a block took " + usual + ", and with half the cost " + half[0]);
+        }
+        helper.succeed();
+    }
+
     /** What a blow on the raised guard took: energy and stamina, in points, and whether the guard broke. */
     private record Price(float energy, float stamina, boolean broke) {
         private boolean is(float energy, float stamina, boolean broke) {

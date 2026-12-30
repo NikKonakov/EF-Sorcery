@@ -89,7 +89,7 @@ class DamageKeyTest {
         String finalBlow = String.join("\n", DamageKey.of(SpecialHit.FINAL_BLOW).comment(BalanceProfile.BALANCED));
         assertTrue(finalBlow.contains("9.4 = 31.7 damage"), finalBlow);
         String sprint = String.join("\n", DamageKey.of(FightingStyle.STEP_IN, OrdinaryHit.SPRINT).comment(BalanceProfile.CANON));
-        assertTrue(sprint.contains("1.1 = 3.7 damage"), sprint);
+        assertTrue(sprint.contains("1.1 = 5.0 damage"), sprint);
     }
 
     // ---- an older file ----

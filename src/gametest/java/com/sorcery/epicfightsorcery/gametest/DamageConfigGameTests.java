@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.DamageKey;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -196,14 +197,14 @@ public final class DamageConfigGameTests {
             return numbers.get("profile." + profile.id() + "." + key).get().floatValue();
         }
 
-        /** One plain punch of this style: a fist of 1. */
-        float punch(FightingStyle style) {
-            return fist() * number("damage." + style.id() + ".everyBlow");
+        /** One plain punch of this style at this step of the ladder: a fist of 1. */
+        float punch(FightingStyle style, StyleStep step) {
+            return fist(step) * number("damage." + style.id() + ".everyBlow");
         }
 
         /** The same before the number of the style. */
-        float fist() {
-            return (1.0F + number("damage.common.fistDamageBonus")) * number("damage.common.fistDamageMultiplier");
+        float fist(StyleStep step) {
+            return (1.0F + number("damage.common.fistDamageBonus")) * number("damage.common.fistDamageMultiplier") * (float) profile.number(ProfileNumber.punchAt(step));
         }
     }
 
@@ -219,7 +220,7 @@ public final class DamageConfigGameTests {
             for (OrdinaryHit hit : OrdinaryHit.values()) {
                 StaticAnimation clip = clips.get(hit.ordinal());
                 compare(book, style.id() + " " + hit.key(), lostTo(helper, data, mob -> strike(patch, clip, mob)),
-                    book.punch(style) * book.number(section + hit.key()), wrong);
+                    book.punch(style, data.getStyleStep()) * book.number(section + hit.key()), wrong);
             }
 
             for (SpecialHit hit : SpecialHit.values()) {
@@ -229,16 +230,16 @@ public final class DamageConfigGameTests {
                     player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
                     float lost = lostTo(helper, data, mob ->
                         SpecialBlows.during(patch, hit, () -> strike(patch, SorcerySpecials.FINAL_BLOW.get(), mob)));
-                    compare(book, hit.key(), lost, book.punch(style) * book.number(section + hit.key()), wrong);
+                    compare(book, hit.key(), lost, book.punch(style, data.getStyleStep()) * book.number(section + hit.key()), wrong);
                 }
             }
 
-            // One cell is worth the same at every step.
+            // One cell is worth as much as the punch of the step.
             for (StyleStep step : StyleStep.values()) {
                 data.setStyleStep(step);
                 float cell = TestPlayers.cells(player, 1.0F);
                 compare(book, style.id() + " second impact at " + step.id(), lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, cell)),
-                    book.fist() * book.number("steps.secondImpactPunchFactor") * book.number(section + "secondImpact"), wrong);
+                    book.fist(step) * book.number("steps.secondImpactPunchFactor") * book.number(section + "secondImpact"), wrong);
             }
         }
 
@@ -254,7 +255,7 @@ public final class DamageConfigGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ROTTEN_FLESH));
         AttackAnimation first = SorceryStyleHits.of(data.getFightingStyle()).inEpicFightsOrder()[0].get();
         compare(book, "a punch with loot in the hand", lostTo(helper, data, mob -> strike(patch, first, mob)),
-            book.punch(data.getFightingStyle()) * book.number("damage." + data.getFightingStyle().id() + ".hit1"), wrong);
+            book.punch(data.getFightingStyle(), data.getStyleStep()) * book.number("damage." + data.getFightingStyle().id() + ".hit1"), wrong);
 
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
@@ -310,8 +311,7 @@ public final class DamageConfigGameTests {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_floor_damage", FightingStyle.BRACED);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).setFocus(0.0F);
-        float punch = (1.0F + SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)) * SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)
-            * SorceryConfig.BALANCE.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+        float punch = SorceryConfig.BALANCE.plainPunch(FightingStyle.BRACED, SorceryPlayers.get(player).getStyleStep());
         List<String> wrong = new ArrayList<>();
 
         with(Map.of(DamageKey.of(SpecialHit.GROUND_BLOW), 2.0, DamageKey.of(SpecialHit.GROUND_SPLASH), 0.5), () -> {

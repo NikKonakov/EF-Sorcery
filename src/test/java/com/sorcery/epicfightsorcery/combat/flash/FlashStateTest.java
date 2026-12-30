@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  */
 class FlashStateTest {
     private static final float CLOSE = 0.0001F;
-    private static final FlashTuning T = FlashTuning.START;
+    private static final FlashTuning T = RoundNumbers.GAUGE;
     private static final float PIECE = 1.0F / 12.0F;
     private static final int SECOND = FlashModel.TICKS;
 

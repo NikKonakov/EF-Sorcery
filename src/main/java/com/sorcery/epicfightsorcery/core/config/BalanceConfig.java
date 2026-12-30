@@ -66,9 +66,13 @@ public final class BalanceConfig {
         return number(profile(), number).floatValue();
     }
 
-    /** The setting behind a number of the profile in use, for a tester who changes it while he plays. Not for a whole number. */
+    /**
+     * The setting behind a number of the profile in use, for a tester who changes it while he plays. Not for a whole number.
+     * With no world running no profile is in use; then it is the one of Balanced, whose name and limits are the same.
+     */
     public ModConfigSpec.DoubleValue setting(ProfileNumber number) {
-        return (ModConfigSpec.DoubleValue) numbers.get(profile()).get(number);
+        BalanceProfile profile = SorceryConfig.SPEC.isLoaded() ? profile() : BalanceProfile.BALANCED;
+        return (ModConfigSpec.DoubleValue) numbers.get(profile).get(number);
     }
 
     /** So many seconds of rest of a special or of a skill of cursed energy, in the profile in use. */

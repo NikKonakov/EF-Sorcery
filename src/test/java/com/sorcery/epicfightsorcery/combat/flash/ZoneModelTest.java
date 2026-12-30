@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** The Zone, one rule per test, with the first values. */
 class ZoneModelTest {
     private static final float CLOSE = 0.0001F;
-    private static final ZoneTuning T = ZoneTuning.START;
+    private static final ZoneTuning T = RoundNumbers.ZONE;
 
     @Test
     void theHarderTheMoveTheLongerTheZone() {

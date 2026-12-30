@@ -68,4 +68,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | Arrow Catch: may a blow into the air send the shot off, as now, or should it wait until a blow meets somebody? And should it keep a trident too? | [475](decisions/401-500.md) |
 | Warding Ring: is sneak + skill key + special the right key for it, and should it protect a friend who stands in it too? | [476](decisions/401-500.md) |
 | Energy prices: a flash inside a running Zone gives no energy back, only the one that opens it. Right so? And are the prices of the variations about right as you play? | [477](decisions/401-500.md) |
+| Balance numbers: a punch at Lag is now worth less than the 3.75 of before and grows to it with the steps. Do specials and second impacts that grow with it feel right, or should only plain punches grow? | [478](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

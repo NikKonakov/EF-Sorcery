@@ -362,8 +362,8 @@ public final class RealEventGameTests {
         data.awaken();
         ValueModifier fist = Reinforcement.fistModifier(player);
         helper.assertTrue(fist != null, "a bare-handed Sorcerer has no Reinforcement");
-        // (1 + 2) x 1.25, the plain punch of roadmap question 41. The rest of this test asks the mod itself how strong a fist is.
-        helper.assertTrue(Math.abs(reinforced(fist, 1.0F) - 3.75F) < SMALL, "a fist of 1 becomes " + reinforced(fist, 1.0F) + " and not 3.75");
+        // (1 + 2) x 1.25, the plain punch of roadmap question 41, times the share of the first step (question 452). The rest of this test asks the mod itself how strong a fist is.
+        helper.assertTrue(Math.abs(reinforced(fist, 1.0F) - 2.4F) < SMALL, "a fist of 1 becomes " + reinforced(fist, 1.0F) + " and not 2.4");
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             float ofStyle = SorceryConfig.styleModifiers(style).fistDamage();

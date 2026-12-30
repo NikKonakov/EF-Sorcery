@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /** The Black Flash itself, one rule per test, with the first values. */
 class FlashStrikeTest {
     private static final float CLOSE = 0.0001F;
-    private static final StrikeTuning T = StrikeTuning.START;
+    private static final StrikeTuning T = RoundNumbers.STRIKE;
 
     /** One plain punch of a style before armor, with the numbers a new config file starts with. */
     private static float punchOf(FightingStyle style) {

@@ -1015,8 +1015,7 @@ public final class StyleHitGameTests {
             swing(player, patch, hit);
             byItsNumber[0] = lostBy(bare);
         });
-        float expected = 0.8F * (1.0F + SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)) * SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)
-            * SorceryConfig.BALANCE.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+        float expected = 0.8F * SorceryConfig.BALANCE.plainPunch(FightingStyle.BRACED, data.getStyleStep());
 
         floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
         Mob overTheAir = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));

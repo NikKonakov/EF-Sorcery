@@ -797,7 +797,7 @@ public final class FightRulesGameTests {
         float bonus = SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS);
         float multiplier = SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER);
         float fist = ValueModifier.calculator().attach(modifier).getResult(1.0F);
-        float expected = (1.0F + bonus) * multiplier;
+        float expected = (1.0F + bonus) * multiplier * SorceryConfig.BALANCE.punchFactor(data.getStyleStep());
         helper.assertTrue(Math.abs(fist - expected) < 0.0001F,
             "a Sorcerer's fist of 1 deals " + fist + " damage, expected " + expected);
         helper.assertTrue(fist > 1.0F, "a Sorcerer's fist hits no harder than a Human's: " + fist);

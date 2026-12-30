@@ -136,10 +136,11 @@ public final class HitReport {
             return line.append("A Human: no cursed energy rules apply.").toString();
         }
         if (Reinforcement.appliesTo(player)) {
-            // The two numbers that make a Sorcerer's plain punch stronger than a Human's.
+            // The numbers that make a Sorcerer's plain punch stronger than a Human's: the last one is the share of his step.
             line.append("Bare fist: +").append(oneDecimal(SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)))
                 .append(", then x").append(twoDecimals(SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)))
-                .append(" (Reinforcement). ");
+                .append(" (Reinforcement), x").append(twoDecimals(SorceryConfig.BALANCE.punchFactor(SorceryPlayers.get(player).getStyleStep())))
+                .append(" (his step). ");
         }
         if (charged != null && charged.carrier() == CeModel.Carrier.FIST) {
             line.append("Focus ").append(percent(charged.taken()))

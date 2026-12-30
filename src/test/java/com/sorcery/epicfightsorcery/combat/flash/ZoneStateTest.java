@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /** A whole Zone, tick by tick. */
 class ZoneStateTest {
 
-    private static final ZoneTuning T = ZoneTuning.START;
+    private static final ZoneTuning T = RoundNumbers.ZONE;
     private static final int FREEZE = 16;
 
     private static ZoneState begun(Optional<FlashMove> move) {
