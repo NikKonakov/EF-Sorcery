@@ -165,6 +165,24 @@ public final class SpecialFx {
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
+    /**
+     * Server. An Implosion of this player lands now.
+     *
+     * @param met   everybody it meets
+     * @param heap  where it pulls them to
+     * @param reach blocks from him to its edge
+     */
+    public static void pullsTogether(ServerPlayer player, List<? extends Entity> met, Vec3 heap, double reach) {
+        send(player, new SpecialFxPayload(FxMoment.PULLED_TOGETHER, FxShape.NONE, player.getId(), Optional.empty(), 0, met.stream().map(Entity::getId).toList(),
+            heap.x, heap.y, heap.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. This player goes through bodies from now on, for a moment. */
+    public static void slipsAway(ServerPlayer player) {
+        ofTheBody(player, FxMoment.SLIPS_AWAY, 0);
+    }
+
     /** Server. The thorns in this player's guard have hurt whoever struck it. */
     public static void thorns(ServerPlayer player, Entity attacker) {
         if (!ChargeEffects.hidden(player)) {

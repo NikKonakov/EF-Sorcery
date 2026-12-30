@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -9,12 +11,15 @@ import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.Implosion;
 import com.sorcery.epicfightsorcery.energy.skills.PhantomReach;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
@@ -23,6 +28,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -64,7 +70,11 @@ public final class VariationGameTests {
 
     /** A fighter with a full bar who tries this variation and holds the skill key. */
     private static ServerPlayerPatch tries(GameTestHelper helper, TestSwitch variation) {
-        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_variations", FightingStyle.values()[0]);
+        return tries(helper, variation, FightingStyle.values()[0]);
+    }
+
+    private static ServerPlayerPatch tries(GameTestHelper helper, TestSwitch variation, FightingStyle style) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_variations", style);
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
         player.removeData(SorceryAttachments.STORED_PULSE);
@@ -386,5 +396,175 @@ public final class VariationGameTests {
             // The world's clock stands still inside a test.
             OncePerSwing.aTickPasses(player);
         }
+    }
+
+    // =====================================================================
+    // Implosion
+    // =====================================================================
+
+    /**
+     * It lands like an Outburst and takes its own price, but everybody it meets goes to the heap ahead of him, from wherever he stands, and is stunned on
+     * his feet. Whoever is behind the heap comes nearer, whoever is beside it goes ahead.
+     */
+    @GameTest(template = "empty")
+    public static void anImplosionPullsEverybodyIntoOneHeap(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (FightingStyle style : FightingStyle.values()) {
+            ServerPlayerPatch patch = tries(helper, TestSwitch.IMPLOSION, style);
+            ServerPlayer player = patch.getOriginal();
+            Mob beyond = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 3.3);
+            Mob beside = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 2.0, 0.0);
+            // The key comes after the blow, or the thorns in the guard would hurt whoever struck it.
+            SkillKey.setHeld(player, false);
+            DefenseGameTests.raiseGuardForAPlainBlock(helper, patch);
+            DefenseGameTests.blow(patch, beyond);
+            SkillKey.setHeld(player, true);
+            float before = energy(player);
+            boolean begins = DefenseGameTests.specialKey(patch) && SpecialMoveGameTests.plays(patch, SorceryDefense.of(style).zone());
+            float paid = before - energy(player);
+            SpecialFxPayload shownBefore = SpecialFx.lastSent();
+            for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && beyond.getHealth() == beyond.getMaxHealth(); tick++) {
+                patch.preTick();
+            }
+            boolean shown = DefenseGameTests.wasShown(FxMoment.PULLED_TOGETHER, shownBefore);
+            Vec3 heap = Implosion.heap(player);
+            for (Mob met : List.of(beyond, beside)) {
+                boolean pulled = met.getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize().dot(heap.subtract(met.position()).multiply(1.0, 0.0, 1.0).normalize()) > 0.95;
+                boolean stunned = EpicFightCapabilities.getEntityPatch(met, LivingEntityPatch.class).getEntityState().hurt();
+                boolean stands = !Stuns.isKnockedDown(met);
+                if (!pulled || !stunned || !stands || met.getHealth() == met.getMaxHealth()) {
+                    wrong.add(style.id() + ", " + (met == beyond ? "beyond" : "beside") + ": goes to the heap " + pulled + ", stunned " + stunned + ", stands " + stands
+                        + ", moves " + met.getDeltaMovement() + ", has " + met.getHealth());
+                }
+            }
+            if (!begins || !shown || Math.abs(paid - price(EnergySkill.IMPLOSION)) > CLOSE) {
+                wrong.add(style.id() + ": begins " + begins + ", shown " + shown + ", paid " + paid);
+            }
+            beyond.discard();
+            beside.discard();
+            leave(patch, TestSwitch.IMPLOSION);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Instant pulse
+    // =====================================================================
+
+    /**
+     * Out of a guard that has stopped nothing the special key gives it, and his screen is told so before. It rests for its own time. Without the skill
+     * key, without energy and without the variation such a guard gives no Zone, as ever.
+     */
+    @GameTest(template = "empty")
+    public static void theInstantPulseWaitsForNoBlow(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        float full = SorceryConfig.ceTuning().capacity();
+        FightingStyle style = FightingStyle.values()[0];
+        for (String which : List.of("ready", "the key is up", "no energy", "a plain Outburst")) {
+            boolean ready = which.equals("ready");
+            TestSwitch variation = which.equals("a plain Outburst") ? TestSwitch.OUTBURST : TestSwitch.INSTANT_PULSE;
+            ServerPlayerPatch patch = tries(helper, variation, style);
+            ServerPlayer player = patch.getOriginal();
+            Mob inReach = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 2.6);
+            SkillKey.setHeld(player, !which.equals("the key is up"));
+            SorceryPlayers.get(player).setCursedEnergy(which.equals("no energy") ? 0.0F : full);
+            DefenseGameTests.raiseGuardForAPlainBlock(helper, patch);
+            boolean offered = StyleDefense.zoneTicksLeft(player) > 0;
+            float before = energy(player);
+            DefenseGameTests.specialKey(patch);
+            boolean begins = SpecialMoveGameTests.plays(patch, SorceryDefense.of(style).zone());
+            float paid = before - energy(player);
+            int rest = StyleDefense.zoneRestLeft(player);
+            for (int tick = 0; begins && tick < MORE_TICKS_THAN_ANY_CLIP && inReach.getHealth() == inReach.getMaxHealth(); tick++) {
+                patch.preTick();
+            }
+            boolean lands = inReach.getHealth() < inReach.getMaxHealth();
+            float price = ready ? price(EnergySkill.INSTANT_PULSE) : 0.0F;
+            int ownRest = ready ? Math.round(SorceryConfig.ENERGY_SKILLS.instantPulseRestSeconds.get().floatValue() * 20.0F) : 0;
+            if (offered != ready || begins != ready || lands != ready || Math.abs(paid - price) > CLOSE || rest != ownRest) {
+                wrong.add(which + ": offered " + offered + ", begins " + begins + ", lands " + lands + ", paid " + paid + " of " + price + ", rests " + rest + " of " + ownRest);
+            }
+            if (ready) {
+                // The rest holds without a blow too. The sweep has to be over first: nobody guards in it.
+                for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP; tick++) {
+                    patch.preTick();
+                }
+                DefenseGameTests.raiseGuardForAPlainBlock(helper, patch);
+                if (StyleDefense.zoneTicksLeft(player) > 0) {
+                    wrong.add("it is offered again before it has rested");
+                }
+            }
+            inReach.discard();
+            leave(patch, variation);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Blast escape and Phantom slip
+    // =====================================================================
+
+    /** The stun lets go, and whoever stands round him slides away from him unhurt. Whoever is out of the wave's reach stays. Its rest is its own. */
+    @GameTest(template = "empty")
+    public static void theBlastEscapeMakesRoom(GameTestHelper helper) {
+        ServerPlayerPatch patch = held(helper, TestSwitch.BLAST_ESCAPE);
+        ServerPlayer player = patch.getOriginal();
+        Mob ahead = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 1.5);
+        Mob beside = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 1.5, 0.0);
+        Mob far = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 5.0);
+        Vec3 stood = player.position();
+        float before = energy(player);
+        boolean free = BreakFree.press(player, true, player.getYRot(), 0.0F);
+        float paid = before - energy(player);
+        int rest = BreakFree.restLeft(player);
+        boolean aheadGoes = ahead.getDeltaMovement().dot(ahead.position().subtract(stood)) > 0.05;
+        boolean besideGoes = beside.getDeltaMovement().dot(beside.position().subtract(stood)) > 0.05;
+        boolean farStays = far.getDeltaMovement().horizontalDistance() < CLOSE;
+        float hurt = lostBy(ahead) + lostBy(beside) + lostBy(far);
+        leaveFree(patch, TestSwitch.BLAST_ESCAPE);
+        helper.assertTrue(free && aheadGoes && besideGoes && farStays && hurt == 0.0F && Math.abs(paid - price(EnergySkill.BLAST_ESCAPE)) < CLOSE
+                && rest == Math.round(SorceryConfig.ENERGY_SKILLS.blastEscapeRestSeconds.get().floatValue() * 20.0F),
+            "free " + free + ", ahead goes " + aheadGoes + ", beside goes " + besideGoes + ", far stays " + farStays + ", they lost " + hurt + ", paid " + paid + ", rests " + rest);
+        helper.succeed();
+    }
+
+    /** The stun lets go, and for a moment nobody pushes him and he pushes nobody. Before it, and when it is over, bodies are in his way as ever. */
+    @GameTest(template = "empty")
+    public static void inThePhantomSlipHeGoesThroughBodies(GameTestHelper helper) {
+        ServerPlayerPatch patch = held(helper, TestSwitch.PHANTOM_SLIP);
+        ServerPlayer player = patch.getOriginal();
+        Mob inHim = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 0.3);
+        boolean before = player.isPushable();
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        boolean free = BreakFree.press(player, true, player.getYRot(), 0.0F);
+        boolean shown = DefenseGameTests.wasShown(FxMoment.SLIPS_AWAY, shownBefore);
+        MobEffectInstance effect = player.getEffect(SorceryEffects.PHANTOM_SLIP);
+        int lasts = effect == null ? 0 : effect.getDuration();
+        boolean in = player.isPushable();
+        player.removeEffect(SorceryEffects.PHANTOM_SLIP);
+        boolean after = player.isPushable();
+        inHim.discard();
+        leaveFree(patch, TestSwitch.PHANTOM_SLIP);
+        helper.assertTrue(before && free && shown && lasts == Math.round(SorceryConfig.ENERGY_SKILLS.phantomSlipSeconds.get().floatValue() * 20.0F) && !in && after,
+            "in the way before " + before + ", free " + free + ", an image is shown " + shown + ", lasts " + lasts + " ticks, in the way meanwhile " + in + ", after it " + after);
+        helper.succeed();
+    }
+
+    /** Somebody who tries this variation and is held by a long stun. */
+    private static ServerPlayerPatch held(GameTestHelper helper, TestSwitch variation) {
+        ServerPlayerPatch patch = EnergySkillGameTests.heldBy(helper, FightingStyle.values()[0], 1.0F, Animations.BIPED_HIT_LONG);
+        ServerPlayer player = patch.getOriginal();
+        if (!variation.isOn(player)) {
+            helper.assertTrue(variation.flip(player), "the switch did not give him " + variation.shownName());
+        }
+        return patch;
+    }
+
+    private static void leaveFree(ServerPlayerPatch patch, TestSwitch variation) {
+        patch.getOriginal().removeData(SorceryAttachments.BROKE_FREE_AT);
+        patch.getOriginal().setOnGround(true);
+        leave(patch, variation);
     }
 }

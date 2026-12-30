@@ -508,7 +508,7 @@ public final class EnergySkillGameTests {
     // =====================================================================
 
     /** A fighter in battle mode with this share of a full bar, in the first picture of this clip, whose skill has rested. */
-    private static ServerPlayerPatch heldBy(GameTestHelper helper, FightingStyle style, float shareOfTheBar, AnimationAccessor<? extends StaticAnimation> clip) {
+    static ServerPlayerPatch heldBy(GameTestHelper helper, FightingStyle style, float shareOfTheBar, AnimationAccessor<? extends StaticAnimation> clip) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_break_free", style);
         ServerPlayer player = patch.getOriginal();
         patch.toEpicFightMode(false);
@@ -647,7 +647,7 @@ public final class EnergySkillGameTests {
             wrong.add("without a trial a blow marked the zombie for the wall, or a killing blow gave time");
         }
         for (TestSwitch each : List.of(TestSwitch.REBOUND, TestSwitch.BORROWED_TIME, TestSwitch.REDIRECT, TestSwitch.STORED_PULSE, TestSwitch.SHOCK_SLOW,
-                TestSwitch.CRUSHING_TOUCH, TestSwitch.PHANTOM_REACH)) {
+                TestSwitch.CRUSHING_TOUCH, TestSwitch.PHANTOM_REACH, TestSwitch.IMPLOSION, TestSwitch.INSTANT_PULSE, TestSwitch.BLAST_ESCAPE, TestSwitch.PHANTOM_SLIP)) {
             EnergySkill skill = EnergySkill.valueOf(each.name());
             if (!each.flip(player) || !skill.has(player)) {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");

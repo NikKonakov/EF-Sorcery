@@ -136,6 +136,15 @@ public final class Afterimage implements DrawnEffect {
         }
     }
 
+    /** This player leaves an image where he is, although he is to be seen himself. */
+    static void leave(int playerId) {
+        // Nobody is remembered while the effect is switched off, so then there is no image either.
+        Stood stood = SEEN.get(playerId);
+        if (stood != null) {
+            DrawnEffects.start(new Afterimage(stood), 0.0F);
+        }
+    }
+
     /** Is an image to be seen in the picture that was drawn last? For the check of the game. */
     public static boolean isSeen() {
         return drawn > 0;

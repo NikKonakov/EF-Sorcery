@@ -38,7 +38,7 @@ import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
@@ -689,21 +689,22 @@ public final class DefenseGameTests {
         Vec3 beyondTheZone = player.position().add(0.0, 0.0, 3.3);
         server.setPvpAllowed(true);
         rival.setPos(near);
-        boolean plain = GuardZone.met(player, 0.0F, false).contains(rival);
-        boolean atHand = GuardZone.met(player, 0.0F, true).contains(rival);
+        Optional<OutburstForm> energy = Optional.of(OutburstForm.OUTBURST);
+        boolean plain = GuardZone.met(player, 0.0F, Optional.empty()).contains(rival);
+        boolean atHand = GuardZone.met(player, 0.0F, energy).contains(rival);
         rival.setPos(beyondTheZone);
-        boolean plainFar = GuardZone.met(player, 0.0F, false).contains(rival);
-        boolean far = GuardZone.met(player, 0.0F, true).contains(rival);
+        boolean plainFar = GuardZone.met(player, 0.0F, Optional.empty()).contains(rival);
+        boolean far = GuardZone.met(player, 0.0F, energy).contains(rival);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         zombie.setPos(near);
-        List<LivingEntity> both = GuardZone.met(player, 0.0F, true);
+        List<LivingEntity> both = GuardZone.met(player, 0.0F, energy);
         boolean besideAnEnemy = both.contains(rival) && both.contains(zombie);
         zombie.discard();
-        rival.setPos(player.position().add(0.0, 0.0, Outburst.reach() + 1.0));
-        boolean outOfReach = GuardZone.met(player, 0.0F, true).contains(rival);
+        rival.setPos(player.position().add(0.0, 0.0, OutburstForm.OUTBURST.reach() + 1.0));
+        boolean outOfReach = GuardZone.met(player, 0.0F, energy).contains(rival);
         rival.setPos(near);
         server.setPvpAllowed(false);
-        boolean inPeace = GuardZone.met(player, 0.0F, true).contains(rival);
+        boolean inPeace = GuardZone.met(player, 0.0F, energy).contains(rival);
         server.setPvpAllowed(before);
         helper.assertTrue(plain && atHand && !plainFar && far && besideAnEnemy && !outOfReach && !inPeace, "another player is met: by the Zone " + plain + ", by an Outburst " + atHand
             + "; 3.3 blocks away by the Zone " + plainFar + ", by an Outburst " + far + ", beside an enemy " + besideAnEnemy + "; out of its reach " + outOfReach + ", with fights between players off " + inPeace);
@@ -1282,7 +1283,7 @@ public final class DefenseGameTests {
         }
     }
 
-    private static AttackResult.ResultType blow(ServerPlayerPatch patch, Mob zombie) {
+    static AttackResult.ResultType blow(ServerPlayerPatch patch, Mob zombie) {
         return patch.tryHurt(patch.getOriginal().damageSources().mobAttack(zombie), 3.0F).resultType;
     }
 
@@ -1327,7 +1328,7 @@ public final class DefenseGameTests {
         return toughMob(helper, EntityType.ZOMBIE, 0.0, ahead);
     }
 
-    private static Mob toughMob(GameTestHelper helper, EntityType<? extends Mob> type, double toTheLeft, double ahead) {
+    static Mob toughMob(GameTestHelper helper, EntityType<? extends Mob> type, double toTheLeft, double ahead) {
         Mob mob = SpecialMoveGameTests.put(helper, type, ahead);
         mob.setPos(mob.position().add(toTheLeft, 0.0, 0.0));
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TOUGH);

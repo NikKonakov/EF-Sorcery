@@ -65,7 +65,15 @@ public enum EnergySkill {
     /** A variation of the Pierce: the blow wears down the guard of the one it hits and goes past a part of his armor ({@link CrushingTouch}). */
     CRUSHING_TOUCH("Crushing touch", SkillVariation.CRUSHING_TOUCH, SorceryConfig.ENERGY_SKILLS.crushingTouchOn, SorceryConfig.ENERGY_SKILLS.crushingTouchPrice),
     /** A variation of the Pierce: a blow that would meet nobody meets the enemy straight ahead ({@link PhantomReach}). */
-    PHANTOM_REACH("Phantom reach", SkillVariation.PHANTOM_REACH, SorceryConfig.ENERGY_SKILLS.phantomReachOn, SorceryConfig.ENERGY_SKILLS.phantomReachPrice);
+    PHANTOM_REACH("Phantom reach", SkillVariation.PHANTOM_REACH, SorceryConfig.ENERGY_SKILLS.phantomReachOn, SorceryConfig.ENERGY_SKILLS.phantomReachPrice),
+    /** A variation of the Outburst: it pulls everybody into one heap in front of his fists ({@link Implosion}). */
+    IMPLOSION("Implosion", SkillVariation.IMPLOSION, SorceryConfig.ENERGY_SKILLS.implosionOn, SorceryConfig.ENERGY_SKILLS.implosionPrice),
+    /** A variation of the Outburst: shorter, but the guard need not have stopped a blow ({@link OutburstForm#INSTANT_PULSE}). */
+    INSTANT_PULSE("Instant pulse", SkillVariation.INSTANT_PULSE, SorceryConfig.ENERGY_SKILLS.instantPulseOn, SorceryConfig.ENERGY_SKILLS.instantPulsePrice),
+    /** A variation of breaking free: a wave throws everybody round him back ({@link BreakFreeForm#BLAST_ESCAPE}). */
+    BLAST_ESCAPE("Blast escape", SkillVariation.BLAST_ESCAPE, SorceryConfig.ENERGY_SKILLS.blastEscapeOn, SorceryConfig.ENERGY_SKILLS.blastEscapePrice),
+    /** A variation of breaking free: for a moment he goes through bodies ({@link PhantomSlip}). */
+    PHANTOM_SLIP("Phantom slip", SkillVariation.PHANTOM_SLIP, SorceryConfig.ENERGY_SKILLS.phantomSlipOn, SorceryConfig.ENERGY_SKILLS.phantomSlipPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -132,13 +140,17 @@ public enum EnergySkill {
 
     /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */
     public boolean comesWithTheKey() {
-        return this != BREAK_FREE && this != BORROWED_TIME;
+        return switch (this) {
+            case BREAK_FREE, BLAST_ESCAPE, PHANTOM_SLIP, BORROWED_TIME -> false;
+            default -> true;
+        };
     }
 
     /** Does it only change another skill, whose line in the book is enough for both? */
     public boolean isPartOfAnother() {
         return switch (this) {
-            case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH -> true;
+            case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH, IMPLOSION, INSTANT_PULSE, BLAST_ESCAPE,
+                PHANTOM_SLIP -> true;
             default -> false;
         };
     }

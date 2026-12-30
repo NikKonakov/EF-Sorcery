@@ -87,6 +87,22 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.BooleanValue phantomReachOn;
     public final ModConfigSpec.DoubleValue phantomReachPrice;
     public final ModConfigSpec.DoubleValue phantomReachBlocks;
+    public final ModConfigSpec.BooleanValue implosionOn;
+    public final ModConfigSpec.DoubleValue implosionPrice;
+    public final ModConfigSpec.DoubleValue implosionHeapBlocks;
+    public final ModConfigSpec.DoubleValue implosionStunSeconds;
+    public final ModConfigSpec.BooleanValue instantPulseOn;
+    public final ModConfigSpec.DoubleValue instantPulsePrice;
+    public final ModConfigSpec.DoubleValue instantPulseReach;
+    public final ModConfigSpec.DoubleValue instantPulseRestSeconds;
+    public final ModConfigSpec.BooleanValue blastEscapeOn;
+    public final ModConfigSpec.DoubleValue blastEscapePrice;
+    public final ModConfigSpec.DoubleValue blastEscapeReach;
+    public final ModConfigSpec.DoubleValue blastEscapePushBlocks;
+    public final ModConfigSpec.DoubleValue blastEscapeRestSeconds;
+    public final ModConfigSpec.BooleanValue phantomSlipOn;
+    public final ModConfigSpec.DoubleValue phantomSlipPrice;
+    public final ModConfigSpec.DoubleValue phantomSlipSeconds;
 
     public final ModConfigSpec.BooleanValue rubbleOn;
     public final ModConfigSpec.DoubleValue rubblePrice;
@@ -408,6 +424,68 @@ public final class EnergySkillsConfig {
         phantomReachBlocks = file.track(builder
             .comment("Blocks it reaches past the fist.")
             .defineInRange("phantomReachBlocks", 2.5, 0.0, 16.0));
+        builder.pop();
+
+        builder.comment("Implosion, a variation of the Outburst: it pulls everybody it meets into one heap in front of the player and stuns them there. Nobody falls.",
+            "Its reach and its rest are those of the Outburst.").push("implosion");
+        implosionOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("implosionOn", true));
+        implosionPrice = file.track(builder
+            .comment("Its price as a share of the full bar.")
+            .defineInRange("implosionPrice", 0.45, 0.0, 1.0));
+        implosionHeapBlocks = file.track(builder
+            .comment("Where the heap is: so many blocks ahead of the player.")
+            .defineInRange("implosionHeapBlocks", 1.5, 0.5, 8.0));
+        implosionStunSeconds = file.track(builder
+            .comment("Seconds everybody in it is stunned.")
+            .defineInRange("implosionStunSeconds", 1.2, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Instant pulse, a variation of the Outburst: the special key in the raised guard gives it at any time, without a blow at the guard before.").push("instantPulse");
+        instantPulseOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("instantPulseOn", true));
+        instantPulsePrice = file.track(builder
+            .comment("Its price as a share of the full bar.")
+            .defineInRange("instantPulsePrice", 0.45, 0.0, 1.0));
+        instantPulseReach = file.track(builder
+            .comment("How far it reaches, in blocks from him to the edge of an enemy.")
+            .defineInRange("instantPulseReach", 3.0, 0.5, 16.0));
+        instantPulseRestSeconds = file.track(builder
+            .comment("Seconds from one to the next Zone, with energy or without.")
+            .defineInRange("instantPulseRestSeconds", 14.0, 0.0, 600.0));
+        builder.pop();
+
+        builder.comment("Blast escape, a variation of breaking free: a wave throws the enemies round him back. It hurts nobody.").push("blastEscape");
+        blastEscapeOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("blastEscapeOn", true));
+        blastEscapePrice = file.track(builder
+            .comment("Its price as a share of the full bar.")
+            .defineInRange("blastEscapePrice", 0.3, 0.0, 1.0));
+        blastEscapeReach = file.track(builder
+            .comment("How far the wave reaches, in blocks.")
+            .defineInRange("blastEscapeReach", 2.5, 0.5, 16.0));
+        blastEscapePushBlocks = file.track(builder
+            .comment("How far it throws them, in blocks.")
+            .defineInRange("blastEscapePushBlocks", 2.5, 0.0, 16.0));
+        blastEscapeRestSeconds = file.track(builder
+            .comment("Seconds until he can break free again. It is longer than without the wave.")
+            .defineInRange("blastEscapeRestSeconds", 40.0, 0.0, 3600.0));
+        builder.pop();
+
+        builder.comment("Phantom slip, a variation of breaking free: for a moment he goes through the bodies round him, and they through him. Blows still meet him.",
+            "Its rest is that of breaking free.").push("phantomSlip");
+        phantomSlipOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("phantomSlipOn", true));
+        phantomSlipPrice = file.track(builder
+            .comment("Its price as a share of the full bar.")
+            .defineInRange("phantomSlipPrice", 0.3, 0.0, 1.0));
+        phantomSlipSeconds = file.track(builder
+            .comment("Seconds in which nobody is in his way.")
+            .defineInRange("phantomSlipSeconds", 0.8, 0.0, 10.0));
         builder.pop();
 
         builder.comment("Rubble: from standing, the special key with the skill key on tears a stone out of the ground. He heaves it over his head, charges it and throws it:",

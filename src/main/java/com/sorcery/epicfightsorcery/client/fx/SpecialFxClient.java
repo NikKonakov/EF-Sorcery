@@ -211,6 +211,8 @@ public final class SpecialFxClient {
             case BLOW_KEPT -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.KEPT, payload.seed());
             case IS_SLOWED -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.SLOWED, payload.seed());
             case IS_CRUSHED -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.CRUSHED, payload.seed());
+            case PULLED_TOGETHER -> PulledTogether.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.targets(), payload.seed());
+            case SLIPS_AWAY -> Afterimage.leave(payload.playerId());
             case FIST_GROWS -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.GREW, payload.seed());
             case PULSE_BURSTS -> BurstThrough.ofAGuard(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
                 payload.reach(), payload.endWidth(), payload.seed());

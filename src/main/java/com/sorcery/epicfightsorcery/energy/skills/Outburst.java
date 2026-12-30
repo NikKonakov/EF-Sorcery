@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.DamageKey;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * lies on his back.
  * <p>
  * It comes when the skill key is on at the press of the special key and the bar holds its price; else the plain Zone comes and
- * nothing is taken. {@code combat/defense/StyleDefense} asks {@link #takes} when a Zone begins and remembers the answer for that Zone;
+ * nothing is taken. How far it reaches and how long it rests depends on the form the player has chosen ({@link OutburstForm}). {@code combat/defense/StyleDefense} asks {@link #takes} when a Zone begins and remembers the answer for that Zone;
  * {@code combat/defense/GuardZone} and {@code combat/fist/FightingStyleEffects} ask it there.
  */
 public final class Outburst {
@@ -40,25 +41,20 @@ public final class Outburst {
     private static final float HE_FALLS = 1.0F;
 
     /**
-     * Server. A Zone begins now: is it an Outburst? Takes the price if it is.
+     * Server. A Zone begins now: does it come with energy, and in which form? Takes the price if it does.
      */
-    public static boolean takes(ServerPlayer player) {
-        return EnergySkill.OUTBURST.takesWithTheKey(player);
+    public static Optional<OutburstForm> takes(ServerPlayer player) {
+        return OutburstForm.of(player).filter(form -> form.skill().takesWithTheKey(player));
     }
 
-    /** How far it reaches, in blocks from him to the edge of an enemy's body. */
-    public static double reach() {
-        return SorceryConfig.ENERGY_SKILLS.outburstReach.get();
+    /** Server. Would the special key give it now out of a guard that has stopped no blow? Whether the Zone has rested is not asked here. */
+    public static boolean needsNoBlow(ServerPlayer player) {
+        return SkillKey.isOn(player) && OutburstForm.of(player).filter(form -> form.needsNoBlow() && form.skill().canPay(player)).isPresent();
     }
 
     /** How wide it sweeps, in degrees: all round by default, whatever the plain Zone does. */
     public static double degrees() {
         return SorceryConfig.ENERGY_SKILLS.outburstDegrees.get();
-    }
-
-    /** Ticks until the next Zone or Outburst. */
-    public static int restTicks() {
-        return EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.outburstRestSeconds.get());
     }
 
     /** What it does to whoever it meets: he falls, and is thrown that far. */
@@ -94,13 +90,14 @@ public final class Outburst {
     /** Server: is a blow of this player that lands now the sweep of an Outburst? */
     public static boolean isSweeping(ServerPlayer player) {
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
-        return patch != null && StyleDefense.isOutburst(player)
+        return patch != null && StyleDefense.outburst(player).isPresent()
             && patch.getAnimator().getPlayerFor(null).getRealAnimation().get() instanceof GuardZone;
     }
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
     static String panelWords(ServerPlayer player) {
-        return !EnergySkill.OUTBURST.canPay(player) ? "too little energy: the plain Zone comes"
-            : SkillKey.isOn(player) ? "the next Zone is one" : "ready; needs the skill key";
+        return !OutburstForm.of(player).orElse(OutburstForm.OUTBURST).skill().canPay(player) ? "too little energy: the plain Zone comes"
+            : !SkillKey.isOn(player) ? "ready; needs the skill key"
+            : needsNoBlow(player) ? "the special key in the guard, with or without a blow" : "the next Zone is one";
     }
 }

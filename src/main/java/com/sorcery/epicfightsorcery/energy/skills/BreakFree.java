@@ -41,6 +41,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * big, such as a boss: it does not let go for cursed energy. While the picture of a Black Flash holds him nothing can be
  * broken either ({@link FlashHold}): nothing hurts him in that time, and its throw is still to come.
  * <p>
+ * What else comes with it is the variation he has chosen ({@link BreakFreeForm}).
+ * <p>
  * The client sees the press ({@code client/BreakFreeKey}); the server looks again and pays. The rest is counted on the
  * server and told to the player's own client ({@link Cooldown#BREAK_FREE}), which leaves the key alone meanwhile.
  */
@@ -111,7 +113,7 @@ public final class BreakFree {
     /** Server, for {@link Cooldown}. */
     public static Rest rest(Player player) {
         return player.hasData(SorceryAttachments.BROKE_FREE_AT) ? EnergyRules.rest(player.level().getGameTime(), player.getData(SorceryAttachments.BROKE_FREE_AT),
-            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.breakFreeRestSeconds.get())) : Rest.OVER;
+            BreakFreeForm.of(player).restTicks()) : Rest.OVER;
     }
 
     /** Server, for {@link Cooldown}. */
@@ -142,7 +144,8 @@ public final class BreakFree {
         if (!flies && !lies && !(dodge.getSkill() instanceof DodgeSkill)) {
             return false;
         }
-        if (!EnergySkill.BREAK_FREE.pay(player)) {
+        BreakFreeForm form = BreakFreeForm.of(player);
+        if (!form.skill().pay(player)) {
             return false;
         }
         player.setData(SorceryAttachments.BROKE_FREE_AT, player.level().getGameTime());
@@ -153,6 +156,7 @@ public final class BreakFree {
         }
         SpecialFx.brokeFree(player, steady);
         EnergyVoice.burstsOut(player);
+        form.comesWithIt(player);
         if (flies) {
             // The dodge clips slide over a floor and there is none: his flight ends here, and he comes down on his feet.
             // A push he had asked for before the blow is off: the picture is the same and would bring it.
@@ -179,6 +183,6 @@ public final class BreakFree {
     static String panelWords(ServerPlayer player) {
         int rest = restLeft(player);
         return rest > 0 ? "rests " + NumberText.oneDecimal(NumberText.inSeconds(rest)) + " s more"
-            : EnergySkill.BREAK_FREE.canPay(player) ? "ready: the dodge key in a stun, in the air or on the floor" : "too little energy";
+            : BreakFreeForm.of(player).skill().canPay(player) ? "ready: the dodge key in a stun, in the air or on the floor" : "too little energy";
     }
 }

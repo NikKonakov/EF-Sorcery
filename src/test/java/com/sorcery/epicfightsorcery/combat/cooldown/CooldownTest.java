@@ -24,6 +24,8 @@ class CooldownTest {
     private static final Map<String, Cooldown> ON_THE_LIST = Map.of(
         "outburstRestSeconds", Cooldown.OUTBURST,
         "zoneRestSeconds", Cooldown.OUTBURST,
+        "instantPulseRestSeconds", Cooldown.OUTBURST,
+        "blastEscapeRestSeconds", Cooldown.BREAK_FREE,
         "breakFreeRestSeconds", Cooldown.BREAK_FREE,
         "cursedRunRestSeconds", Cooldown.CURSED_SPRINT,
         "borrowedTimeRestSeconds", Cooldown.BORROWED_TIME,

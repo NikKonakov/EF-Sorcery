@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Kept;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Opening;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -402,13 +403,13 @@ class DefenseRulesTest {
     @Test
     void aZoneWithEnergyIsRememberedUntilTheNextZone() {
         DefenseState state = new DefenseState();
-        assertFalse(state.zoneHasEnergy());
-        state.zoneBegins(100, 200, true);
-        assertTrue(state.zoneHasEnergy());
+        assertEquals(Optional.empty(), state.outburst());
+        state.zoneBegins(100, 200, Optional.of(OutburstForm.IMPLOSION));
+        assertEquals(Optional.of(OutburstForm.IMPLOSION), state.outburst());
         assertFalse(state.mayZone(299), "it rests for its own time");
         assertTrue(state.mayZone(300));
         state.zoneBegins(300, 60);
-        assertFalse(state.zoneHasEnergy(), "the next one is plain");
+        assertEquals(Optional.empty(), state.outburst(), "the next one is plain");
     }
 
     /** The Brawler dodges twice to the side, and only there. */

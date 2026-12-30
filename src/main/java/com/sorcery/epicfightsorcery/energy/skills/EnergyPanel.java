@@ -50,6 +50,8 @@ public final class EnergyPanel {
             case STORED_PULSE -> StoredPulse::panelWords;
             case SHOCK_SLOW -> player -> "in the Thorns' guard";
             case CRUSHING_TOUCH, PHANTOM_REACH -> player -> "in the Pierce's blow";
+            case IMPLOSION, INSTANT_PULSE -> player -> "in place of the Outburst";
+            case BLAST_ESCAPE, PHANTOM_SLIP -> player -> "as he breaks free";
         };
     }
 }

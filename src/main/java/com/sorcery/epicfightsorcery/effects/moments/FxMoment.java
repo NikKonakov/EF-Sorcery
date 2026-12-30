@@ -95,5 +95,9 @@ public enum FxMoment {
     /** A blow with energy closes round the first target and wears down what he holds against it. */
     IS_CRUSHED,
     /** His fist grows beyond his arm and meets the first target. */
-    FIST_GROWS
+    FIST_GROWS,
+    /** An Implosion pulls the targets to the place; the reach is how far it goes. */
+    PULLED_TOGETHER,
+    /** He breaks free and goes through bodies for a moment: an image of him stays behind. */
+    SLIPS_AWAY
 }

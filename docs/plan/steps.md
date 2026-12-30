@@ -226,9 +226,10 @@ Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../
 
 | Package | State | Gaps |
 | --- | --- | --- |
-| 1 Trunk, Base at Lag, Point Well | Written, not played. Base has three specials at Lag and all from Echo. Points by step (1, 3, 5, 8, 10), three branches with five tiers, a free draft on the page Skill tree, Confirm outside a fight, the first reshuffle free and then levels. `Quick Legs` is three skills | 15 of the 29 nodes and 18 of the 23 variations have no code and cannot be bought. The place for an Ancient Vow is saved and shown, but nothing fills it. What the design left open: questions 468 to 470 |
+| 1 Trunk, Base at Lag, Point Well | Written, not played. Base has three specials at Lag and all from Echo. Points by step (1, 3, 5, 8, 10), three branches with five tiers, a free draft on the page Skill tree, Confirm outside a fight, the first reshuffle free and then levels. `Quick Legs` is three skills | 15 of the 29 nodes and 14 of the 23 variations have no code and cannot be bought. The place for an Ancient Vow is saved and shown, but nothing fills it. What the design left open: questions 468 to 470 |
 | A1 Baseline fixes of the eight older skills | Written, not played. No new clip: Breaking free in the air plays the push off the air. The list is in question 471 | Prices of points and a share wait for step 8.1, commit 2. Their variations, `Cursed Bolt`, `Reflex Circle` and `Cursed Mend` are commits of their own |
-| A2 The variations of Thorns and Pierce | Written, not played: `Stored Pulse`, `Shock Slow`, `Crushing Touch`, `Phantom Reach`. No new clip. The rules are in question 472 | Crushing Touch does little against armor, because a bare hand hardly meets any (question 472). The variations of the other six skills follow |
+| A2a The variations of Thorns and Pierce | Written, not played: `Stored Pulse`, `Shock Slow`, `Crushing Touch`, `Phantom Reach`. No new clip. The rules are in question 472 | Crushing Touch does little against armor, because a bare hand hardly meets any (question 472) |
+| A2b The variations of the Outburst and of Breaking free | Written, not played: `Implosion`, `Instant Pulse`, `Blast Escape`, `Phantom Slip`. No new clip. The rules are in question 473 | The variations of `Ricochet`, `Rubble`, `Rebound` and `Borrowed Time` follow |
 
 **What the quality round has built so far** (stage C1 of the [plan](../topics/pages/plan.md), no number of the fight changed):
 

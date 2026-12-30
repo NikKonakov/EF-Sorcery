@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.flash.FlashMark;
+import com.sorcery.epicfightsorcery.energy.skills.PhantomSlip;
 import com.sorcery.epicfightsorcery.energy.skills.ShockSlow;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
@@ -19,4 +20,7 @@ public final class SorceryEffects {
 
     /** {@code epicfight_sorcery:shock_slow}: whoever struck a guard with the Shock slow walks and strikes slower for a while. */
     public static final DeferredHolder<MobEffect, ShockSlow> SHOCK_SLOW = REGISTRY.register("shock_slow", ShockSlow::new);
+
+    /** {@code epicfight_sorcery:phantom_slip}: whoever broke free with the Phantom slip goes through bodies for a moment. */
+    public static final DeferredHolder<MobEffect, PhantomSlip> PHANTOM_SLIP = REGISTRY.register("phantom_slip", PhantomSlip::new);
 }

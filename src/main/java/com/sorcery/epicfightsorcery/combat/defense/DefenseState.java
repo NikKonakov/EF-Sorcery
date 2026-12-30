@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat.defense;
 
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,8 +65,8 @@ public final class DefenseState {
     private long pressedAt = Long.MIN_VALUE;
     private Kept kept = Kept.NOTHING;
     private Rest zoneRest = Rest.OVER;
-    /** The Zone that began last has cursed energy in it: it is an Outburst ({@code energy/skills/Outburst}). */
-    private boolean zoneHasEnergy;
+    /** What the cursed energy in the Zone that began last makes of it; empty for a plain one. */
+    private Optional<OutburstForm> outburst = Optional.empty();
     /** An Outburst has begun and has not landed. */
     private boolean outburstToLand;
     /** Until when his screen may say that the special key is the Zone. */
@@ -199,14 +200,14 @@ public final class DefenseState {
 
     /** A Zone begins, and the next one has to wait for so long. The Punish never waits. */
     public void zoneBegins(long now, int restTicks) {
-        this.zoneBegins(now, restTicks, false);
+        this.zoneBegins(now, restTicks, Optional.empty());
     }
 
-    /** @param withEnergy it is an Outburst; asked until the next Zone begins */
-    public void zoneBegins(long now, int restTicks, boolean withEnergy) {
+    /** @param form what the energy in it makes of it, empty for a plain Zone; asked until the next one begins */
+    public void zoneBegins(long now, int restTicks, Optional<OutburstForm> form) {
         this.zoneRest = new Rest(now, now + restTicks);
-        this.zoneHasEnergy = withEnergy;
-        this.outburstToLand = withEnergy;
+        this.outburst = form;
+        this.outburstToLand = form.isPresent();
         this.close();
     }
 
@@ -217,9 +218,9 @@ public final class DefenseState {
         return lands;
     }
 
-    /** Is the Zone that began last an Outburst? */
-    public boolean zoneHasEnergy() {
-        return this.zoneHasEnergy;
+    /** The energy in the Zone that began last. Empty: that one was plain. */
+    public Optional<OutburstForm> outburst() {
+        return this.outburst;
     }
 
     public boolean mayZone(long now) {

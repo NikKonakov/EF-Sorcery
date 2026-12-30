@@ -25,6 +25,7 @@ import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -232,13 +233,23 @@ public final class StyleDefense {
     /** Server. For how many ticks from now on his screen may say that the special key is the Zone; 0 = it is not. */
     public static int zoneTicksLeft(Player player) {
         int ticks = stateOf(player).zoneTicksLeft(now(player));
-        // For a tester with "Zone at once" the key is the Zone without a blow, so his screen is told so without one.
-        return ticks == 0 && ZoneAtOnce.isOnForTest(player) ? ZoneAtOnce.shownTicks(now(player)) : ticks;
+        // For a tester with "Zone at once", and for whoever has the Instant pulse ready, the key is the Zone without a blow: his screen is told so without one.
+        return ticks == 0 && (ZoneAtOnce.isOnForTest(player) || pulsesWithoutABlow(player)) ? ZoneAtOnce.shownTicks(now(player)) : ticks;
     }
 
-    /** Server. Is the Zone he began last an Outburst ({@code energy/skills/Outburst})? */
-    public static boolean isOutburst(Player player) {
-        return stateOf(player).zoneHasEnergy();
+    /** Server. His guard is up and has stopped nothing: would the special key still give him a Zone, because of the energy in it ({@link Outburst#needsNoBlow})? */
+    private static boolean pulsesWithoutABlow(Player player) {
+        return player instanceof ServerPlayer fighter && stateOf(player).mayZone(now(player)) && isGuarding(fighter) && Outburst.needsNoBlow(fighter);
+    }
+
+    private static boolean isGuarding(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        return patch != null && patch.getHoldingSkill() instanceof GuardSkill;
+    }
+
+    /** Server. Is there cursed energy in the Zone he began last, and what does it make of it? Empty for a plain one. */
+    public static Optional<OutburstForm> outburst(Player player) {
+        return stateOf(player).outburst();
     }
 
     /** Server. The Zone of this player is landing: is it an Outburst that nobody was shown yet? True once for each. */
@@ -371,14 +382,16 @@ public final class StyleDefense {
             }
             begins.run();
             answer(patch, SorceryDefense.of(style).answer(), "counter", after(opening));
-        } else if (patch.getHoldingSkill() instanceof GuardSkill && (atOnce || opening == Opening.BLOCK && state.mayZone(now(player)))) {
+        } else if (patch.getHoldingSkill() instanceof GuardSkill
+                && (atOnce || state.mayZone(now(player)) && (opening == Opening.BLOCK || Outburst.needsNoBlow(player)))) {
             begins.run();
             // With the skill key on and enough in the bar it is an Outburst: the same sweep, further, and they fall.
-            boolean outburst = Outburst.takes(player);
-            int rest = atOnce ? 0 : outburst ? Outburst.restTicks() : Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
+            Optional<OutburstForm> outburst = Outburst.takes(player);
+            int rest = atOnce ? 0 : outburst.map(OutburstForm::restTicks).orElseGet(() -> Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F));
             state.zoneBegins(now(player), rest, outburst);
-            answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening == Opening.BLOCK ? after(opening) : "at once, for a test");
-            if (outburst) {
+            answer(patch, SorceryDefense.of(style).zone(), outburst.map(form -> form.skill().shownName()).orElse("Zone"),
+                opening == Opening.BLOCK ? after(opening) : atOnce ? "at once, for a test" : "without a blow");
+            if (outburst.isPresent()) {
                 SpecialFx.skillBegins(player);
                 EnergyVoice.flaresUp(player);
             }
@@ -894,7 +907,7 @@ public final class StyleDefense {
         DefenseState state = stateOf(player);
         panel.section("Block, dash, dodge")
             .row("Open for an answer", state.opening(now(player)).map(by -> "yes, to " + by.words()).orElse("no"))
-            .row("Zone", state.mayZone(now(player)) ? "ready, after a blocked blow" : state.zoneHasEnergy() ? "rests after an Outburst" : "rests")
+            .row("Zone", state.mayZone(now(player)) ? "ready, after a blocked blow" : state.outburst().map(form -> "rests after: " + form.skill().shownName()).orElse("rests"))
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))

@@ -7,8 +7,11 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
+import com.sorcery.epicfightsorcery.energy.skills.Implosion;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -64,15 +67,24 @@ public final class GuardZone extends ComboAttackAnimation {
     /**
      * Everybody the Zone of this player meets now: enemies, or the nearest other one when there is none. Public for the GameTests.
      *
-     * @param outburst with cursed energy in it the same sweep is an Outburst: further, all round, and it meets other players he may fight too, because it never does less than the Zone it replaces
+     * @param form with cursed energy in it the same sweep is an Outburst: further, all round, and it meets other players he may fight too, because it never does less than the Zone it replaces
      */
-    public static List<LivingEntity> met(ServerPlayer player, float yaw, boolean outburst) {
+    public static List<LivingEntity> met(ServerPlayer player, float yaw, Optional<OutburstForm> form) {
+        boolean outburst = form.isPresent();
         double toEachSide = Math.toRadians((outburst ? Outburst.degrees() : SorceryConfig.STYLE.zoneDegrees.get()) / 2.0);
         List<LivingEntity> there = FloorWave.inFrontOf(player, player.position(), yaw,
-            outburst ? Outburst.reach() : SorceryConfig.STYLE.zoneReach.get(), Math.cos(toEachSide) - ON_THE_EDGE);
+            form.map(OutburstForm::reach).orElseGet(SorceryConfig.STYLE.zoneReach::get), Math.cos(toEachSide) - ON_THE_EDGE);
         List<LivingEntity> enemies = there.stream().filter(other -> outburst ? BlowTargets.isMeant(player, other) : BlowTargets.isEnemy(player, other)).toList();
         // The plain Zone takes the nearest other one when no enemy is there. An Outburst reaches all round and far: it leaves a villager or a cow alone.
         return enemies.isEmpty() && !outburst ? there.stream().limit(1).toList() : enemies;
+    }
+
+    private static void isShown(ServerPlayer player, OutburstForm form, List<Entity> met) {
+        if (form == OutburstForm.IMPLOSION) {
+            SpecialFx.pullsTogether(player, met, Implosion.heap(player), form.reach());
+        } else {
+            SpecialFx.outburst(player, met, form.reach());
+        }
     }
 
     /** The hit window: who stands in the area, in place of what the limb touches. */
@@ -86,9 +98,10 @@ public final class GuardZone extends ComboAttackAnimation {
             if (!(patch instanceof ServerPlayerPatch player)) {
                 return List.of();
             }
-            List<Entity> met = List.copyOf(met(player.getOriginal(), player.getYRot(), StyleDefense.isOutburst(player.getOriginal())));
+            Optional<OutburstForm> form = StyleDefense.outburst(player.getOriginal());
+            List<Entity> met = List.copyOf(met(player.getOriginal(), player.getYRot(), form));
             if (StyleDefense.outburstLands(player.getOriginal())) {
-                SpecialFx.outburst(player.getOriginal(), met, Outburst.reach());
+                form.ifPresent(which -> isShown(player.getOriginal(), which, met));
                 EnergyVoice.burstsOut(player.getOriginal());
             }
             return met;
