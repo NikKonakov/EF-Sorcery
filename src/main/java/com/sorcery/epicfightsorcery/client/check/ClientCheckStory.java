@@ -847,17 +847,16 @@ final class ClientCheckStory {
         check.letGo(ChargeKey.CHARGE);
         check.until("the longer Zone after a second Black Flash", 3 * SECOND, () -> secondsOfTheZone() > zoneBefore);
         blackFlashThrows();
-        meets();
-        blackFlashAtOneWhoStays("black-flash-goes-through");
-        // The gauge sleeps now, and only the edge of the screen and what he wears on his back say that the Zone goes on.
+        // That was the last one of this Zone. The gauge sleeps now, and only the edge of the screen and what he wears on his back say that the Zone goes on.
         check.pause(SECOND);
         check.pictures("zone-without-a-gauge");
-        // One Zone holds four of them: the fifth needs a new one.
-        check.command("sorcery test zone");
-        check.command("sorcery test zone");
+        newZone();
+        meets();
+        blackFlashAtOneWhoStays("black-flash-goes-through");
         meetsFree(FREE_ENEMY.formatted(A_RUN_AWAY));
         check.command("attribute @e[type=epicfight_sorcery:cursed_husk,limit=1] minecraft:generic.knockback_resistance base set 1");
         blackFlashAtOneWhoStays("black-flash-stays-in");
+        newZone();
         blackFlashAtAShooter();
         zoneGlide();
         check.command("sorcery test gauge");
@@ -874,6 +873,12 @@ final class ClientCheckStory {
         zoneBreach();
         check.command("sorcery test camera");
         check.command(CLEAR);
+    }
+
+    /** One Zone holds only a few Black Flashes (the balance profile says how many): this one ends, and the next Black Flash opens another. */
+    private void newZone() {
+        check.command("sorcery test zone");
+        check.command("sorcery test zone");
     }
 
     /** The red of his heart and the wire of the Zone at the same edge. */
@@ -968,9 +973,7 @@ final class ClientCheckStory {
 
     /** A Zone of its own for this style, somebody so far away, and a press of the special key at the end of a run, without Focus. @param name of the pictures */
     private void specialOfTheZone(String name, FightingStyle style, double away) {
-        // One Zone holds four Black Flashes, and the one of the scene before may still be there.
-        check.command("sorcery test zone");
-        check.command("sorcery test zone");
+        newZone();
         check.command("sorcery test gauge");
         meets();
         check.hold(ChargeKey.CHARGE);

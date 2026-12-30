@@ -28,7 +28,7 @@ As of: December 29, 2026.
 | **First one** | It comes by chance and opens the closed step after Mastery |
 | **The blow** | Picture stands 1.4 s. Starter, extender and ender each do something else with the enemy |
 | **End of a series** | A timed last hit is a Black Flash too |
-| **Zone** | 7, 10 or 14 s by the move, up to four Black Flashes, music of its own, which a resource pack can replace |
+| **Zone** | 7, 10 or 14 s by the move, up to three Black Flashes (six in the profile Canon), music of its own, which a resource pack can replace |
 | **On the screen** | The seal on the special's slot: ink for the gauge, stamps for the keys, beads for the price. The edge of the picture flashes only as the gauge gets full, and frames the Zone |
 | **F7** | Full gauge, Zone without end, length of freeze and Zone, switches |
 | **Order in the code** | Five faults of the review repaired, three rules brought to one place each |
