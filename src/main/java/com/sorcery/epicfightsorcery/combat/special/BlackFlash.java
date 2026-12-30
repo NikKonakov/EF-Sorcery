@@ -29,6 +29,7 @@ import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlowRules;
 import com.sorcery.epicfightsorcery.combat.rules.Pushes;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -243,6 +244,7 @@ public final class BlackFlash {
         } else {
             Zone.flashLanded(player, Optional.of(move), seconds);
         }
+        Stamina.refill(player);
         if (blockBroken && target.isAlive()) {
             SpecialEffects.staysOnTheSpot(target, hit);
         }
@@ -346,6 +348,7 @@ public final class BlackFlash {
             FlashGauge.spent(player, null);
             Zone.flashLanded(player, Optional.empty(), seconds);
         }
+        Stamina.refill(player);
         SpecialCooldowns.clear(player);
         StyleDefense.restsAreOver(player);
         player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(player, seconds, stillInTheBlow, arrives.seconds()));

@@ -49,6 +49,8 @@ class SorceryConfigTest {
         inEachProfile(keys, "economy.ceRegenFactor", 1.0, 2.0);
         inEachProfile(keys, "economy.skillPriceFactor", 1.0, 0.55);
         inEachProfile(keys, "economy.zoneEntryCeShare", 0.25, 0.5);
+        inEachProfile(keys, "economy.extraStamina", 0.0, 5.0);
+        inEachProfile(keys, "economy.specialStaminaFactor", 1.0, 0.6);
         inEachProfile(keys, "combat.guardBreakCeLossShare", 0.0, 0.0);
         inEachProfile(keys, "steps.punchLag", 0.64, 1.0);
         inEachProfile(keys, "steps.punchEcho", 0.72, 1.08);
@@ -333,6 +335,7 @@ class SorceryConfigTest {
         keys.put("blackFlash.zone.nextShare", 0.5);
         keys.put("blackFlash.zone.newMoveShare", 1.0);
         keys.put("blackFlash.zone.strengthenedFree", true);
+        keys.put("blackFlash.zone.staminaCostFactor", 0.5);
         keys.put("blackFlash.zone.gaugeFactor", 2.0);
         keys.put("blackFlash.zone.secondsLostPerBlow", 1.0);
         keys.put("blackFlash.zone.sleepShare", 1.0);
@@ -359,6 +362,12 @@ class SorceryConfigTest {
         // The style ladder (build plan docs/archive/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
         // Not in the design doc. The defaults are the plan's
         // numbers, pinned here so that a change is a decision.
+        // Added to the 15 of Epic Fight.
+        keys.put("steps.extraStaminaLag", 0.0);
+        keys.put("steps.extraStaminaEcho", 1.0);
+        keys.put("steps.extraStaminaRhythm", 2.5);
+        keys.put("steps.extraStaminaMastery", 4.0);
+        keys.put("steps.extraStaminaBlackFlash", 5.0);
         keys.put("steps.focusCellsLag", 2);
         keys.put("steps.focusCellsEcho", 4);
         keys.put("steps.focusCellsRhythm", 4);
@@ -516,7 +525,14 @@ class SorceryConfigTest {
         // A miss of the kick in the air costs Base a little.
         keys.put("special.axeKickRadius", null);
         keys.put("special.axeKickMissHurts", 1.0);
-        keys.put("special.backKickStamina", null);
+        // Without Focus a special costs stamina, and a little of it is enough to begin.
+        keys.put("special.minStaminaToStart", 1.0);
+        keys.put("special.staminaLight", 1.5);
+        keys.put("special.staminaMedium", 2.5);
+        keys.put("special.staminaHeavy", 3.5);
+        keys.put("special.staminaUltimate", 4.0);
+        keys.put("special.staminaInTheZone", 2.0);
+        keys.put("special.backKickStamina", 1.5);
         // A press for a special that waits is heard, twice a second at most.
         keys.put("special.notReadySoundSeconds", 0.5);
         keys.put("special.finalBlowBreakOffSeconds", null);
@@ -637,13 +653,15 @@ class SorceryConfigTest {
         keys.put("guard.parry.pushBlocks", null);
         // The author's pick: a parry charges the Focus.
         keys.put("guard.parry.chargesFocus", true);
+        keys.put("guard.parry.staminaRestore", 2.0);
         // A shot from far is waved aside.
         keys.put("guard.shots.wavedAside", true);
         keys.put("guard.shots.parryDodges", true);
         keys.put("guard.shots.parryWindowSeconds", null);
         // The author's word: what a Sorcerer may not use of Epic Fight's skills.
         keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape",
-            "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality"));
+            "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality",
+            "epicfight:technician"));
         keys.put("skills.weaponSkills", false);
         // The empty slot for bare hands.
         keys.put("hotbar.emptySlot", true);

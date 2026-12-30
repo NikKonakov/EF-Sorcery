@@ -49,13 +49,13 @@ public record DefenseNumbers(float blockCost, float guardWalk, float dashStamina
     public static DefenseNumbers defaultsOf(FightingStyle style) {
         return switch (style) {
             // Shield and answer: the cheapest block, the hardest answer.
-            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 2.0F, 0.0F, 0.38F, REST, REST, A_RUN_HIT, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
+            case DIVERGENT -> new DefenseNumbers(0.6F, 0.5F, 2.0F, 1.5F, 0.0F, 0.38F, REST, REST, A_RUN_HIT, 1.31F, 1.6F, 1.6F, 1.4F, 0.4F);
             // Always at the enemy: walks on behind the guard, and pays for it. One mighty dash, and then none for a while.
-            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 3.0F, 2.0F, 0.2F, 0.35F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, A_RUN_HIT, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
+            case STEP_IN -> new DefenseNumbers(1.5F, 1.0F, 2.5F, 1.5F, 0.2F, 0.35F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, A_RUN_HIT, 1.31F, 1.6F, 1.6F, 0.0F, 0.0F);
             // The rock: he stands, and makes room.
-            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 3.0F, 4.0F, 0.0F, 0.41F, REST_OF_THE_ROCK, REST_OF_THE_ROCK, 3.0F, 1.31F, 1.6F, 1.6F, 1.0F, 3.5F);
+            case BRACED -> new DefenseNumbers(0.8F, 0.0F, 2.5F, 2.5F, 0.0F, 0.41F, REST_OF_THE_ROCK, REST_OF_THE_ROCK, 3.0F, 1.31F, 1.6F, 1.6F, 1.0F, 3.5F);
             // Out of reach: the worst block, the longest protection, and two moves before each rest.
-            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 3.0F, 4.0F, 0.38F, 0.47F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, A_RUN_HIT, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
+            case FOLDING -> new DefenseNumbers(1.3F, 0.5F, 2.0F, 2.0F, 0.38F, 0.47F, REST_OF_THE_QUICK, REST_OF_THE_QUICK, A_RUN_HIT, 1.63F, 1.6F, 2.8F, 0.0F, 0.0F);
         };
     }
 

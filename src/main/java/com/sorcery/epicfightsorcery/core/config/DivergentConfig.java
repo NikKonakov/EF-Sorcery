@@ -1,6 +1,9 @@
 package com.sorcery.epicfightsorcery.core.config;
 
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import java.util.EnumMap;
+import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -27,6 +30,7 @@ public final class DivergentConfig {
     public final ModConfigSpec.IntValue focusCellsEcho;
     public final ModConfigSpec.IntValue focusCellsRhythm;
     public final ModConfigSpec.IntValue focusCellsMastery;
+    private final Map<StyleStep, ModConfigSpec.DoubleValue> extraStamina = new EnumMap<>(StyleStep.class);
     public final ModConfigSpec.IntValue weaponHitCells;
     public final ModConfigSpec.IntValue echoKills;
     public final ModConfigSpec.IntValue rhythmKillsPerSpecial;
@@ -72,6 +76,11 @@ public final class DivergentConfig {
         focusCellsMastery = file.track(builder
             .comment("Mastery and Black Flash: cells of a full Focus.")
             .defineInRange("focusCellsMastery", 6, 1, 8));
+        extraStamina(file, builder, StyleStep.LAG, "Lag", 0.0);
+        extraStamina(file, builder, StyleStep.ECHO, "Echo", 1.0);
+        extraStamina(file, builder, StyleStep.RHYTHM, "Rhythm", 2.5);
+        extraStamina(file, builder, StyleStep.MASTERY, "Mastery", 4.0);
+        extraStamina(file, builder, StyleStep.BLACK_FLASH, "BlackFlash", 5.0);
         weaponHitCells = file.track(builder
             .comment("Cells a charged hit with a weapon takes, at every step. The rest stays in the Focus.")
             .defineInRange("weaponHitCells", 2, 1, 8));
@@ -135,6 +144,18 @@ public final class DivergentConfig {
      * {@link com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules}. Like {@link SorceryConfig#ceTuning()}, call
      * it only while a world is running.
      */
+    /** @param name the end of its key: extraStamina&lt;Step&gt; */
+    private void extraStamina(ConfigFile file, ModConfigSpec.Builder builder, StyleStep step, String name, double usual) {
+        extraStamina.put(step, file.track(builder
+            .comment(name + ": stamina a Sorcerer has on top of Epic Fight's 15, before profile.<profile>.economy.extraStamina.")
+            .defineInRange("extraStamina" + name, usual, 0.0, 100.0)));
+    }
+
+    /** Stamina a Sorcerer has more than Epic Fight's bar at this step, in the balance profile in use. */
+    public double extraStamina(StyleStep step) {
+        return extraStamina.get(step).get() + SorceryConfig.BALANCE.number(ProfileNumber.EXTRA_STAMINA);
+    }
+
     public StyleLadderRules.Tuning styleLadderTuning() {
         return new StyleLadderRules.Tuning(
             focusCellsLag.get(),

@@ -36,6 +36,8 @@ class BalanceProfileTest {
         assertEquals(100.0, BalanceProfile.BALANCED.number(ProfileNumber.CE_CAPACITY));
         assertEquals(1.0, BalanceProfile.BALANCED.number(ProfileNumber.SKILL_PRICE_FACTOR));
         assertEquals(0.25, BalanceProfile.BALANCED.number(ProfileNumber.ZONE_ENTRY_SHARE));
+        assertEquals(0.0, BalanceProfile.BALANCED.number(ProfileNumber.EXTRA_STAMINA));
+        assertEquals(1.0, BalanceProfile.BALANCED.number(ProfileNumber.SPECIAL_STAMINA_FACTOR));
 
         BalanceProfile.Numbers canon = BalanceProfile.CANON.defaults();
         assertEquals(1.25F, canon.secondImpactPunchFactor());
@@ -47,6 +49,8 @@ class BalanceProfileTest {
         assertEquals(140.0, BalanceProfile.CANON.number(ProfileNumber.CE_CAPACITY));
         assertEquals(0.55, BalanceProfile.CANON.number(ProfileNumber.SKILL_PRICE_FACTOR));
         assertEquals(0.5, BalanceProfile.CANON.number(ProfileNumber.ZONE_ENTRY_SHARE));
+        assertEquals(5.0, BalanceProfile.CANON.number(ProfileNumber.EXTRA_STAMINA));
+        assertEquals(0.6, BalanceProfile.CANON.number(ProfileNumber.SPECIAL_STAMINA_FACTOR));
     }
 
 

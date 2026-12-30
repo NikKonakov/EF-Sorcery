@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -237,18 +238,41 @@ class DamageKeyTest {
     /** A file with the start value of an older version closes the skills that came to the list later. A list somebody has made himself stays as it is. */
     @Test
     void theListOfClosedSkillsGrowsInAnOlderFile() {
-        List<String> before = List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape");
+        List<String> first = List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape");
+        List<String> second = new ArrayList<>(first);
+        second.addAll(List.of("epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam",
+            "epicfight:hypervitality"));
         CommentedConfig file = CommentedConfig.inMemory();
-        file.set("skills.forbidden", before);
-        assertEquals(1, OldConfigKeys.bringOver(file));
-        assertEquals(SorceryConfig.GUARD.skillsForbidden.getDefault(), file.<List<String>>get("skills.forbidden"));
-        assertTrue(file.<List<String>>get("skills.forbidden").containsAll(before));
-        assertEquals(0, OldConfigKeys.bringOver(file));
+        for (List<String> before : List.of(first, second)) {
+            file.set("skills.forbidden", before);
+            assertEquals(1, OldConfigKeys.bringOver(file));
+            assertEquals(SorceryConfig.GUARD.skillsForbidden.getDefault(), file.<List<String>>get("skills.forbidden"));
+            assertTrue(file.<List<String>>get("skills.forbidden").containsAll(before));
+            assertEquals(0, OldConfigKeys.bringOver(file));
+        }
 
         List<String> own = List.of("epicfight:berserker");
         file.set("skills.forbidden", own);
         assertEquals(0, OldConfigKeys.bringOver(file));
         assertEquals(own, file.<List<String>>get("skills.forbidden"));
+    }
+
+    /** What a dodge cost before the specials cost stamina too gives way to the new price. A number somebody has chosen stays, and so does one chosen later. */
+    @Test
+    void theOldPricesInStaminaGiveWayOnce() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("style.mahito.secondDodge.secondStamina", 1.5);
+        file.set("special.backKickStamina", 2.0);
+        file.set("style.todo.defense.dodgeStamina", 3.3);
+        assertEquals(2, OldConfigKeys.bringOver(file));
+        SorceryConfig.SPEC.correct(file);
+        assertEquals(1.25, file.<Double>get("style.mahito.secondDodge.secondStamina"), CLOSE);
+        assertEquals(1.5, file.<Double>get("special.backKickStamina"), CLOSE);
+        assertEquals(3.3, file.<Double>get("style.todo.defense.dodgeStamina"), CLOSE);
+
+        file.set("special.backKickStamina", 2.0);
+        assertEquals(0, OldConfigKeys.bringOver(file));
+        assertEquals(2.0, file.<Double>get("special.backKickStamina"), CLOSE);
     }
 
     /** Every number that had a place before has one now. New are the ordinary hits and what came later than the move of all the others. */

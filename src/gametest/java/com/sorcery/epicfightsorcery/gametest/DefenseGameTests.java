@@ -1954,7 +1954,8 @@ public final class DefenseGameTests {
                     leave(patch);
                     continue;
                 }
-                float price = patch.getModifiedStaminaConsume(1.5F * SorceryConfig.STYLE.defense(FightingStyle.FOLDING).stamina(second));
+                float price = patch.getModifiedStaminaConsume(SorceryConfig.STYLE.foldingSecondStamina.get().floatValue()
+                    * SorceryConfig.STYLE.defense(FightingStyle.FOLDING).stamina(second));
                 if (Math.abs(before - patch.getStamina() - price) > 0.01F) {
                     wrong.add(what + " cost " + (before - patch.getStamina()) + " and not " + price);
                 }

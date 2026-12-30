@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat.defense;
 
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -135,7 +136,8 @@ public final class StyleDodgeSkill extends DodgeSkill {
         if (!(patch.getSkill(SkillSlots.DODGE).getSkill() instanceof StyleDodgeSkill skill)) {
             return 0.0F;
         }
-        return styleOf(patch).map(style -> priceOf(patch, style, DefenseMove.BACK, StyleDefense.maySecond(patch, style))).orElseGet(() -> skill.getDefaultConsumptionAmount(patch));
+        return Stamina.priceFactor(patch.getOriginal())
+            * styleOf(patch).map(style -> priceOf(patch, style, DefenseMove.BACK, StyleDefense.maySecond(patch, style))).orElseGet(() -> skill.getDefaultConsumptionAmount(patch));
     }
 
     /**

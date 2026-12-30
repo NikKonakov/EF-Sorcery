@@ -203,7 +203,7 @@ What each step of the plan asks for, and what the code does instead where the tw
 
 ## M8 Playtest and release
 
-Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455); its first three commits are built. Step `8.4` has its first piece in the quality round, the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
+Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../topics/pages/balance.md) (questions 452 to 455); its first four commits are built. Step `8.4` has its first piece in the quality round, the consolidated Book-Style Special Seal for Black Flash ([camera-and-interfaces.md](../topics/pages/camera-and-interfaces.md), question 462).
 
 | Step | Goal | Code and APIs | Done when | Test on your PC |
 | --- | --- | --- | --- | --- |
@@ -219,7 +219,7 @@ Step `8.1` (Balance) is specified in full as a 5-commit plan in [balance.md](../
 | 1 Focus magazine | Built. The Focus has 2, 4, 4, 6 and 6 cells from Lag to Black Flash (`CANON` 2 more). A cell gives a second impact as strong as the plain punch, a Timed Hit 2.75 times the punch (`CANON` 3 times). Every special has its price in cells on its card. The display draws one cord for each cell | The prices the design does not name, and what a cell is worth in a special, are defaults: question [467](decisions/401-500.md) |
 | 2 Hybrid cursed energy | Built. A skill has a price in points, and Outburst, Breaking free and the big chunk a share of the full bar on top. The reserve (30%) and the way back to it (1.5% a second) are shares of the bar, whose size the balance profile sets (`BALANCED` 100, `CANON` 140). The first flash of a Zone gives a quarter of the bar back (`CANON` half). A broken guard can take energy; no profile uses it yet. An old settings file keeps what the player changed | What the design does not price, and how old files are read: question [477](decisions/401-500.md) |
 | 3 Profiles and punch curve | Built. A plain punch grows with the steps: 64, 72, 80, 91 and 100% of its 3.75 from Lag to Black Flash (`CANON` 100 to 135%), and with it every special and second impact. A profile also has its own Black Flash (gauge, energy, Zone), damage taken, price of a block, moments to parry and rests. `/sorcery config profile flasher` is another word for `canon`. The second impact of the Trickster is worth 1.25 in place of 1.5, the stones 11 and 16.5 | `HARDCORE` cannot be chosen, on purpose. Where each factor counts: question [478](decisions/401-500.md) |
-| 4 Stamina and dodge | Not built | |
+| 4 Stamina and dodge | Built. The bar grows from 15 to 20 with the steps (`CANON` 5 more). A dash costs 2 to 2.5 and a dodge 1.5 to 2.5, the second dodge of the Trickster 1.25 times that. A special without Focus costs 1.5, 2.5 or 3.5, the Final Blow 4 and a move of the Zone 2; 1 stamina is enough to begin. With Focus it costs none. A parry gives 2 back, a Black Flash fills the bar, and in the Zone everything costs half. Epic Fight's Technician is closed to a Sorcerer | Which special belongs to which price: question [479](decisions/401-500.md) |
 | 5 Profile switcher and panel | Not built. The panel shows the Focus cells already | |
 
 **What stage C2 has built so far** ([plan](../topics/pages/plan.md), [progression.md](../topics/pages/progression.md)):

@@ -13,6 +13,7 @@ public final class GuardConfig {
     public final ModConfigSpec.DoubleValue parryWindowSeconds;
     public final ModConfigSpec.DoubleValue parryRestSeconds;
     public final ModConfigSpec.DoubleValue parryStunSeconds;
+    public final ModConfigSpec.DoubleValue parryStaminaRestore;
     public final ModConfigSpec.DoubleValue parryPushBlocks;
     public final ModConfigSpec.BooleanValue parryChargesFocus;
     // Shots from far.
@@ -57,6 +58,9 @@ public final class GuardConfig {
             .comment("Blocks a parried melee attacker is pushed back, a heavier one than a zombie less far. 0 = no push.",
                 "Not when the Punish of bare hands follows by itself (style.punish): that attacker stays in reach. Playtest value: first guess.")
             .defineInRange("pushBlocks", 0.5, 0.0, 20.0));
+        parryStaminaRestore = file.track(builder
+            .comment("Stamina every parry gives back. 0 = none.")
+            .defineInRange("staminaRestore", 2.0, 0.0, 100.0));
         parryChargesFocus = file.track(builder
             .comment("A parry of a real opponent's hit fills the Focus by the piece focus.gain.parry. It takes no cursed energy",
                 "and gives none. Until Dec 25 it moved cursed energy from the pool into the Focus. false = it fills nothing.")
@@ -99,9 +103,11 @@ public final class GuardConfig {
                 "Demolition Leap and Phantom Ascent answer to the jump key, as the cursed jump and the pushes off the air do. Revelation takes the key of the specials.",
                 "Meteor Slam is closed with them: a Sorcerer has moves of his own for all four.",
                 "Hyper Vitality pays for a weapon's skill that has no charge. A Sorcerer's specials never have one: it would sound and flash at each of them.",
+                "Technician gives the stamina of a dodge back, which a Sorcerer gets from a perfect dodge already.",
                 "One that was equipped before the Sorcerer path comes back with the Human path. An empty list forbids none.")
             .defineListAllowEmpty("forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape",
-                    "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality"),
+                    "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality",
+                    "epicfight:technician"),
                 () -> "epicfight:forbidden_strength", ConfigFile::isResourceLocation));
         skillsWeaponSkills = file.track(builder
             .comment("May a Sorcerer use the special skill of the weapon in the hand? false = no. The weapon's ordinary hits work either way.",

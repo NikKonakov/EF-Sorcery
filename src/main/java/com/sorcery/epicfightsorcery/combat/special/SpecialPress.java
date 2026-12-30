@@ -7,20 +7,25 @@ import com.sorcery.epicfightsorcery.combat.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.combat.fist.SprintHit;
 import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
 import com.sorcery.epicfightsorcery.combat.rules.Airborne;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Arrays;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What the special key would give right now: which move fits what he does, whether it may begin, and what it costs. Both
@@ -102,8 +107,22 @@ public final class SpecialPress {
         return SpecialCooldowns.isReady(patch.getOriginal(), move) && hasStaminaFor(patch, move);
     }
 
+    /** A little is enough: a special takes what is there ({@link Stamina}), so that a series does not stop in the middle. */
     private static boolean hasStaminaFor(PlayerPatch<?> patch, SpecialMove move) {
-        return staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move));
+        return patch.hasStamina(Math.min(staminaFor(patch, move), SorceryConfig.SPECIAL.minStaminaToStart.get().floatValue()));
+    }
+
+    /**
+     * Does the Focus pay for it? His client does not ask whether he has called for the Focus, so it may show a special for which the server then
+     * finds no stamina, and never hides one that he can do.
+     */
+    private static boolean focusPaysFor(PlayerPatch<?> patch, SpecialMove move) {
+        if (patch.getOriginal() instanceof ServerPlayer player) {
+            return SpecialCharge.carriesEnergy(player, move);
+        }
+        SorceryView view = SorceryPlayers.view(patch.getOriginal());
+        return SpecialRules.carriesEnergy(true, view.styleStep(), SorceryConfig.SPECIAL.energyFrom(), view.own().map(SorceryView.Own::focus).orElse(0.0F),
+            SpecialCharge.priceBefore(view.styleStep(), move, false));
     }
 
     /**
@@ -154,9 +173,17 @@ public final class SpecialPress {
         }
     }
 
-    /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
-    static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
-        return SpecialCard.of(move).takesStamina() ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
+    /**
+     * What this move costs him in stamina, before the Zone ({@link Stamina#priceFactor}); 0 when the Focus pays, and in creative mode, where Epic
+     * Fight takes none for a dodge either. As for a dodge, heavy armor makes it dearer. Public for the GameTests.
+     */
+    public static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
+        if (patch.getOriginal().isCreative() || focusPaysFor(patch, move)) {
+            return 0.0F;
+        }
+        float price = patch instanceof ServerPlayerPatch server && ZoneForm.changes(server, move) ? SorceryConfig.SPECIAL.staminaInTheZone.get().floatValue()
+            : SorceryConfig.SPECIAL.staminaOf(move);
+        return patch.getModifiedStaminaConsume(price * SorceryConfig.BALANCE.number(ProfileNumber.SPECIAL_STAMINA_FACTOR));
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */

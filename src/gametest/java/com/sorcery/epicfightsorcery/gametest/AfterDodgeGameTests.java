@@ -238,8 +238,10 @@ public final class AfterDodgeGameTests {
                 }
             });
             Seen sneaks = dodgeAndPress(helper, style, true, 1.6, 0, Held.SNEAK, patch -> { });
+            // An empty bar is in the way of every special, a cooldown only of the one.
+            Optional<SpecialMove> insteadOfIt = side == SpecialMove.BACK_KICK ? Optional.empty() : plain;
             Optional<SpecialMove> stance = SpecialRules.pick(style, Situation.STANDING, Held.SNEAK);
-            if (!late.move.equals(plain) || !back.move.equals(plain) || !sneaks.move.equals(stance.equals(plain) ? Optional.of(side) : stance) || !waits.move.equals(plain)) {
+            if (!late.move.equals(plain) || !back.move.equals(plain) || !sneaks.move.equals(stance.equals(plain) ? Optional.of(side) : stance) || !waits.move.equals(insteadOfIt)) {
                 wrong.add(style.id() + ": too late " + late.move + ", with back " + back.move + ", sneaking " + sneaks.move + ", while it waits " + waits.move);
             }
         }

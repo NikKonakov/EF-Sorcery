@@ -65,6 +65,6 @@ public final class BreakFreeKey {
     }
 
     private static boolean hasTheStamina(LocalPlayerPatch patch, Skill skill) {
-        return patch.getOriginal().isCreative() || patch.getStamina() >= skill.getDefaultConsumptionAmount(patch);
+        return patch.getOriginal().isCreative() || patch.getStamina() >= (skill instanceof StyleDodgeSkill ? StyleDodgeSkill.dodgePrice(patch) : skill.getDefaultConsumptionAmount(patch));
     }
 }

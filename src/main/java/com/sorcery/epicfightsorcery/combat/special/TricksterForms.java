@@ -314,6 +314,7 @@ final class TricksterForms {
                 on = true;
                 pressedLate = true;
                 cast.withEnergy = true;
+                SpecialMoves.focusPaysAfterAll(patch.getOriginal(), cast);
                 isPressedLate(patch, cast);
             }
         }

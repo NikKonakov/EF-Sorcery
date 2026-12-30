@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStop;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
@@ -94,6 +95,7 @@ public class EpicFightSorcery {
         FightingStyleEffects.init();
         // An enemy is held in a stun while the answer to him runs.
         Stuns.init();
+        Stamina.init();
         HoldStun.init();
         // The Powerhouse's last ground hit cracks the floor.
         HitSplash.init();

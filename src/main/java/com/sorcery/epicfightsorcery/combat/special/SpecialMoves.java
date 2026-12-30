@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.combat.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlow;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
@@ -199,15 +200,28 @@ public final class SpecialMoves {
     static void start(ServerPlayerPatch patch, ChaseRules.Held pressed) {
         ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
         SideAfterDodge.Aim aim = SideAfterDodge.of(patch, held).orElse(null);
-        SpecialPress.moveNow(patch, held).filter(move -> !WaitsForTheFocus.begins(patch, move, held)).filter(move -> paysFor(patch, move))
-            .ifPresent(move -> start(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
+        SpecialPress.moveNow(patch, held).filter(move -> !WaitsForTheFocus.begins(patch, move, held))
+            .ifPresent(move -> paysAndStarts(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
     }
 
     /** Server. The move that has waited for the Focus begins, whatever the key would give by now. */
     static void startAfterTheWait(ServerPlayerPatch patch, SpecialMove move, ChaseRules.Held held) {
+        paysAndStarts(patch, move, held == ChaseRules.Held.LEFT, null);
+    }
+
+    private static void paysAndStarts(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft, @Nullable SideAfterDodge.Aim afterADodge) {
+        float before = patch.getStamina();
         if (paysFor(patch, move)) {
-            start(patch, move, held == ChaseRules.Held.LEFT);
+            float paid = before - patch.getStamina();
+            start(patch, move, toTheLeft, afterADodge);
+            castOf(patch.getOriginal()).staminaPaid = paid;
         }
+    }
+
+    /** Server. The Focus has come into a special that began without it: now that pays, and the stamina comes back. */
+    static void focusPaysAfterAll(ServerPlayer player, SpecialCast cast) {
+        Stamina.give(player, cast.staminaPaid);
+        cast.staminaPaid = 0.0F;
     }
 
     /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */

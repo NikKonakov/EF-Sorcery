@@ -36,9 +36,11 @@ public final class OldConfigKeys {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final String CLOSED_SKILLS = "skills.forbidden";
-    /** The start value of {@link #CLOSED_SKILLS} until Dec 28. Whoever has another list has made it himself and keeps it. */
-    private static final List<String> CLOSED_BEFORE = List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend",
-        "epicfight:emergency_escape");
+    /** What {@link #CLOSED_SKILLS} started with before, the oldest first. Whoever has another list has made it himself and keeps it. */
+    private static final List<List<String>> CLOSED_BEFORE = List.of(
+        List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape"),
+        List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape",
+            "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality"));
 
     /** Off in every file from before the skill tree, because every Sorcerer had them without asking. Now a player chooses them, so they are there to be chosen. */
     private static final List<String> OFF_BEFORE_THE_TREE = List.of("energySkills.rebound.reboundOn", "energySkills.borrowedTime.borrowedTimeOn",
@@ -54,8 +56,20 @@ public final class OldConfigKeys {
     /** The key that came with the numbers of the balance stage: a punch for each step. */
     private static final String STAGE_PUNCH = "profile.balanced." + ProfileNumber.PUNCH_LAG.path();
 
+    /** The key that came with the prices of the specials in stamina, and with the lower ones of a dash and a dodge. */
+    private static final String SPECIALS_COST = "special.minStaminaToStart";
+
     private static final List<OtherStart> OTHER_START_VALUES = Stream.concat(
         Stream.of(
+            new OtherStart(defense(FightingStyle.DIVERGENT, "dodgeStamina"), 2.0, SPECIALS_COST),
+            new OtherStart(defense(FightingStyle.STEP_IN, "dashStamina"), 3.0, SPECIALS_COST),
+            new OtherStart(defense(FightingStyle.STEP_IN, "dodgeStamina"), 2.0, SPECIALS_COST),
+            new OtherStart(defense(FightingStyle.BRACED, "dashStamina"), 3.0, SPECIALS_COST),
+            new OtherStart(defense(FightingStyle.BRACED, "dodgeStamina"), 4.0, SPECIALS_COST),
+            new OtherStart(defense(FightingStyle.FOLDING, "dashStamina"), 3.0, SPECIALS_COST),
+            new OtherStart(defense(FightingStyle.FOLDING, "dodgeStamina"), 4.0, SPECIALS_COST),
+            new OtherStart("style." + FightingStyle.FOLDING.id() + ".secondDodge.secondStamina", 1.5, SPECIALS_COST),
+            new OtherStart("special.backKickStamina", 2.0, SPECIALS_COST),
             new OtherStart("style.answerAfterBlockSeconds", 0.4, "energySkills.breakFree.breakFreeInTheAir"),
             new OtherStart("energySkills.thorns.thornsParryFactor", 2.0, "energySkills.thorns.thornsPricePoints"),
             new OtherStart("profile.balanced." + ProfileNumber.CE_GAIN_DEALT.path(), 0.5, STAGE_PUNCH),
@@ -74,6 +88,10 @@ public final class OldConfigKeys {
         new ToTheProfiles("blackFlash.zone.damageFactor", 1.2, ProfileNumber.ZONE_DAMAGE_FACTOR),
         new ToTheProfiles("blackFlash.zone.nextFlashRestSeconds", 2.5, ProfileNumber.ZONE_NEXT_FLASH),
         new ToTheProfiles("blackFlash.zone.maxFlashes", 4.0, ProfileNumber.ZONE_MAX_FLASHES));
+
+    private static String defense(FightingStyle style, String key) {
+        return "style." + style.id() + ".defense." + key;
+    }
 
     private static List<String> inEveryProfile(String path) {
         return Arrays.stream(BalanceProfile.values()).map(profile -> "profile." + profile.id() + "." + path).toList();
@@ -153,7 +171,7 @@ public final class OldConfigKeys {
                 }
             }
         }
-        if (CLOSED_BEFORE.equals(file.get(CLOSED_SKILLS))) {
+        if (file.get(CLOSED_SKILLS) instanceof List<?> closed && CLOSED_BEFORE.contains(closed)) {
             file.set(CLOSED_SKILLS, List.copyOf(SorceryConfig.GUARD.skillsForbidden.getDefault()));
             moved++;
         }

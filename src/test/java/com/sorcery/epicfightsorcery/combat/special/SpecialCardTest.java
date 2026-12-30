@@ -38,6 +38,19 @@ class SpecialCardTest {
         }
     }
 
+    /** The price in stamina follows from what the move is: a leap is cheaper than a blow, and the dearest is the one blow with everything in it. */
+    @Test
+    void theDearerTheEffortTheMoreStaminaItCosts() {
+        double before = 0.0;
+        for (SpecialCard.Effort effort : SpecialCard.Effort.values()) {
+            assertTrue(effort.usual() > before, effort + " costs no more than the effort before it");
+            before = effort.usual();
+        }
+        for (SpecialCard card : SpecialCard.all()) {
+            assertEquals(card.move() == SpecialMove.FINAL_BLOW, card.effort() == SpecialCard.Effort.ULTIMATE, card.move().name());
+        }
+    }
+
     @Test
     void aSpecialForNeutralOnlyHasNoKeyAfterAHit() {
         for (SpecialCard card : SpecialCard.all()) {

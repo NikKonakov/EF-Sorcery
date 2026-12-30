@@ -35,6 +35,8 @@ public enum BalanceProfile {
         Map.entry(ProfileNumber.SECOND_IMPACT, 1.25),
         Map.entry(ProfileNumber.TIMED_HIT, 2.0),
         Map.entry(ProfileNumber.EXTRA_FOCUS_CELLS, 2.0),
+        Map.entry(ProfileNumber.EXTRA_STAMINA, 5.0),
+        Map.entry(ProfileNumber.SPECIAL_STAMINA_FACTOR, 0.6),
         Map.entry(ProfileNumber.FOCUS_GAIN_FACTOR, 1.65),
         Map.entry(ProfileNumber.CE_CAPACITY, 140.0),
         Map.entry(ProfileNumber.CE_REGEN_FACTOR, 2.0),

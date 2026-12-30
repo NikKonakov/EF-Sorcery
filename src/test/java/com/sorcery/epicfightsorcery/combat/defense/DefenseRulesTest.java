@@ -428,10 +428,10 @@ class DefenseRulesTest {
     @Test
     void theDashAndTheDodgesHaveTheirOwnPriceAndProtection() {
         DefenseNumbers rock = DefenseNumbers.defaultsOf(FightingStyle.BRACED);
-        assertEquals(3.0F, rock.stamina(DefenseMove.DASH));
+        assertEquals(2.5F, rock.stamina(DefenseMove.DASH));
         assertEquals(0.0F, rock.protectedSeconds(DefenseMove.DASH), "nothing but the distance protects him");
         for (DefenseMove dodge : new DefenseMove[] {DefenseMove.LEFT, DefenseMove.RIGHT, DefenseMove.BACK, DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT}) {
-            assertEquals(4.0F, rock.stamina(dodge), dodge + " costs");
+            assertEquals(2.5F, rock.stamina(dodge), dodge + " costs");
             assertEquals(0.41F, rock.protectedSeconds(dodge), dodge + " protects");
         }
     }

@@ -313,6 +313,7 @@ public final class Strengthened {
         }
         boolean turns = answer.comes() != Comes.A_LATE_IMPACT && takesAPressNow(patch, cast, time, 0);
         cast.withEnergy = true;
+        SpecialMoves.focusPaysAfterAll(player, cast);
         cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
         if (turns) {
             cast.form.on = true;

@@ -454,7 +454,7 @@ public final class CartwheelGameTests {
         followsAHit(helper, Kick.LIVER_BLOW);
     }
 
-    /** Base's roll too. It takes its stamina, and without any the key does nothing. */
+    /** Base's roll too. Each takes its stamina, and with nearly none left the key does nothing. */
     @GameTest(template = "empty")
     public static void theBackKickFollowsAHitAndCostsStamina(GameTestHelper helper) {
         followsAHit(helper, Kick.BACK_KICK);
@@ -480,8 +480,10 @@ public final class CartwheelGameTests {
             boolean landed = husk.getHealth() < before;
             CompoundTag arguments = new CompoundTag();
             arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
-            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
-            patch.setStamina(price / 2.0F);
+            patch.setStamina(patch.getMaxStamina());
+            SpecialMove move = SpecialPress.moveNow(patch, held).orElseThrow();
+            float price = SpecialPress.staminaFor(patch, move);
+            patch.setStamina(SorceryConfig.SPECIAL.minStaminaToStart.get().floatValue() / 2.0F);
             boolean withTooLittle = SpecialPress.moveNow(patch, held).isPresent();
             patch.setStamina(patch.getMaxStamina());
             float full = patch.getStamina();
@@ -490,7 +492,7 @@ public final class CartwheelGameTests {
             float paid = full - patch.getStamina();
             husk.discard();
             leave(player);
-            if (!landed || !begins || !thatSide || withTooLittle != (kick != Kick.BACK_KICK) || Math.abs(paid - price) > 0.001F) {
+            if (!landed || !begins || !thatSide || withTooLittle || price <= 0.0F || Math.abs(paid - price) > 0.001F) {
                 wrong.add(held + " held: the hit landed " + landed + ", the press was taken " + begins + ", goes to that side " + thatSide
                     + ", with too little stamina " + withTooLittle + ", paid " + paid + " of " + price);
             }

@@ -52,6 +52,8 @@ public final class SpecialCast {
     /** Null only before a player's first special. */
     @Nullable final SpecialMove move;
     Part part;
+    /** What it has really taken from the stamina bar, for a Focus that comes later ({@link SpecialMoves#focusPaysAfterAll}). */
+    float staminaPaid;
     /** Somebody was met in this part, whether he took the blow or blocked it. */
     boolean touched;
     /** Who has blocked this part's blow, with a guard or a shield. */

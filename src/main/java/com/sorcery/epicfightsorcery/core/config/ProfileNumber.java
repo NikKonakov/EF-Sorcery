@@ -29,6 +29,10 @@ public enum ProfileNumber {
 
     EXTRA_FOCUS_CELLS(Section.ECONOMY, "extraFocusCells", 0.0, -8.0, 8.0,
         "Cells the Focus has on top of steps.focusCells<Step>. The sum is kept between 1 and 8."),
+    EXTRA_STAMINA(Section.ECONOMY, "extraStamina", 0.0, -14.0, 100.0,
+        "Stamina a Sorcerer has on top of the 15 of Epic Fight and of steps.extraStamina<Step>."),
+    SPECIAL_STAMINA_FACTOR(Section.ECONOMY, "specialStaminaFactor", 1.0, 0.0, 20.0,
+        "What the stamina of every special is multiplied by. A block, a dash and a dodge keep theirs."),
     FOCUS_GAIN_FACTOR(Section.ECONOMY, "focusGainFactor", 1.0, 0.0, 20.0,
         "What every gain of the section focus.gain is multiplied by. 1.0 = as written there."),
     CE_CAPACITY(Section.ECONOMY, "ceCapacity", 100.0, 0.0, 100000.0,

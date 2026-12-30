@@ -56,6 +56,7 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue nextShare;
     public final ModConfigSpec.DoubleValue newMoveShare;
     public final ModConfigSpec.BooleanValue strengthenedFree;
+    public final ModConfigSpec.DoubleValue zoneStaminaCostFactor;
     public final ModConfigSpec.DoubleValue gaugeFactor;
     public final ModConfigSpec.DoubleValue secondsLostPerBlow;
     public final ModConfigSpec.DoubleValue sleepShare;
@@ -205,6 +206,9 @@ public final class FlashConfig {
         strengthenedFree = file.track(builder
             .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes its cells.")
             .define("strengthenedFree", true));
+        zoneStaminaCostFactor = file.track(builder
+            .comment("What every price in stamina is multiplied by in the Zone: a block, a dash, a dodge, a special. 1.0 = as outside.")
+            .defineInRange("staminaCostFactor", 0.5, 0.0, 10.0));
         gaugeFactor = file.track(builder
             .comment("How many times faster blows fill the gauge in the Zone, for a tester who has switched the rest off.")
             .defineInRange("gaugeFactor", start(FlashTuning.START.zoneFactor()), 0.0, 100.0));

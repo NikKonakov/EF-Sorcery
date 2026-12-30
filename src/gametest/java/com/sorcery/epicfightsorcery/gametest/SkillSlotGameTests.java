@@ -255,7 +255,7 @@ public final class SkillSlotGameTests {
         equip(helper, player, SkillSlots.PASSIVE2, berserker);
         SkillContainer first = skills(helper, player).getSkillContainerFor(SkillSlots.PASSIVE1);
         for (Skill forbidden : List.of(EpicFightSkills.FORBIDDEN_STRENGTH.get(), EpicFightSkills.STAMINA_PILLAGER.get(), EpicFightSkills.ADRENALINE_FIEND.get(),
-                EpicFightSkills.EMERGENCY_ESCAPE.get(), EpicFightSkills.HYPERVITALITY.get())) {
+                EpicFightSkills.EMERGENCY_ESCAPE.get(), EpicFightSkills.HYPERVITALITY.get(), EpicFightSkills.TECHNICIAN.get())) {
             first.setSkill(null);
             equip(helper, player, SkillSlots.PASSIVE1, forbidden);
 
