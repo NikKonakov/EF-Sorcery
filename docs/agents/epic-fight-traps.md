@@ -82,6 +82,7 @@ Where Epic Fight 21.17.3 or Minecraft behaves in a way its names do not suggest,
 - Global loot modifiers go in `data/neoforge/loot_modifiers/`.
 - A new entity type that extends a vanilla mob is not in that mob's vanilla entity type tags. Since Minecraft 1.20.5 "undead" and "arthropod" come from tags, not from the Java class: add the type to `data/minecraft/tags/entity_type/` (`zombies`, `skeletons`, `arthropod`), or it drowns, ignores Smite and is healed by healing potions.
 - A changed default in `core/config/` does not reach a config file that exists already. Tell the author which entry to reset.
+- The shape Minecraft has for walking on a fluid (`LiquidBlock.STABLE_SHAPE`, `canStandOnFluid`) is half a block high: whoever stands on it is in the water by the rules, cannot sprint and burns in lava. A floor that lets a player fight has to be higher than the surface, 8/9 of a block (`SurfaceStride.floor`), and the player's own client has to know it too, or it lets him sink.
 
 ## Testing
 

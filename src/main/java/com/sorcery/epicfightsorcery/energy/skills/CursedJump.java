@@ -129,14 +129,14 @@ public final class CursedJump {
     }
 
     /**
-     * Client. Could a push off the air come now, as far as this side knows it ({@link AirPushes})? A press the server would refuse should reach the game.
+     * Client. Could a push off the air or a wall come now, as far as this side knows it ({@link AirPushes}, {@link WallVault})? A press the server would refuse should reach the game.
      *
      * @param skillKeyOn    after a plain jump the first push asks for the skill key
      * @param hasJustJumped the word of the server on this jump may still be on its way
      */
     public static boolean couldPush(PlayerPatch<?> patch, boolean skillKeyOn, boolean hasJustJumped) {
         Player player = patch.getOriginal();
-        return !player.onGround() && isFree(patch) && (pushesLeft(player) > 0 && (skillKeyOn || isInTheAir(patch) && !AirPushes.isAboutToLand(player))
+        return !player.onGround() && isFree(patch) && (skillKeyOn && WallVault.couldKick(player) || pushesLeft(player) > 0 && (skillKeyOn || isInTheAir(patch) && !AirPushes.isAboutToLand(player))
             || skillKeyOn && hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && EnergySkill.AIR_PUSHES.has(player) && AirPushes.seemsPayable(player));
     }
 

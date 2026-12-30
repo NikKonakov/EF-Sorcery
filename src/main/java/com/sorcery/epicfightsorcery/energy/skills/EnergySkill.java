@@ -97,7 +97,17 @@ public enum EnergySkill {
     /** A moment in which blasts and magic do little and nothing moves him ({@link CursedShroud}). */
     CURSED_SHROUD("Cursed shroud", SkillNode.CURSED_SHROUD, SorceryConfig.ENERGY_SKILLS.cursedShroudOn, SorceryConfig.ENERGY_SKILLS.cursedShroudPrice),
     /** He sees who is near through walls, and which way the nearest Cursed mob is ({@link CursedSense}). */
-    CURSED_SENSE("Cursed sense", SkillNode.CURSED_SENSE, SorceryConfig.ENERGY_SKILLS.cursedSenseOn, SorceryConfig.ENERGY_SKILLS.cursedSensePrice);
+    CURSED_SENSE("Cursed sense", SkillNode.CURSED_SENSE, SorceryConfig.ENERGY_SKILLS.cursedSenseOn, SorceryConfig.ENERGY_SKILLS.cursedSensePrice),
+    /** He sprints over water and fights on it ({@link SurfaceStride}). Its price is for one second. */
+    SURFACE_STRIDE("Surface stride", SkillNode.SURFACE_STRIDE, SorceryConfig.ENERGY_SKILLS.surfaceStrideOn, SorceryConfig.ENERGY_SKILLS.surfaceStridePrice),
+    /** A kick off a wall, up and away, and a blow out of it that throws an enemy down ({@link WallVault}). */
+    WALL_VAULT("Wall vault", SkillNode.WALL_VAULT, SorceryConfig.ENERGY_SKILLS.wallVaultOn, SorceryConfig.ENERGY_SKILLS.wallVaultPrice),
+    /** Blows in the air hold him and the enemy up ({@link SkyHang}). */
+    SKY_HANG("Sky hang", SkillNode.SKY_HANG, SorceryConfig.ENERGY_SKILLS.skyHangOn, SorceryConfig.ENERGY_SKILLS.skyHangPrice),
+    /** Where he lands the ground slows enemies and keeps them from jumping ({@link HeavyGround}). */
+    HEAVY_GROUND("Heavy ground", SkillNode.HEAVY_GROUND, SorceryConfig.ENERGY_SKILLS.heavyGroundOn, SorceryConfig.ENERGY_SKILLS.heavyGroundPrice),
+    /** The second impact in an enemy who flies stuns those round him ({@link LivingBomb}). */
+    LIVING_BOMB("Living bomb", SkillNode.LIVING_BOMB, SorceryConfig.ENERGY_SKILLS.livingBombOn, SorceryConfig.ENERGY_SKILLS.livingBombPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;

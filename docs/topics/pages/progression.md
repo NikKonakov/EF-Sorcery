@@ -18,8 +18,8 @@ Related: [Energy skills](energy-skills.md) · [Balance overhaul](balance.md)
 | State | What |
 |---|---|
 | `main` (with #115) | Five steps `Lag` to `Black Flash`, all `Base` specials from `Lag`, all enabled energy skills open from the start |
-| Written in [#117](https://github.com/NikKonakov/EF-Sorcery/pull/117), not played (rows 456, 468 to 470) | `Base` split between `Lag` and `Echo`, 3-branch Point Well (`10` points; `19` of the `29` nodes have code), draft preview & XP reshuffle (1st free) |
-| Designed (rows 456, 459) | The other `10` nodes, the variations except `Redirect` and those of `Thorns`, `Pierce`, `Outburst`, `Break Free`, `Rebound`, `Borrowed Time` and `Ricochet`, and 6 structure-unlocked Ancient Binding Vows |
+| Written in [#117](https://github.com/NikKonakov/EF-Sorcery/pull/117), not played (rows 456, 468 to 470) | `Base` split between `Lag` and `Echo`, 3-branch Point Well (`10` points; `24` of the `29` nodes have code), draft preview & XP reshuffle (1st free) |
+| Designed (rows 456, 459) | The other `5` nodes, the variations except `Redirect` and those of `Thorns`, `Pierce`, `Outburst`, `Break Free`, `Rebound`, `Borrowed Time` and `Ricochet`, and 6 structure-unlocked Ancient Binding Vows |
 
 ## 2. Five-stage trunk
 

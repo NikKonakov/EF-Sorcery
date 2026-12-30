@@ -9,6 +9,7 @@
     "DeathHarvestOrbMixin",
     "GuardSkillMixin",
     "InventoryMixin",
+    "LiquidBlockMixin",
     "LivingEntityMixin",
     "LivingEntityPatchMixin",
     "PlayerMixin",

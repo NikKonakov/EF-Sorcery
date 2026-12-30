@@ -42,7 +42,7 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   └── hotbar/                  # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
 ├── energy/                      # cursed energy: how it is gained and what it is spent on
 │   ├── focus/                   # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
-│   └── skills/                  # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Warding ring, the Energy surge, the Cursed presence, shroud and sense, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
+│   └── skills/                  # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Warding ring, the Energy surge, the Cursed presence, shroud and sense, the Surface stride, the Wall vault, the Sky hang, the Heavy ground, the Living bomb, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
 ├── progress/                    # how a player becomes a Sorcerer and grows
 │   ├── feat/                    # feats: the registry and how one is earned
 │   ├── book/                    # the Sorcery book: path choice rule, what the tabs show

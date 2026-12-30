@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyHeard;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyPayload;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
+import com.sorcery.epicfightsorcery.energy.skills.SurfaceStride;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,7 @@ public final class SkillKeyClient {
         if (TOLD.changes(player, held)) {
             PacketDistributor.sendToServer(new SkillKeyPayload(held));
         }
+        SurfaceStride.tick(player, isOn(player));
         hears(player);
     }
 

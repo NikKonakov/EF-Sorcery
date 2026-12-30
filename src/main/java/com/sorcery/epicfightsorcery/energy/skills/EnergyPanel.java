@@ -61,6 +61,11 @@ public final class EnergyPanel {
             case CURSED_PRESENCE -> player -> "standing, the energy key held";
             case CURSED_SHROUD -> CursedShroud::panelWords;
             case CURSED_SENSE -> player -> "two taps of the skill key";
+            case SURFACE_STRIDE -> SurfaceStride::panelWords;
+            case WALL_VAULT -> WallVault::panelWords;
+            case SKY_HANG -> SkyHang::panelWords;
+            case HEAVY_GROUND -> HeavyGround::panelWords;
+            case LIVING_BOMB -> player -> "a second impact in flight";
             case SCATTER -> player -> "part of Ricochet";
         };
     }

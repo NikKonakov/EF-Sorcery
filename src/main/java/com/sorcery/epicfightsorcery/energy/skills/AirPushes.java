@@ -1,12 +1,9 @@
 package com.sorcery.epicfightsorcery.energy.skills;
 
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
-import com.sorcery.epicfightsorcery.energy.focus.CeModel;
-import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import net.minecraft.server.level.ServerPlayer;
@@ -110,6 +107,9 @@ public final class AirPushes {
      */
     public static boolean push(ServerPlayer player, Vec3 steersTo) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (WallVault.push(player, steersTo)) {
+            return true;
+        }
         CursedJumpState state = CursedJump.state(player);
         if (patch == null || left(player, state) == 0 || !state.pushes().takesOne(most())) {
             return false;
@@ -121,6 +121,9 @@ public final class AirPushes {
 
     /** His sole has met the air: he pays and rises. With the floor under him by now nothing comes and nothing is paid. Called by the clip. */
     public static void meetsTheAir(ServerPlayerPatch patch) {
+        if (WallVault.meets(patch)) {
+            return;
+        }
         ServerPlayer player = patch.getOriginal();
         CursedJumpState state = CursedJump.state(player);
         if (!state.takesThePush() || player.onGround() || !EnergySkill.AIR_PUSHES.pay(player)) {
@@ -131,7 +134,15 @@ public final class AirPushes {
         Vec3 goes = player.getKnownMovement();
         double rises = Math.max(0.0, CursedJumpRules.nextTick(goes.y));
         Vec3 ahead = helped(new Vec3(goes.x, 0.0, goes.z), new Vec3(state.steersX(), 0.0, state.steersZ()).scale(SorceryConfig.ENERGY_SKILLS.airPushAhead.get()), SPRINT);
-        player.setDeltaMovement(ahead.x, CursedJumpRules.speedFor(CursedJumpRules.heightOf(rises) + blocks), ahead.z);
+        lifts(player, state, new Vec3(ahead.x, CursedJumpRules.speedFor(CursedJumpRules.heightOf(rises) + blocks), ahead.z), blocks);
+        SpecialFx.pushesOffTheAir(player, state.pushes().isWithTheRightLeg());
+        EnergyVoice.pushesOff(player, QUIET, HIGH);
+        FightLog.note(player, "A push off the air, " + state.pushes().left(most()) + " left.");
+    }
+
+    /** Server. Something under his sole in the air has thrown him: this is his speed now, and his fall counts from here. @param blocks how much higher it carries him */
+    static void lifts(ServerPlayer player, CursedJumpState state, Vec3 speed, double blocks) {
+        player.setDeltaMovement(speed);
         player.hasImpulse = true;
         if (CursedJumpFall.isStoppedByAPush(player)) {
             player.resetFallDistance();
@@ -140,9 +151,6 @@ public final class AirPushes {
             state.isLifted(blocks, player.fallDistance);
         }
         CursedJump.tellHisClient(player);
-        SpecialFx.pushesOffTheAir(player, state.pushes().isWithTheRightLeg());
-        EnergyVoice.pushesOff(player, QUIET, HIGH);
-        FightLog.note(player, "A push off the air, " + state.pushes().left(most()) + " left.");
     }
 
     /**

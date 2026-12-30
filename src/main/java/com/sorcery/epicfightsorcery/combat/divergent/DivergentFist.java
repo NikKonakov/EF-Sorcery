@@ -32,6 +32,7 @@ import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.skills.LivingBomb;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.List;
 import java.util.Map;
@@ -461,7 +462,13 @@ public final class DivergentFist {
             LivingEntity target = pending.target();
             boolean targetInReach = target.isAlive() && target.level() == player.level();
             switch (DivergentFistRules.whenDue(player.isAlive(), targetInReach)) {
-                case STRIKE -> strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false, true, NOTHING_MORE);
+                case STRIKE -> {
+                    boolean isThrown = LivingBomb.isThrown(target);
+                    Impact impact = strike(player, target, pending.step(), pending.focusSpent(), gameTime - pending.punchedAt(), true, false, false, true, NOTHING_MORE);
+                    if (isThrown && impact.landed()) {
+                        LivingBomb.bursts(player, target);
+                    }
+                }
                 case FOCUS_BACK -> {
                     // Another punch of the combo, or anything else, finished the target during
                     // the wait. The Focus was not used, so it goes back (roadmap question 85).

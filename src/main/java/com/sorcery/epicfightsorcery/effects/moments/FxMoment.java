@@ -120,5 +120,7 @@ public enum FxMoment {
      * Only for his own game: he senses the targets through walls for the ticks of the moment. The place is the nearest Cursed mob and the reach how far
      * away it is, 0 when there is none.
      */
-    SENSES
+    SENSES,
+    /** The ground round the place has become a mire that holds enemies, as far as the reach and for the ticks of the moment. */
+    MIRE
 }

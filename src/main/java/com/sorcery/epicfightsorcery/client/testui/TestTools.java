@@ -181,6 +181,13 @@ final class TestTools {
             .row("", List.of(
                 forSorcerers(serverSwitch("Cursed shroud", TestSwitch.CURSED_SHROUD)),
                 forSorcerers(serverSwitch("Cursed sense", TestSwitch.CURSED_SENSE))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Surface stride", TestSwitch.SURFACE_STRIDE)),
+                forSorcerers(serverSwitch("Wall vault", TestSwitch.WALL_VAULT)),
+                forSorcerers(serverSwitch("Sky hang", TestSwitch.SKY_HANG))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Heavy ground", TestSwitch.HEAVY_GROUND)),
+                forSorcerers(serverSwitch("Living bomb", TestSwitch.LIVING_BOMB))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
@@ -273,6 +280,7 @@ final class TestTools {
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
             .row("", List.of(EffectSwitches.WARDING_RING.button(), EffectSwitches.CURSED_SHROUD.button(), EffectSwitches.CURSED_SENSE.button()))
+            .row("", List.of(EffectSwitches.SURFACE_STRIDE.button(), EffectSwitches.HEAVY_GROUND.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
             .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))

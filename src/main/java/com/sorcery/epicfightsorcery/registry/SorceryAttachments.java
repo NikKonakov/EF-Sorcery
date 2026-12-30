@@ -43,12 +43,15 @@ import com.sorcery.epicfightsorcery.energy.skills.CursedRunState;
 import com.sorcery.epicfightsorcery.energy.skills.Debt;
 import com.sorcery.epicfightsorcery.energy.skills.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.HeavyGroundState;
 import com.sorcery.epicfightsorcery.energy.skills.KeptShot;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.ReboundRules.AtTheWall;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
+import com.sorcery.epicfightsorcery.energy.skills.StrideState;
+import com.sorcery.epicfightsorcery.energy.skills.WallVaultState;
 import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
 import com.sorcery.epicfightsorcery.progress.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
@@ -608,6 +611,22 @@ public final class SorceryAttachments {
     /** {@code epicfight_sorcery:skill_key_down_at}: on the server, the game time of the first of two taps of the skill key ({@code energy/skills/CursedSense}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SKILL_KEY_DOWN_AT =
         REGISTRY.register("skill_key_down_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
+    /** {@code epicfight_sorcery:strides}: on both sides, whether a fluid carries this player ({@code energy/skills/SurfaceStride}); there while he has the skill key on. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<StrideState>> STRIDES =
+        REGISTRY.register("strides", () -> AttachmentType.builder(() -> new StrideState()).build());
+
+    /** {@code epicfight_sorcery:wall_vault}: on the server, his kicks off walls until he lands ({@code energy/skills/WallVault}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<WallVaultState>> WALL_VAULT =
+        REGISTRY.register("wall_vault", () -> AttachmentType.builder(() -> new WallVaultState()).build());
+
+    /** {@code epicfight_sorcery:heavy_ground}: on the server, how high he was and the mire he has made ({@code energy/skills/HeavyGround}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<HeavyGroundState>> HEAVY_GROUND =
+        REGISTRY.register("heavy_ground", () -> AttachmentType.builder(() -> new HeavyGroundState()).build());
+
+    /** {@code epicfight_sorcery:sky_hangs}: on the server, how many blows have held him up since he left the ground ({@code energy/skills/SkyHang}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> SKY_HANGS =
+        REGISTRY.register("sky_hangs", () -> AttachmentType.<Integer>builder(() -> 0).build());
 
     /**
      * {@code epicfight_sorcery:endless}: on the server, which meters of this player never run out

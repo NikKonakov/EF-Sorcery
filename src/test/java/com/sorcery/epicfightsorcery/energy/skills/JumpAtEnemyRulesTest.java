@@ -49,6 +49,25 @@ class JumpAtEnemyRulesTest {
         assertEquals(4.0, JumpAtEnemyRules.after(ice, ice.ticks(), 0.98).ahead(), 1.0e-9);
     }
 
+    /** Whoever is thrown up in the air comes down at the place he is meant for, to a tick of his way. */
+    @Test
+    void aKickInTheAirEndsAtItsPlace() {
+        for (double higher : new double[] {-2.0, 0.0, 1.0}) {
+            double ahead = JumpAtEnemyRules.aheadFor(4.0, higher, 2.0);
+            double way = 0.0;
+            double y = 0.0;
+            double goes = ahead;
+            double up = CursedJumpRules.speedFor(2.0);
+            while (up > 0.0 || y > higher) {
+                way += goes;
+                y += up;
+                goes *= 0.91;
+                up = CursedJumpRules.nextTick(up);
+            }
+            assertEquals(4.0, way, ahead, higher + " higher");
+        }
+    }
+
     @Test
     void heIsMeantInsideTheAngleOnly() {
         assertTrue(JumpAtEnemyRules.isLookedAt(Math.cos(Math.toRadians(11.0)), 12.0));

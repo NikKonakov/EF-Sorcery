@@ -636,7 +636,8 @@ public final class EnergySkillGameTests {
         List<String> wrong = new ArrayList<>();
         for (EnergySkill skill : EnergySkill.values()) {
             boolean isOff = skill.isVariation() || Set.of(EnergySkill.REBOUND, EnergySkill.BORROWED_TIME, EnergySkill.RUBBLE_CHUNK, EnergySkill.WARDING_RING,
-                EnergySkill.ENERGY_SURGE, EnergySkill.CURSED_PRESENCE, EnergySkill.CURSED_SHROUD, EnergySkill.CURSED_SENSE).contains(skill);
+                EnergySkill.ENERGY_SURGE, EnergySkill.CURSED_PRESENCE, EnergySkill.CURSED_SHROUD, EnergySkill.CURSED_SENSE,
+                EnergySkill.SURFACE_STRIDE, EnergySkill.WALL_VAULT, EnergySkill.SKY_HANG, EnergySkill.HEAVY_GROUND, EnergySkill.LIVING_BOMB).contains(skill);
             if (skill.has(player) == isOff) {
                 wrong.add(skill.shownName() + " is " + (isOff ? "his, and he has not chosen it" : "not his"));
             }
@@ -651,7 +652,8 @@ public final class EnergySkillGameTests {
                 TestSwitch.CRUSHING_TOUCH, TestSwitch.PHANTOM_REACH, TestSwitch.IMPLOSION, TestSwitch.INSTANT_PULSE, TestSwitch.BLAST_ESCAPE, TestSwitch.PHANTOM_SLIP,
                 TestSwitch.PHANTOM_WALL, TestSwitch.WALL_CRUSH, TestSwitch.ANY_BLOOD_PAYS, TestSwitch.DEBTORS_FURY,
                 TestSwitch.ARROW_CATCH, TestSwitch.SCATTER, TestSwitch.WARDING_RING,
-                TestSwitch.ENERGY_SURGE, TestSwitch.SURGE_BACK, TestSwitch.CURSED_PRESENCE, TestSwitch.CURSED_SHROUD, TestSwitch.CURSED_SENSE)) {
+                TestSwitch.ENERGY_SURGE, TestSwitch.SURGE_BACK, TestSwitch.CURSED_PRESENCE, TestSwitch.CURSED_SHROUD, TestSwitch.CURSED_SENSE,
+                TestSwitch.SURFACE_STRIDE, TestSwitch.WALL_VAULT, TestSwitch.SKY_HANG, TestSwitch.HEAVY_GROUND, TestSwitch.LIVING_BOMB)) {
             EnergySkill skill = EnergySkill.valueOf(each.name());
             if (!each.flip(player) || !skill.has(player)) {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");

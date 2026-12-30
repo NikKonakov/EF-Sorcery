@@ -23,15 +23,12 @@ final class RingOnTheFloor implements DrawnEffect {
     private static final int PARTS = 40;
     private static final int THORNS = 8;
     private static final double THICK = 0.10;
-    private static final double OVER_THE_GROUND = 0.04;
     private static final double INNER = 0.84;
     private static final double THORN_HIGH = 0.45;
     private static final double TURNS = 0.35;
     /** Seconds in which the whole circle is bright after a parry. */
     private static final double FLASHES = 0.25;
     private static final double RING_LASTS = 0.35;
-    /** The ground is looked for so far above and below his feet, the nearest first. */
-    private static final double[] STEPS = {0.0, 0.5, -0.5, 1.0, -1.0};
 
     /** The rings that lie on the ground now, for the moment one of them parries. */
     private static final List<RingOnTheFloor> LYING = new ArrayList<>();
@@ -40,8 +37,7 @@ final class RingOnTheFloor implements DrawnEffect {
     private final Vec3 middle;
     private final double reach;
     private final double lasts;
-    /** How high the ground is at each part of the edge; not a number where there is none. */
-    private final double[] ground = new double[PARTS];
+    private final CircleOnTheFloor edge;
     /** What it has parried: set from outside, and begins with the next picture. */
     @Nullable
     private Parry parry;
@@ -73,16 +69,7 @@ final class RingOnTheFloor implements DrawnEffect {
         this.middle = middle;
         this.reach = reach;
         this.lasts = lasts;
-        for (int part = 0; part < PARTS; part++) {
-            ground[part] = Double.NaN;
-            for (double step : STEPS) {
-                Vec3 foot = middle.add(aside(part, reach)).add(0.0, step, 0.0);
-                if (SlabRing.isFloor(level, foot)) {
-                    ground[part] = foot.y + OVER_THE_GROUND;
-                    break;
-                }
-            }
-        }
+        this.edge = new CircleOnTheFloor(level, middle, reach, PARTS);
     }
 
     @Override
@@ -114,15 +101,13 @@ final class RingOnTheFloor implements DrawnEffect {
         for (int part = 0; part < PARTS; part++) {
             int next = (part + 1) % PARTS;
             // They go out in an order that jumps round the circle, so it breaks up on all sides at once.
-            if ((part * 27) % PARTS < gone || Double.isNaN(ground[part]) || Double.isNaN(ground[next])) {
+            if ((part * 27) % PARTS < gone || !edge.hasGround(part) || !edge.hasGround(next)) {
                 continue;
             }
-            Vec3 from = aside(part, reach * wide);
-            Vec3 to = aside(next, reach * wide);
             double thick = isSpent ? THICK * 0.5 : THICK;
-            brush.bar(onTheGround(from, ground[part]), onTheGround(to, ground[next]), thick, thick, isSpent ? EffectColors.ASH : EffectColors.CURSED_ENERGY, bright);
+            brush.bar(edge.at(part, reach * wide), edge.at(next, reach * wide), thick, thick, isSpent ? EffectColors.ASH : EffectColors.CURSED_ENERGY, bright);
             if (!isSpent) {
-                brush.bar(onTheGround(from.scale(INNER), ground[part]), onTheGround(to.scale(INNER), ground[next]), thick * 0.5, thick * 0.5, EffectColors.CURSED_ENERGY, bright + 1);
+                brush.bar(edge.at(part, reach * wide * INNER), edge.at(next, reach * wide * INNER), thick * 0.5, thick * 0.5, EffectColors.CURSED_ENERGY, bright + 1);
             }
         }
     }
@@ -135,9 +120,8 @@ final class RingOnTheFloor implements DrawnEffect {
         }
         for (int thorn = 0; thorn < THORNS; thorn++) {
             double part = (thorn / (double) THORNS + TURNS * seconds / (2.0 * Math.PI)) * PARTS;
-            double floor = ground[(int) part % PARTS];
-            if (!Double.isNaN(floor)) {
-                Vec3 foot = onTheGround(aside(part, reach * wide * (1.0 + INNER) / 2.0), floor);
+            if (edge.hasGround(part)) {
+                Vec3 foot = edge.at(part, reach * wide * (1.0 + INNER) / 2.0);
                 brush.thorn(foot, foot.add(0.0, high, 0.0), THICK, EffectColors.CURSED_ENERGY, 1);
             }
         }
@@ -147,15 +131,5 @@ final class RingOnTheFloor implements DrawnEffect {
     private static double grown(double seconds) {
         double left = 1.0 - Math.min(1.0, seconds / GROWS);
         return 1.0 - 0.8 * left * left;
-    }
-
-    /** From the middle to this part of a circle, level. */
-    private static Vec3 aside(double part, double away) {
-        double angle = 2.0 * Math.PI * part / PARTS;
-        return new Vec3(away * Math.cos(angle), 0.0, away * Math.sin(angle));
-    }
-
-    private Vec3 onTheGround(Vec3 aside, double high) {
-        return new Vec3(middle.x + aside.x, high, middle.z + aside.z);
     }
 }

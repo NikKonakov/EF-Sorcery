@@ -206,6 +206,29 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue cursedSenseSeconds;
     public final ModConfigSpec.DoubleValue cursedSenseReach;
     public final ModConfigSpec.DoubleValue cursedSenseTraceReach;
+    public final ModConfigSpec.BooleanValue surfaceStrideOn;
+    public final EnergyPrice surfaceStridePrice;
+    public final ModConfigSpec.DoubleValue surfaceStrideLavaSeconds;
+    public final ModConfigSpec.BooleanValue wallVaultOn;
+    public final EnergyPrice wallVaultPrice;
+    public final ModConfigSpec.DoubleValue wallVaultBlocks;
+    public final ModConfigSpec.DoubleValue wallVaultAhead;
+    public final ModConfigSpec.DoubleValue wallVaultReach;
+    public final ModConfigSpec.BooleanValue skyHangOn;
+    public final EnergyPrice skyHangPrice;
+    public final ModConfigSpec.DoubleValue skyHangSeconds;
+    public final ModConfigSpec.DoubleValue skyHangMost;
+    public final ModConfigSpec.BooleanValue heavyGroundOn;
+    public final EnergyPrice heavyGroundPrice;
+    public final ModConfigSpec.DoubleValue heavyGroundFall;
+    public final ModConfigSpec.DoubleValue heavyGroundReach;
+    public final ModConfigSpec.DoubleValue heavyGroundSeconds;
+    public final ModConfigSpec.DoubleValue heavyGroundSlower;
+    public final ModConfigSpec.BooleanValue livingBombOn;
+    public final EnergyPrice livingBombPrice;
+    public final ModConfigSpec.DoubleValue livingBombSpeed;
+    public final ModConfigSpec.DoubleValue livingBombReach;
+    public final ModConfigSpec.DoubleValue livingBombSeconds;
 
     EnergySkillsConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -798,6 +821,85 @@ public final class EnergySkillsConfig {
         cursedSenseTraceReach = file.track(builder
             .comment("How far away the nearest Cursed mob may be to show him the way, in blocks.")
             .defineInRange("cursedSenseTraceReach", 64.0, 0.0, 128.0));
+        builder.pop();
+
+        builder.comment("The Surface stride: whoever sprints with the skill key on runs over water and fights on it. Lava holds him for a moment.").push("surfaceStride");
+        surfaceStrideOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("surfaceStrideOn", true));
+        surfaceStridePrice = price(file, "surfaceStride", 2.5,
+            "Its price in cursed energy for each second he stands or runs on a fluid.");
+        surfaceStrideLavaSeconds = file.track(builder
+            .comment("Seconds lava holds him, enough for one hop. Then it lets him in until he has stood on ground or water again.")
+            .defineInRange("surfaceStrideLavaSeconds", 0.5, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("The Wall vault: in the air beside a wall the jump key with the skill key on is a kick off it. The first blow out of it throws an enemy down.").push("wallVault");
+        wallVaultOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("wallVaultOn", true));
+        wallVaultPrice = price(file, "wallVault", 10.0,
+            "Its price in cursed energy.");
+        wallVaultBlocks = file.track(builder
+            .comment("How much higher the kick carries him, in blocks.")
+            .defineInRange("wallVaultBlocks", 1.6, 0.2, 8.0));
+        wallVaultAhead = file.track(builder
+            .comment("His speed away from the wall, in blocks a tick.")
+            .defineInRange("wallVaultAhead", 0.35, 0.0, 2.0));
+        wallVaultReach = file.track(builder
+            .comment("An enemy so near where the wall throws him: he flies over him and comes down behind his back. 0 = never.")
+            .defineInRange("wallVaultReach", 5.0, 0.0, 16.0));
+        builder.pop();
+
+        builder.comment("The Sky hang: a blow in the air with the skill key on holds him and the enemy he has thrown up in the air for a moment.").push("skyHang");
+        skyHangOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("skyHangOn", true));
+        skyHangPrice = price(file, "skyHang", 8.0,
+            "Its price in cursed energy for each blow.");
+        skyHangSeconds = file.track(builder
+            .comment("Seconds in which both of them do not fall.")
+            .defineInRange("skyHangSeconds", 0.5, 0.05, 5.0));
+        skyHangMost = file.track(builder
+            .comment("How many blows hold him up before he has to touch the ground.")
+            .defineInRange("skyHangMost", 3.0, 0.0, 20.0));
+        builder.pop();
+
+        builder.comment("The Heavy ground: he lands from a height with the skill key on, and the ground round him slows enemies and keeps them from jumping.").push("heavyGround");
+        heavyGroundOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("heavyGroundOn", true));
+        heavyGroundPrice = price(file, "heavyGround", 20.0,
+            "Its price in cursed energy.");
+        heavyGroundFall = file.track(builder
+            .comment("He has to come down from so high at least, in blocks: an ordinary jump on the spot is lower.")
+            .defineInRange("heavyGroundFall", 1.5, 0.0, 64.0));
+        heavyGroundReach = file.track(builder
+            .comment("How far it reaches, in blocks.")
+            .defineInRange("heavyGroundReach", 3.5, 1.0, 16.0));
+        heavyGroundSeconds = file.track(builder
+            .comment("Seconds it lies there.")
+            .defineInRange("heavyGroundSeconds", 4.0, 0.5, 60.0));
+        heavyGroundSlower = file.track(builder
+            .comment("How much slower enemies walk in it: 0.5 = half as fast.")
+            .defineInRange("heavyGroundSlower", 0.5, 0.0, 0.95));
+        builder.pop();
+
+        builder.comment("The Living bomb: with the skill key on the second impact in an enemy who is thrown through the air makes everybody round him stagger. No damage.").push("livingBomb");
+        livingBombOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("livingBombOn", true));
+        livingBombPrice = price(file, "livingBomb", 15.0,
+            "Its price in cursed energy. Nothing is paid when nobody stands there.");
+        livingBombSpeed = file.track(builder
+            .comment("He counts as thrown from this speed, in blocks a second, or when he is over the ground.")
+            .defineInRange("livingBombSpeed", 3.0, 0.0, 40.0));
+        livingBombReach = file.track(builder
+            .comment("How far round him it reaches, in blocks.")
+            .defineInRange("livingBombReach", 3.0, 0.5, 16.0));
+        livingBombSeconds = file.track(builder
+            .comment("Seconds they stagger.")
+            .defineInRange("livingBombSeconds", 0.6, 0.1, 5.0));
         builder.pop();
 
         builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when it is let go. The longer it is held,",

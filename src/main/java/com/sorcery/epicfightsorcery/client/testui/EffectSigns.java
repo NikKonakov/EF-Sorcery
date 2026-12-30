@@ -486,6 +486,71 @@ final class EffectSigns {
         "............",
         "............",
         "............");
+    static final UiSign SURFACE_STRIDE = sign(
+        "............",
+        "......ww....",
+        "......ww....",
+        "....www.....",
+        "...w.www....",
+        ".....ww.....",
+        "....w..w....",
+        "...ww..ww...",
+        "............",
+        ".vv..vv..vv.",
+        "v..vv..vv..v",
+        "............");
+    static final UiSign WALL_VAULT = sign(
+        "vv..........",
+        "vv......ww..",
+        "vv......ww..",
+        "vv....www...",
+        "vv...w.www..",
+        "vvwww..w....",
+        "vv....w.....",
+        "vv...w......",
+        "vv..........",
+        "vv...vvvv...",
+        "vv.......v..",
+        "vv.......v..");
+    static final UiSign SKY_HANG = sign(
+        "............",
+        "..ww....ww..",
+        "..ww....ww..",
+        ".wwwwwwwwww.",
+        "..ww....ww..",
+        "..ww....ww..",
+        ".w..w..w..w.",
+        "............",
+        "..v..v..v...",
+        "..v..v..v...",
+        ".vvvvvvvvvv.",
+        "............");
+    static final UiSign HEAVY_GROUND = sign(
+        "............",
+        ".....ww.....",
+        ".....ww.....",
+        "....wwww....",
+        ".....ww.....",
+        "....w..w....",
+        "....w..w....",
+        "..vvvvvvvv..",
+        ".v........v.",
+        "v..vvvvvv..v",
+        ".v........v.",
+        "..vvvvvvvv..");
+    static final UiSign LIVING_BOMB = sign(
+        "......v.....",
+        "..v...v...v.",
+        "...v.....v..",
+        ".....ww.....",
+        ".....ww.....",
+        "v..wwwwww..v",
+        ".....ww.....",
+        "....w..w....",
+        "...v.....v..",
+        "..v...v...v.",
+        "......v.....",
+        "............");
     static final UiSign ENERGY_SURGE = sign(
         "............",
         ".....vv.....",
@@ -1473,6 +1538,8 @@ final class EffectSigns {
         signs.put(EffectSwitches.WARDING_RING.shownName(), WARDING_RING);
         signs.put(EffectSwitches.CURSED_SHROUD.shownName(), CURSED_SHROUD);
         signs.put(EffectSwitches.CURSED_SENSE.shownName(), CURSED_SENSE);
+        signs.put(EffectSwitches.SURFACE_STRIDE.shownName(), SURFACE_STRIDE);
+        signs.put(EffectSwitches.HEAVY_GROUND.shownName(), HEAVY_GROUND);
         signs.put(EffectSwitches.PIERCE.shownName(), PIERCE);
         signs.put(EffectSwitches.RICOCHET.shownName(), RICOCHET);
         signs.put(EffectSwitches.RUBBLE.shownName(), RUBBLE);
@@ -1544,6 +1611,11 @@ final class EffectSigns {
         signs.put("Warding ring", WARDING_RING);
         signs.put("Cursed shroud", CURSED_SHROUD);
         signs.put("Cursed sense", CURSED_SENSE);
+        signs.put("Surface stride", SURFACE_STRIDE);
+        signs.put("Wall vault", WALL_VAULT);
+        signs.put("Sky hang", SKY_HANG);
+        signs.put("Heavy ground", HEAVY_GROUND);
+        signs.put("Living bomb", LIVING_BOMB);
         signs.put("Energy surge", ENERGY_SURGE);
         signs.put("Surge back", SURGE_BACK);
         signs.put("Cursed presence", CURSED_PRESENCE);

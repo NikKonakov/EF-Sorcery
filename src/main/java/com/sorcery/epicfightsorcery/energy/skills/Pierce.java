@@ -1,12 +1,7 @@
 package com.sorcery.epicfightsorcery.energy.skills;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
-import com.sorcery.epicfightsorcery.combat.fist.FightingStyleEffects;
-import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
-import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
-import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -84,15 +79,14 @@ public final class Pierce {
 
     /** Server, battle mode. Is this damage a blow the skill is for: his own fist, not what the mod adds to it? The variations ask the same. */
     static boolean isItsBlow(LivingEntityPatch<?> patch, EpicFightDamageSource source) {
-        return patch.getOriginal() instanceof ServerPlayer player && !DivergentFist.isStriking() && !HitSplash.isStriking()
-            && MeleeHits.isBlowOf(source, player) && isItsBlow(patch, source.getAnimation());
+        return OrdinaryBlow.isIt(patch, source) && isItsBlow(patch, source.getAnimation());
     }
 
     /** The same for the clip of a blow that has met nobody yet: an ordinary attack, with his skill and the key on. */
     static boolean isItsBlow(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
         return patch.getOriginal() instanceof ServerPlayer player
             && EnergySkill.PIERCE.has(player) && StartedSkills.pierces(player) && !CursedRun.isBlowOutOfIt(player)
-            && FightingStyleEffects.ordinaryHitOf(patch, clip).filter(hit -> hit != OrdinaryHit.ZONE && hit != OrdinaryHit.PUNISH).isPresent();
+            && OrdinaryBlow.isIt(patch, clip);
     }
 
     private static void afterServerTick(ServerTickEvent.Post event) {

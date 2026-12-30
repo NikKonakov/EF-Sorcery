@@ -502,6 +502,11 @@ public final class SpecialFx {
         onTheFloor(player, FxMoment.ENERGY_STANDS, middle, radius, ticks);
     }
 
+    /** Server. He has landed, and the ground round him is a mire for so many ticks. */
+    public static void groundTurnsHeavy(ServerPlayer player, double reach, int ticks) {
+        onTheFloor(player, FxMoment.MIRE, player.position(), reach, ticks);
+    }
+
     private static void onTheFloor(ServerPlayer player, FxMoment moment, Vec3 middle, double reach, int ticks) {
         send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
             middle.x, middle.y, middle.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, ticks,
