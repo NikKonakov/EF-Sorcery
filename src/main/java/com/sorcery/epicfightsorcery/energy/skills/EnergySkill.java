@@ -85,7 +85,9 @@ public enum EnergySkill {
     /** A variation of the Ricochet: the shot waits at his shoulder, and his next blow sends it off through any guard ({@link KeptShot}). At the price of the Ricochet. */
     ARROW_CATCH("Arrow catch", SkillVariation.ARROW_CATCH, SorceryConfig.ENERGY_SKILLS.arrowCatchOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
     /** A variation of the Ricochet: the shot flies back as three needles. At the price of the Ricochet. */
-    SCATTER("Scatter", SkillVariation.SCATTER, SorceryConfig.ENERGY_SKILLS.scatterOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice);
+    SCATTER("Scatter", SkillVariation.SCATTER, SorceryConfig.ENERGY_SKILLS.scatterOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
+    /** A ring on the ground that parries once for him and keeps harmful effects off him while he stands in it ({@link WardingRing}). */
+    WARDING_RING("Warding ring", SkillNode.WARDING_RING, SorceryConfig.ENERGY_SKILLS.wardingRingOn, SorceryConfig.ENERGY_SKILLS.wardingRingPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;

@@ -311,6 +311,21 @@ public final class CeGuardSkill extends ParryingSkill {
     }
 
     /**
+     * Server. Something parried for him while his guard was down ({@code energy/skills/WardingRing}): he gets what a parry of his own gives.
+     *
+     * @param opponent who dealt it: for an arrow the archer, not the arrow
+     * @param near     who struck him by hand, and staggers for it; null for a shot
+     */
+    public static void parriedForHim(ServerPlayer player, @Nullable Entity opponent, @Nullable LivingEntity near) {
+        if (near != null) {
+            repel(near, player, SorceryConfig.GUARD.parryPushBlocks.get().floatValue());
+        } else {
+            ParrySign.rings(player);
+        }
+        fillFocus(player, opponent, Optional.empty());
+    }
+
+    /**
      * The attacker staggers and slides back. The stun comes first, because it stops the attacker
      * where it stands. A target that cannot be stunned (stun immunity, a boss with its stun
      * shield up, a mob without a flinch clip) is only pushed.

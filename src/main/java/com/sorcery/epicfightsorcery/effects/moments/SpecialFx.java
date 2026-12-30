@@ -365,6 +365,24 @@ public final class SpecialFx {
         ofShots(player, needles, FxMoment.SHOT_SCATTERS, from, Vec3.ZERO, 0);
     }
 
+    /** Server. This player has drawn a ring on the ground. @param ticks how long it lies there */
+    public static void ringDrawn(ServerPlayer player, Vec3 middle, float reach, int ticks) {
+        ofARing(player, FxMoment.RING_DRAWN, middle, Vec3.ZERO, reach, ticks);
+    }
+
+    /** Server. His ring has parried. @param out the way out of it there, one block long */
+    public static void ringParries(ServerPlayer player, Vec3 at, Vec3 out) {
+        ofARing(player, FxMoment.RING_PARRIES, at, out, 0.0F, 0);
+    }
+
+    private static void ofARing(ServerPlayer player, FxMoment moment, Vec3 place, Vec3 way, float reach, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+                place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, reach, 0.0F, 0.0F, 0.0F, ticks,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
     private static void ofShots(ServerPlayer player, List<? extends Entity> shots, FxMoment moment, Vec3 place, Vec3 way, int ticks) {
         if (!ChargeEffects.hidden(player)) {
             send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, shots.stream().map(Entity::getId).toList(),

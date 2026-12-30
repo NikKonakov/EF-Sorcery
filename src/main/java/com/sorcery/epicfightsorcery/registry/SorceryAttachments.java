@@ -49,6 +49,7 @@ import com.sorcery.epicfightsorcery.energy.skills.ReboundRules.AtTheWall;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
+import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
 import com.sorcery.epicfightsorcery.progress.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.EnumSet;
@@ -553,6 +554,20 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BROKE_FREE_AT =
         REGISTRY.register("broke_free_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:warding_ring}: on the server, the ring this player has drawn on the ground ({@code energy/skills/WardingRing}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<WardingRing.Drawn>>> WARDING_RING =
+        REGISTRY.register("warding_ring", () -> AttachmentType.<Optional<WardingRing.Drawn>>builder(() -> Optional.empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:ring_drawn_at}: the game time at which this player drew the last ring, from which it rests.
+     * Saved, and kept after death: neither a relog nor a death ends the rest.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> RING_DRAWN_AT =
+        REGISTRY.register("ring_drawn_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
             .serialize(Codec.LONG)
             .copyOnDeath()
             .build());

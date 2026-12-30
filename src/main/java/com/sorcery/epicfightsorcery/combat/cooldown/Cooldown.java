@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -32,7 +33,8 @@ public enum Cooldown {
     OUTBURST("Zone and Outburst", true, StyleDefense::zoneRest, StyleDefense::endZoneRest),
     BREAK_FREE("Break free", true, BreakFree::rest, BreakFree::endRest),
     CURSED_SPRINT("Cursed sprint", true, CursedRun::rest, CursedRun::endRest),
-    BORROWED_TIME("Borrowed time", true, BorrowedTime::rest, BorrowedTime::endRest);
+    BORROWED_TIME("Borrowed time", true, BorrowedTime::rest, BorrowedTime::endRest),
+    WARDING_RING("Warding ring", true, WardingRing::rest, WardingRing::endRest);
 
     private final String shownName;
     private final boolean told;
@@ -82,6 +84,7 @@ public enum Cooldown {
             case BREAK_FREE -> BREAK_FREE;
             case CURSED_SPRINT -> CURSED_SPRINT;
             case BORROWED_TIME -> BORROWED_TIME;
+            case WARDING_RING -> WARDING_RING;
             default -> null;
         });
     }

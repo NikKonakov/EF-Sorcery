@@ -133,6 +133,16 @@ class EnergyRulesTest {
     }
 
     @Test
+    void theEdgeOfTheRingIsFartherAcrossTheMiddle() {
+        assertEquals(3.0, EnergyRules.toTheEdge(0.0, 0.0, 1.0, 0.0, 3.0), 1.0E-9);
+        assertEquals(1.0, EnergyRules.toTheEdge(2.0, 0.0, 1.0, 0.0, 3.0), 1.0E-9);
+        assertEquals(5.0, EnergyRules.toTheEdge(2.0, 0.0, -1.0, 0.0, 3.0), 1.0E-9);
+        // He stands on it, or a little outside: there is no way left.
+        assertEquals(0.0, EnergyRules.toTheEdge(3.0, 0.0, 1.0, 0.0, 3.0), 1.0E-9);
+        assertEquals(0.0, EnergyRules.toTheEdge(3.5, 0.0, 0.0, 1.0, 3.0), 1.0E-9);
+    }
+
+    @Test
     void theRestAsASpanEndsWhenItMayBeUsedAgain() {
         assertEquals(new Rest(1000L, 1600L), EnergyRules.rest(1599L, 1000L, 600));
         assertEquals(Rest.OVER, EnergyRules.rest(1600L, 1000L, 600));

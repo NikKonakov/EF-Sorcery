@@ -45,6 +45,22 @@ public final class ForearmBlock {
     }
 
     /**
+     * Stops this blow for something that is not his arms and guards him on every side ({@code energy/skills/WardingRing}). It counts as parried, and
+     * nothing is shown at his arms.
+     *
+     * @return who dealt it, or null when it goes through: the same blows as for a guard
+     */
+    @Nullable
+    public static LivingEntity stopFromAnySide(ServerPlayerPatch patch, TakeDamageEvent.Income event, SoundEvent heard) {
+        if (!(event.getDamageSource().getDirectEntity() instanceof LivingEntity attacker) || attacker == patch.getOriginal() || !canBeBlocked(event.getDamageSource())) {
+            return null;
+        }
+        event.setParried(true);
+        stopped(patch, event, attacker, heard);
+        return attacker;
+    }
+
+    /**
      * Stops this blow if it comes from the front and Epic Fight's guard could stop it too.
      *
      * @return who dealt it, or null when it goes through
@@ -62,24 +78,26 @@ public final class ForearmBlock {
      */
     @Nullable
     public static LivingEntity stop(ServerPlayerPatch patch, TakeDamageEvent.Income event, SoundEvent heard) {
-        DamageSource source = event.getDamageSource();
         LivingEntity attacker = couldStop(patch, event);
         if (attacker == null) {
             return null;
         }
-        ServerPlayer player = patch.getOriginal();
+        SpecialFx.blowBlocked(patch.getOriginal(), attacker, false);
+        stopped(patch, event, attacker, heard);
+        return attacker;
+    }
+
+    private static void stopped(ServerPlayerPatch patch, TakeDamageEvent.Income event, LivingEntity attacker, SoundEvent heard) {
         last = new WeakReference<>(event);
         event.cancel();
         event.setResult(AttackResult.ResultType.BLOCKED);
         patch.playSound(heard, 0.0F, 0.0F);
-        SpecialFx.blowBlocked(player, attacker, false);
         // A few mobs have a reaction of their own to a blocked attack (the Vex, the Ravager).
         LivingEntityPatch<?> attackerPatch = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
         if (attackerPatch != null) {
-            attackerPatch.setLastAttackEntity(player);
-            attackerPatch.onAttackBlocked(source, patch);
+            attackerPatch.setLastAttackEntity(patch.getOriginal());
+            attackerPatch.onAttackBlocked(event.getDamageSource(), patch);
         }
-        return attacker;
     }
 
     /**

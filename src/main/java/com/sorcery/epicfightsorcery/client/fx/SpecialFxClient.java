@@ -56,7 +56,8 @@ public final class SpecialFxClient {
     /** The moments in which a player pays for a skill of cursed energy, and burns for it ({@link BurningBody}). */
     private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
         FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK, FxMoment.BLOW_KEPT, FxMoment.PULSE_BURSTS, FxMoment.IS_SLOWED, FxMoment.IS_CRUSHED,
-        FxMoment.FIST_GROWS, FxMoment.SEAL_THROWS_BACK, FxMoment.PINNED_TO_WALL, FxMoment.SHOT_KEPT);
+        FxMoment.FIST_GROWS, FxMoment.SEAL_THROWS_BACK, FxMoment.PINNED_TO_WALL, FxMoment.SHOT_KEPT,
+        FxMoment.RING_DRAWN);
 
     /** The dust runs so many blocks beyond the blocks that break. */
     private static final double PRESSED_BEYOND = 0.6;
@@ -97,6 +98,7 @@ public final class SpecialFxClient {
             ZoneEdges.forgetAll();
             PickedSign.forgetAll();
             RubbleEnergy.forgetAll();
+            RingOnTheFloor.forgetAll();
             TornMob.forgetAll();
         });
         modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
@@ -172,6 +174,9 @@ public final class SpecialFxClient {
             case CAME_BACK -> WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
             case ENERGY_RUNS_OUT, ENERGY_STANDS -> BlocksOnTheFloor.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.moment() == FxMoment.ENERGY_RUNS_OUT, payload.durationTicks(), payload.seed());
             case PIERCED -> PierceRays.at(level, payload.targets(), payload.seed());
+            case RING_DRAWN -> RingOnTheFloor.at(level, level.getEntity(payload.playerId()), new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.durationTicks());
+            case RING_PARRIES -> RingOnTheFloor.parries(payload.playerId(), new Vec3(payload.x(), payload.y(), payload.z()),
+                new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
             case SHOT_KEPT -> ShotInOrb.at(level.getEntity(payload.playerId()), new Vec3(payload.x(), payload.y(), payload.z()), payload.durationTicks());
             case KEPT_SHOT_GOES -> {
                 ShotInOrb.goesOff(payload.playerId(), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());

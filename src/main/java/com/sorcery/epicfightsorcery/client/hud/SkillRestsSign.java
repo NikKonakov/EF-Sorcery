@@ -141,7 +141,21 @@ public final class SkillRestsSign {
             "...#....#...",
             "..#..##..#..",
             ".#.######.#.",
-            ".##########.");
+            ".##########."),
+        /** A ring on the ground, and he in it. */
+        WARDING_RING(Cooldown.WARDING_RING, player -> isPossible(EnergySkill.WARDING_RING, player),
+            "............",
+            ".....##.....",
+            ".....##.....",
+            "....####....",
+            "..#.####.#..",
+            ".#..####..#.",
+            "#....##....#",
+            "#....##....#",
+            ".#........#.",
+            "..########..",
+            "............",
+            "............");
 
         private final Cooldown rest;
         private final Predicate<LocalPlayer> possible;

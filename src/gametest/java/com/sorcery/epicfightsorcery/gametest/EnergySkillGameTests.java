@@ -635,7 +635,7 @@ public final class EnergySkillGameTests {
         ServerPlayer player = patch.getOriginal();
         List<String> wrong = new ArrayList<>();
         for (EnergySkill skill : EnergySkill.values()) {
-            boolean isOff = skill.isVariation() || Set.of(EnergySkill.REBOUND, EnergySkill.BORROWED_TIME, EnergySkill.RUBBLE_CHUNK).contains(skill);
+            boolean isOff = skill.isVariation() || Set.of(EnergySkill.REBOUND, EnergySkill.BORROWED_TIME, EnergySkill.RUBBLE_CHUNK, EnergySkill.WARDING_RING).contains(skill);
             if (skill.has(player) == isOff) {
                 wrong.add(skill.shownName() + " is " + (isOff ? "his, and he has not chosen it" : "not his"));
             }
@@ -649,7 +649,7 @@ public final class EnergySkillGameTests {
         for (TestSwitch each : List.of(TestSwitch.REBOUND, TestSwitch.BORROWED_TIME, TestSwitch.REDIRECT, TestSwitch.STORED_PULSE, TestSwitch.SHOCK_SLOW,
                 TestSwitch.CRUSHING_TOUCH, TestSwitch.PHANTOM_REACH, TestSwitch.IMPLOSION, TestSwitch.INSTANT_PULSE, TestSwitch.BLAST_ESCAPE, TestSwitch.PHANTOM_SLIP,
                 TestSwitch.PHANTOM_WALL, TestSwitch.WALL_CRUSH, TestSwitch.ANY_BLOOD_PAYS, TestSwitch.DEBTORS_FURY,
-                TestSwitch.ARROW_CATCH, TestSwitch.SCATTER)) {
+                TestSwitch.ARROW_CATCH, TestSwitch.SCATTER, TestSwitch.WARDING_RING)) {
             EnergySkill skill = EnergySkill.valueOf(each.name());
             if (!each.flip(player) || !skill.has(player)) {
                 wrong.add("the switch of " + skill.shownName() + " did not give it to him");

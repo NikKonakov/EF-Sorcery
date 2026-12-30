@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.client.HeldKeys;
 import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
 import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
@@ -103,7 +104,12 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         }
         // A press without the value, as in the GameTests, reads as 0: no movement key.
         ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
-        // With the sneak key he asks for the stance of his style.
+        if (held == ChaseRules.Held.SNEAK && WardingRing.comes(container.getServerExecutor())) {
+            super.executeOnServer(container, arguments);
+            WardingRing.begins(container.getServerExecutor());
+            return;
+        }
+        // With the sneak key he asks for the ring or for the stance of his style.
         if (held != ChaseRules.Held.SNEAK && Rubble.comes(container.getServerExecutor())) {
             super.executeOnServer(container, arguments);
             Rubble.begins(container.getServerExecutor());

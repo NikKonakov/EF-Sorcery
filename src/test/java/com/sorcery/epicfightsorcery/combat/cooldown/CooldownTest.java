@@ -21,17 +21,18 @@ class CooldownTest {
     private static final Pattern A_REST = Pattern.compile("(?i)(rest(Seconds|Times)|(dash|dodge)BackAfterSeconds)$|cooldown\\.[a-z]+Seconds$");
 
     /** The end of a setting's key, and what of the list it belongs to. */
-    private static final Map<String, Cooldown> ON_THE_LIST = Map.of(
-        "outburstRestSeconds", Cooldown.OUTBURST,
-        "zoneRestSeconds", Cooldown.OUTBURST,
-        "instantPulseRestSeconds", Cooldown.OUTBURST,
-        "blastEscapeRestSeconds", Cooldown.BREAK_FREE,
-        "breakFreeRestSeconds", Cooldown.BREAK_FREE,
-        "cursedRunRestSeconds", Cooldown.CURSED_SPRINT,
-        "borrowedTimeRestSeconds", Cooldown.BORROWED_TIME,
-        "dashBackAfterSeconds", Cooldown.DASH,
-        "dodgeBackAfterSeconds", Cooldown.DODGES,
-        "dodgeRestTimes", Cooldown.DODGES);
+    private static final Map<String, Cooldown> ON_THE_LIST = Map.ofEntries(
+        Map.entry("outburstRestSeconds", Cooldown.OUTBURST),
+        Map.entry("zoneRestSeconds", Cooldown.OUTBURST),
+        Map.entry("instantPulseRestSeconds", Cooldown.OUTBURST),
+        Map.entry("blastEscapeRestSeconds", Cooldown.BREAK_FREE),
+        Map.entry("breakFreeRestSeconds", Cooldown.BREAK_FREE),
+        Map.entry("cursedRunRestSeconds", Cooldown.CURSED_SPRINT),
+        Map.entry("borrowedTimeRestSeconds", Cooldown.BORROWED_TIME),
+        Map.entry("wardingRingRestSeconds", Cooldown.WARDING_RING),
+        Map.entry("dashBackAfterSeconds", Cooldown.DASH),
+        Map.entry("dodgeBackAfterSeconds", Cooldown.DODGES),
+        Map.entry("dodgeRestTimes", Cooldown.DODGES));
 
     /** Not on it, and why. */
     private static final Map<String, String> RULES_OF_THE_FIGHT = Map.of(

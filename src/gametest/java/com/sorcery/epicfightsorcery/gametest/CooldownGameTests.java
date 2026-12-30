@@ -33,8 +33,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class CooldownGameTests {
     private CooldownGameTests() {}
 
-    /** The four with an icon: only the server counts them. */
-    private static final Set<Cooldown> TOLD = EnumSet.of(Cooldown.OUTBURST, Cooldown.BREAK_FREE, Cooldown.CURSED_SPRINT, Cooldown.BORROWED_TIME);
+    /** The five with an icon: only the server counts them. */
+    private static final Set<Cooldown> TOLD = EnumSet.of(Cooldown.OUTBURST, Cooldown.BREAK_FREE, Cooldown.CURSED_SPRINT, Cooldown.BORROWED_TIME,
+        Cooldown.WARDING_RING);
 
     /** Lets everything on the list rest. A new one needs a line here, or the tests below say that it is ready. */
     private static void usesEverything(ServerPlayer player) {
@@ -48,6 +49,7 @@ public final class CooldownGameTests {
         player.setData(SorceryAttachments.BROKE_FREE_AT, now);
         player.getData(SorceryAttachments.CURSED_RUN).end(160);
         player.setData(SorceryAttachments.BORROWED_AT, now);
+        player.setData(SorceryAttachments.RING_DRAWN_AT, now);
     }
 
     private static void leave(ServerPlayerPatch patch) {

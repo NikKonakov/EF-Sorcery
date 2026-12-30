@@ -111,6 +111,7 @@ public enum TestSwitch {
     DEBTORS_FURY("fury", EnergySkill.DEBTORS_FURY, "A variation of Borrowed time, which has to be on: the time runs out twice as fast, and until then you strike harder and never tire"),
     ARROW_CATCH("catch", EnergySkill.ARROW_CATCH, "A variation of Ricochet, which has to be on: a parried shot waits at your shoulder, and your next blow sends it through any guard"),
     SCATTER("scatter", EnergySkill.SCATTER, "A variation of Ricochet, which has to be on: a parried shot flies back as three needles"),
+    WARDING_RING("ring", EnergySkill.WARDING_RING, "With the skill key sneak and press the special: a ring on the ground parries the first blow or shot from any side and keeps poison off you"),
     RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
     CURSED_JUMP("jump", EnergySkill.CURSED_JUMP, "With the skill key hold the jump key: you charge, and jump high when you let go. A tap is the plain jump"),
     RUBBLE_CHUNK("chunk", EnergySkill.RUBBLE_CHUNK, "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block"),

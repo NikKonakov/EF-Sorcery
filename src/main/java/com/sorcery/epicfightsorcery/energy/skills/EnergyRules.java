@@ -130,6 +130,18 @@ public final class EnergyRules {
         return rested(now, usedAt, restTicks) ? Rest.OVER : new Rest(usedAt, usedAt + restTicks);
     }
 
+    /**
+     * The Warding Ring: how far it is from a place inside a circle to its edge, along a level way.
+     *
+     * @param x    the place, seen from the middle, and {@code z} with it
+     * @param wayX the way, one block long, and {@code wayZ} with it
+     */
+    public static double toTheEdge(double x, double z, double wayX, double wayZ, double reach) {
+        double along = x * wayX + z * wayZ;
+        double left = reach * reach - (x * x + z * z) + along * along;
+        return left <= 0.0 ? 0.0 : Math.max(0.0, Math.sqrt(left) - along);
+    }
+
     /** A number that cannot be used, such as NaN, counts as 0. */
     private static float atLeastZero(float value) {
         return value > 0.0F ? value : 0.0F;

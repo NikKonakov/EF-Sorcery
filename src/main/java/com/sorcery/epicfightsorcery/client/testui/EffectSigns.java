@@ -447,6 +447,19 @@ final class EffectSigns {
         ".........ss.",
         "............");
 
+    static final UiSign WARDING_RING = sign(
+        "............",
+        "............",
+        ".....vv.....",
+        ".....ww.....",
+        "..vvvwwvvv..",
+        ".v...ww...v.",
+        "v....ww....v",
+        "v..........v",
+        ".v........v.",
+        "..vvvvvvvv..",
+        "............",
+        "............");
     static final UiSign BORROWED_TIME = sign(
         "....vvvv....",
         "..vvwwwwvv..",
@@ -1392,6 +1405,7 @@ final class EffectSigns {
         signs.put(EffectSwitches.REDIRECT.shownName(), REDIRECT);
         signs.put(EffectSwitches.REBOUND.shownName(), REBOUND);
         signs.put(EffectSwitches.BORROWED_TIME.shownName(), BORROWED_TIME);
+        signs.put(EffectSwitches.WARDING_RING.shownName(), WARDING_RING);
         signs.put(EffectSwitches.PIERCE.shownName(), PIERCE);
         signs.put(EffectSwitches.RICOCHET.shownName(), RICOCHET);
         signs.put(EffectSwitches.RUBBLE.shownName(), RUBBLE);
@@ -1460,6 +1474,7 @@ final class EffectSigns {
         signs.put("Break free", BREAK_FREE);
         signs.put("Rebound", REBOUND);
         signs.put("Borrowed time", BORROWED_TIME);
+        signs.put("Warding ring", WARDING_RING);
         signs.put("Perfect dodge", DODGE);
         signs.put("Black Flash", FLASH);
         return signs;

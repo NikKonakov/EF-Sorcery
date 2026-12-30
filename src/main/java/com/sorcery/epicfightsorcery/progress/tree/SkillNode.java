@@ -33,7 +33,7 @@ public enum SkillNode {
     CURSED_SHROUD(TreeBranch.DEFENSE, 2, State.PLANNED),
     CURSED_PRESENCE(TreeBranch.DEFENSE, 2, State.PLANNED),
     OUTBURST(TreeBranch.DEFENSE, 3, State.BUILT),
-    WARDING_RING(TreeBranch.DEFENSE, 3, State.PLANNED),
+    WARDING_RING(TreeBranch.DEFENSE, 3, State.BUILT),
     AFTERIMAGE_FEINT(TreeBranch.DEFENSE, 3, State.PLANNED),
     CURSED_MEND(TreeBranch.DEFENSE, 4, State.PLANNED),
     BORROWED_TIME(TreeBranch.DEFENSE, 5, State.BUILT),

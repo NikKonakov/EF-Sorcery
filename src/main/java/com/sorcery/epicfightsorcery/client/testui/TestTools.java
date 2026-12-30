@@ -171,7 +171,8 @@ final class TestTools {
                 forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
             .row("", List.of(
                 forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
-                forSorcerers(serverSwitch("Off the wall", TestSwitch.REBOUND_OFF_WALL))))
+                forSorcerers(serverSwitch("Off the wall", TestSwitch.REBOUND_OFF_WALL)),
+                forSorcerers(serverSwitch("Warding ring", TestSwitch.WARDING_RING))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
@@ -260,6 +261,7 @@ final class TestTools {
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
+            .row("", List.of(EffectSwitches.WARDING_RING.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
             .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))

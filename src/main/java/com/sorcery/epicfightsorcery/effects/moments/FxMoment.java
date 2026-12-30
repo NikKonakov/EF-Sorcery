@@ -109,5 +109,9 @@ public enum FxMoment {
     /** That shot flies off with his blow. It is a new one, the first target, and it starts at the place; the direction is its way. */
     KEPT_SHOT_GOES,
     /** A shot that turned round at his arm leaves with these others beside it, all from the place. */
-    SHOT_SCATTERS
+    SHOT_SCATTERS,
+    /** The player has drawn a ring on the ground: the place is its middle, the reach its edge, and it lies there for the whole moment. */
+    RING_DRAWN,
+    /** That ring has parried something, at the place on its edge; the direction is the way out. From here on it only keeps effects off. */
+    RING_PARRIES
 }

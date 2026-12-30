@@ -175,6 +175,11 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue borrowedTimeSameEnemySeconds;
     public final ModConfigSpec.DoubleValue borrowedTimeHealth;
     public final ModConfigSpec.DoubleValue borrowedTimeRestSeconds;
+    public final ModConfigSpec.BooleanValue wardingRingOn;
+    public final ModConfigSpec.DoubleValue wardingRingPrice;
+    public final ModConfigSpec.DoubleValue wardingRingSeconds;
+    public final ModConfigSpec.DoubleValue wardingRingReach;
+    public final ModConfigSpec.DoubleValue wardingRingRestSeconds;
 
     EnergySkillsConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -688,6 +693,25 @@ public final class EnergySkillsConfig {
         debtorsFuryDamage = file.track(builder
             .comment("How many times the damage his own blows do while he owes.")
             .defineInRange("debtorsFuryDamage", 1.4, 1.0, 10.0));
+        builder.pop();
+
+        builder.comment("The Warding ring: with the skill key and the sneak key the special key draws a ring on the ground round him, in place of the stance of his style.",
+            "The first blow or shot that would hit him in it is parried by itself, from every side, and no harmful effect stays on him there.").push("wardingRing");
+        wardingRingOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("wardingRingOn", true));
+        wardingRingPrice = file.track(builder
+            .comment("Its price as a share of the full bar: 0.3 = 30 of 100.")
+            .defineInRange("wardingRingPrice", 0.3, 0.0, 1.0));
+        wardingRingSeconds = file.track(builder
+            .comment("Seconds the ring lies on the ground, also after it has parried.")
+            .defineInRange("wardingRingSeconds", 6.0, 0.5, 60.0));
+        wardingRingReach = file.track(builder
+            .comment("From its middle to its edge, in blocks. He has to stand inside.")
+            .defineInRange("wardingRingReach", 3.0, 1.0, 8.0));
+        wardingRingRestSeconds = file.track(builder
+            .comment("Seconds until he can draw the next one, from the moment this one is drawn.")
+            .defineInRange("wardingRingRestSeconds", 14.0, 0.0, 600.0));
         builder.pop();
 
         builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when it is let go. The longer it is held,",

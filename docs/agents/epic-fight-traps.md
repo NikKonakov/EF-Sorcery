@@ -26,6 +26,7 @@ Where Epic Fight 21.17.3 or Minecraft behaves in a way its names do not suggest,
 - Epic Fight's list of who was hit (`getCurrentlyActuallyHitEntities`) is emptied only when the first strike of the next clip begins. Whoever asks it earlier hears the targets of the last punch: call `removeHurtEntities()` when the move starts.
 - Whom a blow, a skill or an aim may meet is decided in `combat/rules/BlowTargets` and nowhere else: `isEnemy` for what spreads by itself, `isMeant` for what looks for somebody (an enemy, or a player he may fight), `mayHurt` for what takes the first one in its way, `isWorthAChase` for a leap that both sides work out. Do not ask `instanceof Enemy` or `canHarmPlayer` for a target yourself.
 - A blow that spreads over the floor goes through `combat/rules/FloorWave`: whom it reaches, the cracks, one hit without a limb. Do not call Epic Fight's `LevelUtil.circleSlamFracture` on the server: with the game rule mobGriefing it breaks every torch, flower and crop within the radius.
+- `LivingEntityPatch.tryHurt` answers `MISSED` for every hit a listener of `TAKE_DAMAGE_INCOME` has cancelled, whatever that listener gave to `setResult`: `BLOCKED` is read only from the event itself. A test asks whether the answer is `SUCCESS`, not whether it is `BLOCKED`.
 
 ## Stuns, pushes and knockdowns
 

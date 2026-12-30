@@ -227,6 +227,11 @@ class SorceryConfigTest {
         keys.put("energySkills.debtorsFury.debtorsFuryOn", true);
         keys.put("energySkills.debtorsFury.debtorsFuryPrice", 0.2);
         keys.put("energySkills.debtorsFury.debtorsFuryDamage", 1.4);
+        keys.put("energySkills.wardingRing.wardingRingOn", true);
+        keys.put("energySkills.wardingRing.wardingRingPrice", 0.3);
+        keys.put("energySkills.wardingRing.wardingRingSeconds", 6.0);
+        keys.put("energySkills.wardingRing.wardingRingReach", 3.0);
+        keys.put("energySkills.wardingRing.wardingRingRestSeconds", 14.0);
         keys.put("energySkills.cursedJump.cursedJumpOn", true);
         keys.put("energySkills.cursedJump.cursedJumpPrice", null);
         keys.put("energySkills.cursedJump.cursedJumpLeastPrice", null);

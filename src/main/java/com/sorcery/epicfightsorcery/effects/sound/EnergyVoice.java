@@ -29,7 +29,10 @@ public final class EnergyVoice {
         play(player, SorcerySounds.ENERGY_VOICE_HOLD.get(), 1.0F);
     }
 
-    /** Energy goes into something: into his legs for the quick dash, into the stone over his head, through one enemy into those beside him, into the sweep that will be an Outburst. */
+    /**
+     * Energy goes into something: into his legs for the quick dash, into the stone over his head, through one enemy into those beside him, into the sweep
+     * that will be an Outburst, into the ring on the ground.
+     */
     public static void flaresUp(ServerPlayer player) {
         play(player, SorcerySounds.ENERGY_VOICE_FLARE.get(), 1.0F);
     }
