@@ -7,6 +7,7 @@
     "epicfight_sorcery:outburst",
     "epicfight_sorcery:stored_pulse",
     "epicfight_sorcery:cursed_jump",
-    "epicfight_sorcery:wall_crush"
+    "epicfight_sorcery:wall_crush",
+    "epicfight_sorcery:sent_shot"
   ]
 }

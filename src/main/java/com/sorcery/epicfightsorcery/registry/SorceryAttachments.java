@@ -43,9 +43,11 @@ import com.sorcery.epicfightsorcery.energy.skills.CursedRunState;
 import com.sorcery.epicfightsorcery.energy.skills.Debt;
 import com.sorcery.epicfightsorcery.energy.skills.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.KeptShot;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.ReboundRules.AtTheWall;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
+import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
 import com.sorcery.epicfightsorcery.progress.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
@@ -226,6 +228,14 @@ public final class SorceryAttachments {
     /** {@code epicfight_sorcery:stored_pulse}: on the server, what the player's guard has kept of the blows it stopped, in points of health ({@code energy/skills/StoredPulse}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> STORED_PULSE =
         REGISTRY.register("stored_pulse", () -> AttachmentType.builder(() -> 0.0F).build());
+
+    /** {@code epicfight_sorcery:shot_in_orb}: on the server, the shot that waits at the player's shoulder ({@code energy/skills/KeptShot}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<KeptShot.InOrb>>> SHOT_IN_ORB =
+        REGISTRY.register("shot_in_orb", () -> AttachmentType.<Optional<KeptShot.InOrb>>builder(() -> Optional.empty()).build());
+
+    /** {@code epicfight_sorcery:sent_shot}: on the server, on a shot: how much of its damage it does since a player sent it off ({@code energy/skills/SentShot}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<SentShot.Strength>>> SENT_SHOT =
+        REGISTRY.register("sent_shot", () -> AttachmentType.<Optional<SentShot.Strength>>builder(() -> Optional.empty()).build());
 
     /** {@code epicfight_sorcery:held_still}: on the server, on somebody Epic Fight does not animate: ticks he is still held ({@code combat/rules/HeldStill}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HELD_STILL =

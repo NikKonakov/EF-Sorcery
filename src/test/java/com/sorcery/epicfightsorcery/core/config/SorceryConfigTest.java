@@ -149,6 +149,13 @@ class SorceryConfigTest {
         keys.put("energySkills.ricochet.ricochetPrice", 0.1);
         keys.put("energySkills.ricochet.ricochetReach", 16.0);
         keys.put("energySkills.ricochet.ricochetShooterReach", 48.0);
+        keys.put("energySkills.arrowCatch.arrowCatchOn", true);
+        keys.put("energySkills.arrowCatch.arrowCatchSeconds", 5.0);
+        keys.put("energySkills.arrowCatch.arrowCatchDamage", 2.5);
+        keys.put("energySkills.arrowCatch.arrowCatchStunSeconds", 0.5);
+        keys.put("energySkills.scatter.scatterOn", true);
+        keys.put("energySkills.scatter.scatterDegrees", 12.0);
+        keys.put("energySkills.scatter.scatterDamage", 0.5);
         keys.put("energySkills.pierce.pierceOn", true);
         keys.put("energySkills.pierce.piercePrice", 0.01);
         keys.put("energySkills.pierce.pierceShare", 0.2);
@@ -182,6 +189,7 @@ class SorceryConfigTest {
         keys.put("energySkills.rubble.rubbleOn", true);
         keys.put("energySkills.rubble.rubblePrice", 0.33);
         keys.put("energySkills.rubble.rubbleChunkPriceTimes", 1.5);
+        keys.put("energySkills.rubble.rubbleChunkArmorSeconds", 1.4);
         keys.put("energySkills.rubble.rubbleSpeed", 16.0);
         keys.put("energySkills.rubble.rubbleWiderAtHand", 0.25);
         keys.put("energySkills.rubble.rubbleWiderFar", 0.5);

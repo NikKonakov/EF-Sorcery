@@ -83,7 +83,7 @@ public final class EffectSwitches {
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
 
     public static final ClientSwitch PIERCE = ClientSwitch.of("pierce", "Pierce", "Violet rays out of the enemy he hit into those beside him, and what its variations show: the rings that close round him, the fist that grows");
-    public static final ClientSwitch RICOCHET = ClientSwitch.of("ricochet", "Ricochet", "Violet blocks at his palm as a shot turns round there, and the violet tail it flies off with");
+    public static final ClientSwitch RICOCHET = ClientSwitch.of("ricochet", "Ricochet", "Violet blocks at his palm as a shot turns round there, and the violet tail it flies off with; also the orb of the Arrow catch and the needles of Scatter");
     public static final ClientSwitch RUBBLE = ClientSwitch.of("rubble", "Rubble", "The violet square and the cracks where he tears the stone out, the veins that run through it as he charges it, and its pieces when it breaks. Only the picture: the stone itself is always seen");
 
     public static final ClientSwitch ON_THE_FLOOR = ClientSwitch.of("onfloor", "Energy on the floor", "Violet blocks where the wave of a Ground Blow with Focus runs, at the edge of the crater that stays, and where Base's second heel will come down");

@@ -214,6 +214,16 @@ public final class Rubble {
             && (playing.getAnimation().get().isLinkAnimation() || playing.getElapsedTime() < clip.form().releases()) ? Optional.of(clip.form()) : Optional.empty();
     }
 
+    /**
+     * Server. The big chunk is about to be thrown: from here on a blow still hurts him, but does not break it off, stagger or push him. It begins
+     * when the energy goes in, so the violet veins in the stone are the sign of it.
+     */
+    public static boolean isBeyondStopping(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return formHeLifts(patch).filter(form -> form == RubbleForm.CHUNK && !patch.getAnimator().getPlayerFor(null).getAnimation().get().isLinkAnimation()
+            && patch.getAnimator().getPlayerFor(null).getElapsedTime() >= form.releases() - SorceryConfig.ENERGY_SKILLS.rubbleChunkArmorSeconds.get().floatValue()).isPresent();
+    }
+
     /** Server, asked by the stone. The move that carried it is over: it falls to pieces and hurts nobody. */
     public static void crumbles(RubbleStone stone) {
         if (stone.thrower() != null && inHisHands(stone.thrower()) == stone) {
@@ -223,13 +233,15 @@ public final class Rubble {
         stone.discard();
     }
 
-    /** A blow that hurts him before the throw breaks it off, also one that would not stagger him or that golden hearts take. Fire, poison and a fall do not. */
+    /** A blow that hurts him before the throw breaks it off (the big chunk only until {@link #isBeyondStopping}), also one that would not stagger him or that golden hearts take. Fire, poison and a fall do not. */
     private static void afterABlow(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player
                 && event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F
                 && event.getSource().getEntity() instanceof Entity attacker && attacker != player) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            if (formHeLifts(patch).isPresent()) {
+            if (isBeyondStopping(player)) {
+                FightLog.note(player, "Rubble: a blow does not stop the big chunk any more.");
+            } else if (formHeLifts(patch).isPresent()) {
                 fallsOn(player, attacker);
                 breaksOff(patch, "a blow");
             }

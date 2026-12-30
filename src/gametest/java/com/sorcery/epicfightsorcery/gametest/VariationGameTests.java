@@ -392,7 +392,7 @@ public final class VariationGameTests {
     }
 
     /** Plays a hit from start to end at whoever stands there. No stand-in is moved by his clip. */
-    private static void swing(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+    static void swing(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
         ServerPlayer player = patch.getOriginal();
         Vec3 field = SpecialMoveGameTests.FIELD;
         player.moveTo(field.x, field.y, field.z, 0.0F, 0.0F);

@@ -350,6 +350,29 @@ public final class SpecialFx {
         aboutOthers(player, List.of(attacker), FxMoment.WAS_READY, Vec3.ZERO, goesPast ? 1 : 0, 0.0F, 0);
     }
 
+    /** Server. A parried shot stops at his arm and waits at his shoulder. @param ticks until it falls apart by itself */
+    public static void shotKept(ServerPlayer player, Entity shot, Vec3 arm, int ticks) {
+        ofShots(player, List.of(shot), FxMoment.SHOT_KEPT, arm, Vec3.ZERO, ticks);
+    }
+
+    /** Server. The shot that waited flies off with his blow. @param goes its way, one block long */
+    public static void keptShotGoes(ServerPlayer player, Entity shot, Vec3 from, Vec3 goes) {
+        ofShots(player, List.of(shot), FxMoment.KEPT_SHOT_GOES, from, goes, 0);
+    }
+
+    /** Server. A shot that turned round at his arm has split: these fly beside it. */
+    public static void shotScatters(ServerPlayer player, List<? extends Entity> needles, Vec3 from) {
+        ofShots(player, needles, FxMoment.SHOT_SCATTERS, from, Vec3.ZERO, 0);
+    }
+
+    private static void ofShots(ServerPlayer player, List<? extends Entity> shots, FxMoment moment, Vec3 place, Vec3 way, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, shots.stream().map(Entity::getId).toList(),
+                place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
     /** Server. The guard of this player has kept a part of this one's blow. */
     public static void blowKept(ServerPlayer player, Entity attacker) {
         aboutAnother(player, attacker, FxMoment.BLOW_KEPT, 0);

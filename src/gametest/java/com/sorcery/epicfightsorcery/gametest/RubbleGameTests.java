@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -184,6 +185,44 @@ public final class RubbleGameTests {
         leave(again);
         helper.assertTrue(fireLeavesIt && over && free && onHim && notFromFar, "fire leaves it: " + fireLeavesIt + ", a blow breaks it off: " + over + ", nothing paid: " + free
             + ", it stuns whoever struck and does not hurt him: " + onHim + ", not from far: " + notFromFar);
+        helper.succeed();
+    }
+
+    /**
+     * The big chunk: until the energy goes in a blow breaks it off like the small stone, and from then on it hurts him and he throws all the same.
+     * Nothing protects the small stone at any time.
+     */
+    @GameTest(template = "empty")
+    public static void onceChargedNoBlowStopsTheBigChunk(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (RubbleForm form : RubbleForm.values()) {
+            for (boolean early : new boolean[] {true, false}) {
+                ServerPlayerPatch patch = lifter(helper, FightingStyle.BRACED, 1.0F);
+                ServerPlayer player = patch.getOriginal();
+                if (form == RubbleForm.CHUNK && !TestSwitch.RUBBLE_CHUNK.flip(player)) {
+                    wrong.add("the switch did not give him the chunk");
+                }
+                Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+                float full = energy(player);
+                DefenseGameTests.specialKey(patch);
+                RubbleStone stone = tornOut(patch);
+                for (int tick = 0; tick < MORE_TICKS_THAN_THE_MOVE && !early && energy(player) == full; tick++) {
+                    patch.preTick();
+                }
+                // The tick in which the energy goes in may be the one before the protection begins.
+                patch.preTick();
+                boolean meant = form == RubbleForm.CHUNK && !early;
+                boolean protectedNow = SpecialProtection.cannotBeBrokenOff(player);
+                CommonHooks.onLivingDamagePost(player, new DamageContainer(player.damageSources().mobAttack(zombie), 1.0F));
+                boolean goesOn = stone != null && !stone.isRemoved() && lifts(patch, form);
+                if (stone == null || protectedNow != meant || goesOn != meant) {
+                    wrong.add(form + (early ? " before" : " after") + " the charge: protected " + protectedNow + ", goes on after a blow " + goesOn);
+                }
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

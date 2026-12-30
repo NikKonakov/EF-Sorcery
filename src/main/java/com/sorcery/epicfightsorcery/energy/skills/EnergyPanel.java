@@ -54,6 +54,8 @@ public final class EnergyPanel {
             case BLAST_ESCAPE, PHANTOM_SLIP -> player -> "as he breaks free";
             case PHANTOM_WALL, WALL_CRUSH -> player -> "part of Rebound";
             case ANY_BLOOD_PAYS, DEBTORS_FURY -> player -> "part of Borrowed time";
+            case ARROW_CATCH -> KeptShot::panelWords;
+            case SCATTER -> player -> "part of Ricochet";
         };
     }
 }

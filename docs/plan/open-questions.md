@@ -65,4 +65,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | Crushing Touch: is a guard that wears down three times as fast enough, or should it do more against armor? A bare hand hardly meets armor in Epic Fight, so half of it is little | [472](decisions/401-500.md) |
 | Phantom Slip: is it enough to go through bodies for 0.8 s, or should blows miss him too in that time? And may the Instant Pulse and the plain Zone share one rest of 14 s? | [473](decisions/401-500.md) |
 | Wall Crush with less than its 30 energy: nothing at all, as now, or the plain bounce of Rebound for 20? And should Any Blood Pays save you from a deadly fall or from lava too? | [474](decisions/401-500.md) |
+| Arrow Catch: may a blow into the air send the shot off, as now, or should it wait until a blow meets somebody? And should it keep a trident too? | [475](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

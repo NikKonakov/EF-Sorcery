@@ -57,6 +57,10 @@ class TreeDraftTest {
         this.draft.turnVariation(SkillNode.RICOCHET, one -> true);
         assertEquals(SkillTree.of(SkillNode.RICOCHET), this.draft.wanted());
         this.draft.turnVariation(SkillNode.RICOCHET, one -> true);
+        assertEquals(SkillTree.of(SkillNode.RICOCHET).with(SkillVariation.ARROW_CATCH), this.draft.wanted());
+        this.draft.turnVariation(SkillNode.RICOCHET, one -> true);
+        assertEquals(SkillTree.of(SkillNode.RICOCHET).with(SkillVariation.SCATTER), this.draft.wanted());
+        this.draft.turnVariation(SkillNode.RICOCHET, one -> true);
         assertEquals(his, this.draft.wanted());
         this.click(SkillNode.RICOCHET, StyleStep.ECHO);
         this.click(SkillNode.RICOCHET, StyleStep.ECHO);

@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
 import com.sorcery.epicfightsorcery.combat.rules.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +37,8 @@ public final class SpecialProtection {
      */
     public static boolean cannotBeBrokenOff(LivingEntity target) {
         return target instanceof ServerPlayer player && player.isAlive()
-            && (protectionOf(player) != Protection.NONE || standsFirm(player) || isInAZone(player) || ofHisOrdinaryHit(player) != Protection.NONE);
+            && (protectionOf(player) != Protection.NONE || standsFirm(player) || isInAZone(player) || ofHisOrdinaryHit(player) != Protection.NONE
+                || Rubble.isBeyondStopping(player));
     }
 
     private static boolean isInAZone(ServerPlayer player) {

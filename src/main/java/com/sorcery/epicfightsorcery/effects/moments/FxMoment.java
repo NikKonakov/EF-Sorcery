@@ -103,5 +103,11 @@ public enum FxMoment {
     /** A seal in the air behind the first target sends him back; the direction is the way he flew. */
     SEAL_THROWS_BACK,
     /** A wall holds the first target for the ticks of the moment; the direction is the way he flew into it. */
-    PINNED_TO_WALL
+    PINNED_TO_WALL,
+    /** The first target is a shot he has parried: it stops at his arm, the place, and waits at his shoulder for the rest of the moment. */
+    SHOT_KEPT,
+    /** That shot flies off with his blow. It is a new one, the first target, and it starts at the place; the direction is its way. */
+    KEPT_SHOT_GOES,
+    /** A shot that turned round at his arm leaves with these others beside it, all from the place. */
+    SHOT_SCATTERS
 }

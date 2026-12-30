@@ -5,14 +5,19 @@ import com.sorcery.epicfightsorcery.combat.guard.ParryTimer;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.KeptShot;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
+import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +26,7 @@ import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -352,6 +358,151 @@ public final class RicochetGameTests {
             helper.assertTrue(his && hisHit && givenBack && lost > 0.0F && pickup == AbstractArrow.Pickup.DISALLOWED,
                 type + ": his " + his + ", the hit is his " + hisHit + ", the archer lost " + lost + ", given back " + givenBack + ", pickup " + pickup);
         }
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Its variations
+    // =====================================================================
+
+    /** What a shot of these tests does by itself: a plain arrow that flies two blocks a tick. */
+    private static final float AN_ARROW = 4.0F;
+
+    private static Shot trying(GameTestHelper helper, TestSwitch variation) {
+        Shot shot = new Shot(helper, FightingStyle.BRACED, true);
+        shot.player.removeData(SorceryAttachments.SHOT_IN_ORB);
+        if (!variation.isOn(shot.player)) {
+            helper.assertTrue(variation.flip(shot.player), "the switch did not give him " + variation.shownName());
+        }
+        return shot;
+    }
+
+    private static void leaves(Shot shot, TestSwitch variation) {
+        his(shot).forEach(Projectile::discard);
+        shot.archer.discard();
+        shot.player.removeData(SorceryAttachments.SHOT_IN_ORB);
+        if (variation.isOn(shot.player)) {
+            variation.flip(shot.player);
+        }
+        SkillKey.setHeld(shot.player, false);
+        DefenseGameTests.leave(shot.patch);
+    }
+
+    /** An arrow of the archer comes and is parried. It is at his arm for as long as it turns there. */
+    private static Projectile parried(Shot shot) {
+        Projectile arrow = DefenseGameTests.shot(shot.helper, EntityType.ARROW, shot.archer, shot.player, 5.0);
+        DefenseGameTests.looksOut(shot.player);
+        DefenseGameTests.impact(arrow, shot.player);
+        return arrow;
+    }
+
+    private static List<AbstractArrow> his(Shot shot) {
+        return shot.player.level().getEntitiesOfClass(AbstractArrow.class, shot.player.getBoundingBox().inflate(12.0), arrow -> arrow.isAlive() && arrow.getOwner() == shot.player);
+    }
+
+    private static void fly(List<AbstractArrow> arrows) {
+        for (int tick = 0; tick < FLIES_FOR; tick++) {
+            arrows.stream().filter(Projectile::isAlive).forEach(arrow -> {
+                arrow.setOldPosAndRot();
+                arrow.tick();
+            });
+        }
+    }
+
+    /**
+     * Arrow catch: the arrow leaves the world for the price of a Ricochet, also with nobody to send it to. The next one goes back as ever, because his
+     * shoulder is taken. His next blow sends the first one off with more than twice its damage, past a shield, and whoever it meets is stunned.
+     */
+    @GameTest(template = "empty")
+    public static void theArrowCatchKeepsAShotForHisNextBlow(GameTestHelper helper) {
+        Shot shot = trying(helper, TestSwitch.ARROW_CATCH);
+        float full = SorceryPlayers.get(shot.player).getCursedEnergy();
+        double ahead = shot.archer.getZ();
+        shot.archer.setPos(shot.archer.getX(), shot.archer.getY(), shot.player.getZ() - 6.0);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        Projectile first = parried(shot);
+        boolean shown = DefenseGameTests.wasShown(FxMoment.SHOT_KEPT, shownBefore);
+        Ricochet.tick();
+        Ricochet.tick();
+        boolean kept = first.isRemoved() && KeptShot.waits(shot.player);
+        float paid = full - SorceryPlayers.get(shot.player).getCursedEnergy();
+
+        shot.archer.setPos(shot.archer.getX(), shot.archer.getY(), ahead);
+        boolean hasRoom = KeptShot.waits(shot.player);
+        Projectile second = DefenseGameTests.shot(helper, EntityType.ARROW, shot.archer, shot.player, 5.0);
+        boolean goesBack = hasRoom && Ricochet.comes(shot.player, second);
+        shot.archer.setPos(shot.archer.getX(), shot.archer.getY(), shot.player.getZ() - 6.0);
+        boolean butNotKept = !Ricochet.comes(shot.player, second);
+        second.discard();
+        shot.archer.setPos(shot.archer.getX(), shot.archer.getY(), ahead);
+
+        VariationGameTests.swing(shot.patch, SorceryStyleHits.of(FightingStyle.BRACED).combo().get(0));
+        List<AbstractArrow> spear = his(shot);
+        boolean gone = spear.size() == 1 && !KeptShot.waits(shot.player);
+        fly(spear);
+        float lost = DefenseGameTests.TOUGH - shot.archer.getHealth();
+        float meant = AN_ARROW * SorceryConfig.ENERGY_SKILLS.arrowCatchDamage.get().floatValue();
+        DamageSource hit = shot.archer.getLastDamageSource();
+        boolean pastAShield = hit != null && hit.is(SentShot.DAMAGE_TYPE) && hit.is(DamageTypeTags.BYPASSES_SHIELD) && hit.getEntity() == shot.player;
+        boolean stunned = TrainingDummy.isStunned(shot.archer);
+        leaves(shot, TestSwitch.ARROW_CATCH);
+        helper.assertTrue(shown && kept && Math.abs(paid - price()) < CLOSE, "shown " + shown + ", kept " + kept + ", paid " + paid + " of " + price());
+        helper.assertTrue(goesBack && butNotKept, "a second shot goes back " + goesBack + " and is not kept " + butNotKept);
+        helper.assertTrue(gone && Math.abs(lost - meant) < CLOSE && pastAShield && stunned,
+            "arrows that left with the blow " + spear.size() + ", the archer lost " + lost + " of " + meant + ", past a shield " + pastAShield + ", stunned " + stunned);
+        helper.succeed();
+    }
+
+    /** The shot in the orb falls apart when its time is over, and the next blow is one like any other. */
+    @GameTest(template = "empty")
+    public static void theShotInTheOrbFallsApart(GameTestHelper helper) {
+        Shot shot = trying(helper, TestSwitch.ARROW_CATCH);
+        parried(shot);
+        Ricochet.tick();
+        Ricochet.tick();
+        KeptShot.look(shot.player);
+        boolean waits = KeptShot.waits(shot.player);
+        // The world's clock stands still inside a test, so its time comes to it.
+        shot.player.setData(SorceryAttachments.SHOT_IN_ORB, shot.player.getData(SorceryAttachments.SHOT_IN_ORB)
+            .map(orb -> new KeptShot.InOrb(orb.type(), orb.written(), orb.speed(), helper.getLevel().getGameTime())));
+        KeptShot.look(shot.player);
+        boolean over = !KeptShot.waits(shot.player);
+        VariationGameTests.swing(shot.patch, SorceryStyleHits.of(FightingStyle.BRACED).combo().get(0));
+        int left = his(shot).size();
+        leaves(shot, TestSwitch.ARROW_CATCH);
+        helper.assertTrue(waits && over && left == 0, "waits at first " + waits + ", falls apart " + over + ", arrows that left with the blow " + left);
+        helper.succeed();
+    }
+
+    /**
+     * Scatter: three needles, each with a part of the arrow's damage. From far only the middle one meets the archer, near him all three do. The two
+     * others are no arrows to pick up.
+     */
+    @GameTest(template = "empty")
+    public static void theScatterSendsThreeNeedlesBack(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (double[] near : new double[][] {{6.0, 1.0}, {1.6, 3.0}}) {
+            Shot shot = trying(helper, TestSwitch.SCATTER);
+            shot.archer.setPos(shot.player.position().add(0.0, 0.0, near[0]));
+            SpecialFxPayload shownBefore = SpecialFx.lastSent();
+            Projectile arrow = DefenseGameTests.shot(helper, EntityType.ARROW, shot.archer, shot.player, 5.0);
+            ((AbstractArrow) arrow).pickup = AbstractArrow.Pickup.ALLOWED;
+            DefenseGameTests.looksOut(shot.player);
+            DefenseGameTests.impact(arrow, shot.player);
+            Ricochet.tick();
+            Ricochet.tick();
+            boolean shown = DefenseGameTests.wasShown(FxMoment.SHOT_SCATTERS, shownBefore);
+            List<AbstractArrow> needles = his(shot);
+            long loot = needles.stream().filter(needle -> needle.pickup == AbstractArrow.Pickup.ALLOWED).count();
+            fly(needles);
+            float lost = DefenseGameTests.TOUGH - shot.archer.getHealth();
+            float meant = (float) near[1] * AN_ARROW * SorceryConfig.ENERGY_SKILLS.scatterDamage.get().floatValue();
+            if (!shown || needles.size() != 3 || loot != 1 || Math.abs(lost - meant) > CLOSE) {
+                wrong.add("the archer at " + near[0] + ": shown " + shown + ", needles " + needles.size() + ", to pick up " + loot + ", he lost " + lost + " of " + meant);
+            }
+            leaves(shot, TestSwitch.SCATTER);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 }

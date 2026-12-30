@@ -148,6 +148,9 @@ final class TestTools {
             .row("", List.of(
                 forSorcerers(serverSwitch("Any blood", TestSwitch.ANY_BLOOD_PAYS)),
                 forSorcerers(serverSwitch("Fury", TestSwitch.DEBTORS_FURY))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Arrow catch", TestSwitch.ARROW_CATCH)),
+                forSorcerers(serverSwitch("Scatter", TestSwitch.SCATTER))))
             .row("Movement", List.of(
                 forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
                 forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),

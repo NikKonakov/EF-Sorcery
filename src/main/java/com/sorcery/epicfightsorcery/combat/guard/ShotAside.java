@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
+import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
 import java.util.Map;
@@ -192,7 +193,7 @@ final class ShotAside {
     private static boolean isGuardedFrom(ServerPlayerPatch patch, Projectile shot) {
         ServerPlayer player = patch.getOriginal();
         if (!SorceryConfig.GUARD.shotsWavedAside.get() || !(patch.getHoldingSkill() instanceof CeGuardSkill) || player.getAbilities().invulnerable
-                || shot.getOwner() == player || Ricochet.isHeld(shot) || shot.getType().is(SorceryTags.NOT_WAVED_ASIDE) || StyleDodgeSkill.styleOf(patch).isEmpty()) {
+                || shot.getOwner() == player || Ricochet.isHeld(shot) || SentShot.isSpear(shot) || shot.getType().is(SorceryTags.NOT_WAVED_ASIDE) || StyleDodgeSkill.styleOf(patch).isEmpty()) {
             return false;
         }
         // "From the front" is measured by where he looks.

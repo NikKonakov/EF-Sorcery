@@ -81,7 +81,11 @@ public enum EnergySkill {
     /** A variation of Borrowed Time: it saves him from blasts and magic too, and blows on any enemy pay. It runs at the price of the skill itself. */
     ANY_BLOOD_PAYS("Any blood pays", SkillVariation.ANY_BLOOD_PAYS, SorceryConfig.ENERGY_SKILLS.anyBloodPaysOn, SorceryConfig.ENERGY_SKILLS.borrowedTimePrice),
     /** A variation of Borrowed Time: the clock runs faster, and he strikes harder and does not tire while he owes. */
-    DEBTORS_FURY("Debtor's fury", SkillVariation.DEBTORS_FURY, SorceryConfig.ENERGY_SKILLS.debtorsFuryOn, SorceryConfig.ENERGY_SKILLS.debtorsFuryPrice);
+    DEBTORS_FURY("Debtor's fury", SkillVariation.DEBTORS_FURY, SorceryConfig.ENERGY_SKILLS.debtorsFuryOn, SorceryConfig.ENERGY_SKILLS.debtorsFuryPrice),
+    /** A variation of the Ricochet: the shot waits at his shoulder, and his next blow sends it off through any guard ({@link KeptShot}). At the price of the Ricochet. */
+    ARROW_CATCH("Arrow catch", SkillVariation.ARROW_CATCH, SorceryConfig.ENERGY_SKILLS.arrowCatchOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
+    /** A variation of the Ricochet: the shot flies back as three needles. At the price of the Ricochet. */
+    SCATTER("Scatter", SkillVariation.SCATTER, SorceryConfig.ENERGY_SKILLS.scatterOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -158,7 +162,7 @@ public enum EnergySkill {
     public boolean isPartOfAnother() {
         return switch (this) {
             case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH, IMPLOSION, INSTANT_PULSE, BLAST_ESCAPE,
-                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY -> true;
+                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY, ARROW_CATCH, SCATTER -> true;
             default -> false;
         };
     }

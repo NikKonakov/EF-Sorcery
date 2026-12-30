@@ -72,6 +72,13 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue ricochetPrice;
     public final ModConfigSpec.DoubleValue ricochetReach;
     public final ModConfigSpec.DoubleValue ricochetShooterReach;
+    public final ModConfigSpec.BooleanValue arrowCatchOn;
+    public final ModConfigSpec.DoubleValue arrowCatchSeconds;
+    public final ModConfigSpec.DoubleValue arrowCatchDamage;
+    public final ModConfigSpec.DoubleValue arrowCatchStunSeconds;
+    public final ModConfigSpec.BooleanValue scatterOn;
+    public final ModConfigSpec.DoubleValue scatterDegrees;
+    public final ModConfigSpec.DoubleValue scatterDamage;
 
     public final ModConfigSpec.BooleanValue pierceOn;
     public final ModConfigSpec.DoubleValue piercePrice;
@@ -119,6 +126,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.BooleanValue rubbleOn;
     public final ModConfigSpec.DoubleValue rubblePrice;
     public final ModConfigSpec.DoubleValue rubbleChunkPriceTimes;
+    public final ModConfigSpec.DoubleValue rubbleChunkArmorSeconds;
     public final ModConfigSpec.DoubleValue rubbleSpeed;
     public final ModConfigSpec.DoubleValue rubbleWiderAtHand;
     public final ModConfigSpec.DoubleValue rubbleWiderFar;
@@ -386,6 +394,34 @@ public final class EnergySkillsConfig {
             .defineInRange("ricochetShooterReach", 48.0, 0.0, 128.0));
         builder.pop();
 
+        builder.comment("The Arrow catch, a variation of Ricochet: a parried shot waits in an orb at his shoulder, and his next blow with the bare hand sends it off.",
+            "No guard and no shield stops it. Price and reach are the values of Ricochet.").push("arrowCatch");
+        arrowCatchOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("arrowCatchOn", true));
+        arrowCatchSeconds = file.track(builder
+            .comment("Seconds the shot waits before it falls apart.")
+            .defineInRange("arrowCatchSeconds", 5.0, 0.5, 60.0));
+        arrowCatchDamage = file.track(builder
+            .comment("How many times its own damage the shot does.")
+            .defineInRange("arrowCatchDamage", 2.5, 0.0, 20.0));
+        arrowCatchStunSeconds = file.track(builder
+            .comment("Seconds whoever it meets stands still. 0 = not at all.")
+            .defineInRange("arrowCatchStunSeconds", 0.5, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Scatter, a variation of Ricochet: the shot flies back as three needles side by side.", "Price and reach are the values of Ricochet.").push("scatter");
+        scatterOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("scatterOn", true));
+        scatterDegrees = file.track(builder
+            .comment("Degrees between one needle and the next.")
+            .defineInRange("scatterDegrees", 12.0, 0.0, 45.0));
+        scatterDamage = file.track(builder
+            .comment("How many times the damage of the shot each needle does. Close to him all three may meet the same enemy.")
+            .defineInRange("scatterDamage", 0.5, 0.0, 10.0));
+        builder.pop();
+
         builder.comment("Pierce: an ordinary attack with the skill key on goes through the enemy it hits, and the enemies beside him take a small share of it.",
             "They flinch and are not pushed, and it is no blow of the player: no Focus, no energy. With nobody beside him nothing is paid.").push("pierce");
         pierceOn = file.track(builder
@@ -512,6 +548,9 @@ public final class EnergySkillsConfig {
         rubbleChunkPriceTimes = file.track(builder
             .comment("How many times that price the big chunk costs: 1.5 = half of the bar.")
             .defineInRange("rubbleChunkPriceTimes", 1.5, 0.0, 10.0));
+        rubbleChunkArmorSeconds = file.track(builder
+            .comment("The last seconds before the throw in which a blow does not stop the big chunk any more, nor stagger or push him. 1.4 = since the energy goes into the stone.")
+            .defineInRange("rubbleChunkArmorSeconds", 1.4, 0.0, 4.0));
         rubbleSpeed = file.track(builder
             .comment("How fast the stone flies, in blocks a second. With 16 it comes about 15 blocks far on level ground.")
             .defineInRange("rubbleSpeed", 16.0, 1.0, 60.0));

@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -48,6 +50,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <p>
  * Arrows, tridents, what is thrown like a snowball, the fireballs of a blaze and a ghast and the spit of a llama come back. Whatever else has a flight
  * of its own goes aside. A blaze and a ghast do not burn, but their own fireball hurts them when it comes back ({@link #burnsHimAfterAll}).
+ * <p>
+ * Two of its variations do something else with the shot once it is at his arm: with the Arrow Catch it waits at his shoulder for his next blow
+ * ({@link KeptShot}), with Scatter it leaves as three needles ({@link #splits}). The third, Redirect, is for blows ({@link Redirect}).
  */
 public final class Ricochet {
     private Ricochet() {}
@@ -73,20 +78,20 @@ public final class Ricochet {
     private static final double HAS_HIT = 0.2;
 
     /** A shot the guard has taken for this skill and that is not at his arm yet. */
-    private record Taken(LivingEntity target, boolean rightArm) {}
+    private record Taken(@Nullable LivingEntity target, boolean rightArm) {}
 
-    /** A shot at his arm. */
+    /** A shot at his arm. Without a target it goes nowhere from there: it is kept ({@link KeptShot}). */
     private static final class Held {
         private final Projectile shot;
         private final ServerPlayer player;
-        private final LivingEntity target;
+        @Nullable private final LivingEntity target;
         private final Vec3 arm;
         /** The way it came and how fast, in blocks a tick. */
         private final Vec3 came;
         private final double speed;
         private int ticks;
 
-        private Held(Projectile shot, ServerPlayer player, LivingEntity target, Vec3 arm) {
+        private Held(Projectile shot, ServerPlayer player, @Nullable LivingEntity target, Vec3 arm) {
             this.shot = shot;
             this.player = player;
             this.target = target;
@@ -123,7 +128,12 @@ public final class Ricochet {
     /** Server. Would a parry of this shot send it back now? Asks only. */
     public static boolean comes(ServerPlayer player, Projectile shot) {
         return EnergyRules.comes(EnergySkill.RICOCHET.has(player), SkillKey.isOn(player), EnergySkill.RICOCHET.canPay(player))
-            && canComeBack(shot) && whoGetsIt(player, shot).isPresent();
+            && (canCatch(player, shot) || canComeBack(shot) && whoGetsIt(player, shot).isPresent());
+    }
+
+    /** With the Arrow Catch, when his shoulder is free and no other shot is on its way to it from his arm. */
+    private static boolean canCatch(ServerPlayer player, Projectile shot) {
+        return KeptShot.canKeep(player, shot) && HELD.stream().noneMatch(held -> held.player == player && held.target == null);
     }
 
     private static boolean canComeBack(Projectile shot) {
@@ -141,8 +151,8 @@ public final class Ricochet {
         if (!comes(player, shot)) {
             return Optional.empty();
         }
-        LivingEntity target = whoGetsIt(player, shot).orElseThrow();
-        double degrees = Mth.wrapDegrees(SpecialPaths.yawTo(player, target) - patch.getYRot());
+        LivingEntity target = canCatch(player, shot) ? null : whoGetsIt(player, shot).orElseThrow();
+        double degrees = target == null ? 0.0 : Mth.wrapDegrees(SpecialPaths.yawTo(player, target) - patch.getYRot());
         boolean aside = RicochetRules.isToTheSide(degrees);
         boolean onTheRight = StyleDefense.isMetOnTheRight(patch, shot);
         boolean rightArm = aside ? degrees > 0.0 : onTheRight;
@@ -188,16 +198,23 @@ public final class Ricochet {
      */
     public static Optional<Vec3> turnsRound(ServerPlayerPatch patch, Projectile shot) {
         Taken taken = TAKEN.remove(shot);
-        if (taken == null || !EnergySkill.RICOCHET.pay(patch.getOriginal())) {
+        ServerPlayer player = patch.getOriginal();
+        // Two shots at once were both taken to be kept, and only one has room.
+        boolean isKept = taken != null && taken.target() == null && canCatch(player, shot);
+        LivingEntity target = taken == null || isKept ? null : Optional.ofNullable(taken.target()).or(() -> whoGetsIt(player, shot)).orElse(null);
+        if (!isKept && target == null || !EnergySkill.RICOCHET.pay(player)) {
             return Optional.empty();
         }
-        ServerPlayer player = patch.getOriginal();
         Vec3 arm = player.position().add(SpecialPaths.ahead(patch.getYRot()).scale(MEETS_AHEAD))
             .add(StyleDefense.toTheRight(patch.getYRot()).scale(taken.rightArm() ? MEETS_BESIDE : -MEETS_BESIDE)).add(0.0, MEETS_HIGH, 0.0);
-        Held held = new Held(shot, player, taken.target(), arm);
+        Held held = new Held(shot, player, target, arm);
         becomesHis(shot, player);
         HELD.add(held);
-        SpecialFx.shotTurnsRound(player, shot, held.target, arm, middleOf(held.target).subtract(arm).normalize(), held.speed);
+        if (target == null) {
+            SpecialFx.shotKept(player, shot, arm, TURNS_FOR + KeptShot.ticks());
+        } else {
+            SpecialFx.shotTurnsRound(player, shot, target, arm, middleOf(target).subtract(arm).normalize(), held.speed);
+        }
         EnergyVoice.takesHold(player);
         turns(held);
         return Optional.of(arm);
@@ -205,19 +222,21 @@ public final class Ricochet {
 
     private static void becomesHis(Projectile shot, ServerPlayer player) {
         Entity before = shot.getOwner();
-        if (shot instanceof AbstractArrow arrow) {
-            // The game lets a player pick up every arrow of his own. A skeleton's arrow stays one that nobody can.
-            AbstractArrow.Pickup pickup = arrow.pickup;
-            shot.setOwner(player);
-            arrow.pickup = pickup;
-        } else {
-            shot.setOwner(player);
-        }
+        belongsTo(shot, player);
         if (shot instanceof Fireball fireball) {
             SENT_BACK.add(fireball);
         }
         if (shot instanceof ThrownTrident trident && before != null) {
             LENT.add(new Lent(trident, before));
+        }
+    }
+
+    /** The game lets a player pick up every arrow of his own. A skeleton's arrow stays one that nobody can. */
+    static void belongsTo(Projectile shot, ServerPlayer player) {
+        AbstractArrow.Pickup pickup = shot instanceof AbstractArrow arrow ? arrow.pickup : null;
+        shot.setOwner(player);
+        if (shot instanceof AbstractArrow arrow) {
+            arrow.pickup = pickup;
         }
     }
 
@@ -242,7 +261,11 @@ public final class Ricochet {
                 HELD.remove(held);
             } else if (held.ticks >= TURNS_FOR) {
                 HELD.remove(held);
-                leaves(held);
+                if (held.target == null) {
+                    KeptShot.keeps(held.player, held.shot, held.speed);
+                } else {
+                    leaves(held, held.target);
+                }
             } else {
                 turns(held);
             }
@@ -265,25 +288,60 @@ public final class Ricochet {
     /** One tick at his arm: from the way it came over the top to the way it goes. */
     private static void turns(Held held) {
         double share = (held.ticks + 1.0) / (TURNS_FOR + 1.0);
-        Vec3 goes = middleOf(held.target).subtract(held.arm).normalize();
+        Vec3 goes = held.target == null ? SpecialPaths.ahead(held.player.getYRot()) : middleOf(held.target).subtract(held.arm).normalize();
         Vec3 points = held.came.scale(1.0 - share).add(goes.scale(share)).add(0.0, OVER_THE_TOP * Math.sin(share * Math.PI), 0.0);
         moves(held.shot, held.arm, points.normalize().scale(HARDLY_MOVES));
     }
 
     /** His palm drives it off. It is aimed at where the enemy will be when it is there. */
-    private static void leaves(Held held) {
-        LivingEntity target = held.target.isAlive() ? held.target : whoGetsIt(held.player, held.shot).orElse(held.target);
+    private static void leaves(Held held, LivingEntity meant) {
+        LivingEntity target = meant.isAlive() ? meant : whoGetsIt(held.player, held.shot).orElse(meant);
         Vec3 from = startsAt(held, target);
+        Vec3 motion = wayTo(from, target, held.speed, held.shot.getGravity());
+        moves(held.shot, from, motion);
+        FightLog.note(held.player, "Ricochet: " + held.shot.getName().getString() + " goes into " + target.getName().getString() + ".");
+        if (EnergySkill.SCATTER.has(held.player) && SentShot.isSimple(held.shot)) {
+            splits(held, from, motion);
+        }
+    }
+
+    /**
+     * Scatter, a variation: the shot leaves as three needles side by side, the middle one on the way it would have gone alone. Each does a part of
+     * its damage. The two others are nobody's arrows and cannot be picked up.
+     */
+    private static void splits(Held held, Vec3 from, Vec3 motion) {
+        SentShot.Strength strength = new SentShot.Strength(SorceryConfig.ENERGY_SKILLS.scatterDamage.get().floatValue(), false, 0.0F);
+        SentShot.sendsOff(held.shot, strength);
+        CompoundTag written = SentShot.written(held.shot);
+        float turn = (float) Math.toRadians(SorceryConfig.ENERGY_SKILLS.scatterDegrees.get());
+        List<Projectile> needles = new ArrayList<>();
+        for (float side : new float[] {-turn, turn}) {
+            Projectile needle = SentShot.madeFrom(held.shot.getType(), written, held.player);
+            if (needle != null) {
+                if (needle instanceof AbstractArrow arrow) {
+                    arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+                }
+                moves(needle, from, motion.yRot(side));
+                SentShot.sendsOff(needle, strength);
+                held.player.level().addFreshEntity(needle);
+                needles.add(needle);
+            }
+        }
+        if (!needles.isEmpty()) {
+            SpecialFx.shotScatters(held.player, needles, from);
+        }
+    }
+
+    /** Which way and how fast a shot has to start here to meet him: at where he will be when it is there. */
+    static Vec3 wayTo(Vec3 from, LivingEntity target, double speed, double gravity) {
         Vec3 to = middleOf(target).subtract(from);
-        double gravity = held.shot.getGravity();
-        double ticks = RicochetRules.to(to.horizontalDistance(), to.y, held.speed, gravity).ticks();
+        double ticks = RicochetRules.to(to.horizontalDistance(), to.y, speed, gravity).ticks();
         // Of a player the server knows only what his client says.
         Vec3 step = (target instanceof Player ? target.getKnownMovement() : target.position().subtract(target.xo, target.yo, target.zo)).multiply(1.0, 0.0, 1.0);
         // Farther in one tick is no walk.
         Vec3 there = step.length() > MOST_IN_A_TICK ? to : to.add(step.scale(ticks));
-        RicochetRules.Start start = RicochetRules.to(there.horizontalDistance(), there.y, held.speed, gravity);
-        moves(held.shot, from, there.multiply(1.0, 0.0, 1.0).normalize().scale(start.over()).add(0.0, start.up(), 0.0));
-        FightLog.note(held.player, "Ricochet: " + held.shot.getName().getString() + " goes into " + target.getName().getString() + ".");
+        RicochetRules.Start start = RicochetRules.to(there.horizontalDistance(), there.y, speed, gravity);
+        return there.multiply(1.0, 0.0, 1.0).normalize().scale(start.over()).add(0.0, start.up(), 0.0);
     }
 
     /**
@@ -302,7 +360,7 @@ public final class Ricochet {
     }
 
     /** Puts it at this place with this way ahead of it, turned that way at once: by itself an arrow takes ten ticks to turn round. */
-    private static void moves(Projectile shot, Vec3 place, Vec3 motion) {
+    static void moves(Projectile shot, Vec3 place, Vec3 motion) {
         shot.setPos(place.subtract(0.0, shot.getBbHeight() / 2.0, 0.0));
         shot.setDeltaMovement(motion);
         shot.setYRot((float) Math.toDegrees(Mth.atan2(motion.x, motion.z)));
