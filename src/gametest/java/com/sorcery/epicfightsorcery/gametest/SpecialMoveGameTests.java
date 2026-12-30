@@ -157,6 +157,11 @@ public final class SpecialMoveGameTests {
      * than there, so that no zombie of the one test stands in the way of the other.
      */
     static final Vec3 FIELD = new Vec3(40.5, 100.0, 40.5);
+    /**
+     * Over the field, where no test builds. Tests of one batch share the field, and one may have its floor there just now: whoever asks what a key gives in the
+     * air stands here, or the answer goes by which tests run beside it, and that differs from computer to computer.
+     */
+    static final Vec3 HIGH_OVER_THE_FIELD = FIELD.add(0.0, 60.0, 0.0);
 
     static ServerPlayer sorcerer(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
@@ -359,6 +364,7 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_icon", FightingStyle.DIVERGENT);
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = patchOf(helper, player);
+        player.setPos(HIGH_OVER_THE_FIELD);
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             player.setOnGround(true);

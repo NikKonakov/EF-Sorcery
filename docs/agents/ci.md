@@ -172,7 +172,7 @@ public static void relicIsRegistered(GameTestHelper helper) {
 }
 ```
 
-`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. The class needs `@GameTestHolder(EpicFightSorcery.MOD_ID)`: without it the server skips every test in it, and `server-start` is red because fewer tests passed than the source has. For the same reason no test is `required = false`. `"empty"` is a 3x3x3 cube of air to run in, the file `data/epicfight_sorcery/structure/empty.nbt`.
+`helper.assertTrue(condition, message)` fails the test with the message. `helper.succeed()` ends it; a test that never calls it fails after 5 seconds. The class needs `@GameTestHolder(EpicFightSorcery.MOD_ID)`: without it the server skips every test in it, and `server-start` is red because fewer tests passed than the source has. For the same reason no test is `required = false`. Tests of one batch share the place `SpecialMoveGameTests.FIELD`, and which ones run side by side differs between this machine and yours: a test that needs air under the player stands at `HIGH_OVER_THE_FIELD`, where nobody builds. `"empty"` is a 3x3x3 cube of air to run in, the file `data/epicfight_sorcery/structure/empty.nbt`.
 
 Run them on your PC with `./gradlew runGameTestServer` (`gradlew.bat runGameTestServer` on Windows). The server starts with no window, runs the tests and stops.
 

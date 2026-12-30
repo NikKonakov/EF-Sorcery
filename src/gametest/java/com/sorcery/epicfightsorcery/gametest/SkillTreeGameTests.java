@@ -147,6 +147,7 @@ public final class SkillTreeGameTests {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_test_tree_lag", FightingStyle.DIVERGENT);
         ServerPlayer player = patch.getOriginal();
         SorceryPlayers.get(player).setStyleStep(StyleStep.LAG);
+        player.setPos(SpecialMoveGameTests.HIGH_OVER_THE_FIELD);
         player.setOnGround(true);
         for (Held held : Held.values()) {
             expect(wrong, "shown with " + held, Optional.of(SpecialMove.FLYING_KICK), SpecialPress.moveShown(patch, held));
