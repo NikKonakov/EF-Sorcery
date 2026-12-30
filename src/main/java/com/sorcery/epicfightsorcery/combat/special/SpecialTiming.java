@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.combat.fist.PhaseClock.Start;
 import com.sorcery.epicfightsorcery.combat.fist.PhaseClock;
 import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.energy.vow.CrushingTide;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -105,6 +106,10 @@ public record SpecialTiming(SpecialPhases phases, float loads, float strikes, fl
         if (start.skips() > 0.0F) {
             wanted = new Lengths(wanted.windUp() * windUpAsDrawn(start) / windUpAsDrawn(start.skipping(0.0F)), wanted.attack(), wanted.endlagHit(),
                 wanted.endlagBlock(), wanted.endlagMiss());
+        }
+        float longer = SpecialMove.endsHeavily(phases) ? CrushingTide.missLonger(patch) : 0.0F;
+        if (longer > 0.0F) {
+            wanted = new Lengths(wanted.windUp(), wanted.attack(), wanted.endlagHit(), wanted.endlagBlock(), wanted.endlagMiss() + longer);
         }
         float free = next;
         if (ownSpeed) {

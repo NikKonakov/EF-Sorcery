@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
 import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.vow.BlindSight;
 import com.sorcery.epicfightsorcery.energy.vow.Weightlessness;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -38,6 +39,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -208,7 +210,7 @@ public final class CeGuardSkill extends ParryingSkill {
             long now = player.level().getGameTime();
             ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
             ParryTimer.Result result = ShotAside.isMet(offender) ? ShotAside.hitsTheGuard(timer, now)
-                : timer.hit(now, offender instanceof Projectile ? shotWindowTicks() : windowTicks());
+                : timer.hit(now, offender instanceof Projectile ? shotWindowTicks(player) : windowTicks(player));
             GuardDebug.parryChecked(player, result, now);
             if (result.parried()) {
                 parry(container, item, patch, event, offender);
@@ -370,13 +372,21 @@ public final class CeGuardSkill extends ParryingSkill {
         }
     }
 
-    static int windowTicks() {
-        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.parryWindowSeconds.get()));
+    static int windowTicks(Player player) {
+        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.parryWindowSeconds.get()) * BlindSight.window(player));
     }
 
     /** The window for what comes from far. One that the Ricochet sends back has {@link #windowTicks}. */
-    static int shotWindowTicks() {
-        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.shotsParryWindowSeconds.get()));
+    static int shotWindowTicks(Player player) {
+        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.shotsParryWindowSeconds.get()) * BlindSight.window(player));
+    }
+
+    /**
+     * Server. Would a blow from behind be parried now? Only for the vow of Blind Sight: whoever hears a blow coming needs not see it. A plain block holds what is
+     * in front of him and nothing else, whatever the vow. {@code mixin/GuardSkillMixin} asks, because Epic Fight leaves the guard before any event.
+     */
+    public static boolean parriesFromBehind(Player player) {
+        return BlindSight.isKept(player) && player.getData(SorceryAttachments.PARRY_TIMER).look(player.level().getGameTime(), windowTicks(player)).parried();
     }
 
     static int restTicks() {

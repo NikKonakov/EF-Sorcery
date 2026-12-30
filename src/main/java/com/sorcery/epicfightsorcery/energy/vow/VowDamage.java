@@ -22,12 +22,15 @@ public final class VowDamage {
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(VowDamage::beforeABlow);
         NeoForge.EVENT_BUS.addListener(VowDamage::beforeASkillHurts);
         Weightlessness.register();
+        BlindSight.register();
+        Overtime.register();
+        CrushingTide.register();
     }
 
     private static void beforeABlow(DealDamageEvent.Pre event) {
         // The second impact is worth what its Focus was worth, whatever the vow.
         if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && !DivergentFist.isStriking() && MeleeHits.isBlowOf(event.getDamageSource(), player)) {
-            float times = Weightlessness.blowPower(player);
+            float times = Weightlessness.blowPower(player) * BlindSight.counterPower(player, event.getDamageSource()) * Overtime.power(player);
             if (times != 1.0F) {
                 event.getDamageSource().attachDamageModifier(ValueModifier.multiplier(times));
             }
@@ -36,7 +39,7 @@ public final class VowDamage {
 
     private static void beforeASkillHurts(LivingIncomingDamageEvent event) {
         if (event.getSource().is(SorceryTags.ENERGY_SKILL) && event.getSource().getEntity() instanceof ServerPlayer player) {
-            event.setAmount(event.getAmount() * AshAndBlood.skillPower(player));
+            event.setAmount(event.getAmount() * AshAndBlood.skillPower(player) * Overtime.power(player));
         }
     }
 }

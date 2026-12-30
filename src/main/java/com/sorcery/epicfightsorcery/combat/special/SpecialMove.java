@@ -2,8 +2,11 @@ package com.sorcery.epicfightsorcery.combat.special;
 
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -110,6 +113,9 @@ public enum SpecialMove {
     /** Folding, standing, no hit has landed: a second of wind-up, then a spinning top on his hands; the last kick throws everybody round him. */
     CHASE_TOP("chase_top", SpecialPhases.CHASE_TOP, quickOnesAndALast(List.of(), 5, SpecialHit.CHASE_TOP_KICK, SpecialHit.CHASE_TOP));
 
+    private static final Set<SpecialPhases> END_HEAVILY = Arrays.stream(values()).filter(move -> move.hits.getLast().isHeavy()).map(SpecialMove::phases)
+        .collect(Collectors.toUnmodifiableSet());
+
     private final String id;
     private final SpecialPhases phases;
     private final List<SpecialHit> hits;
@@ -145,6 +151,11 @@ public enum SpecialMove {
      */
     public SpecialPhases phases() {
         return phases;
+    }
+
+    /** Is the last blow of the move with these phases a heavy one? Asked for every picture of a clip. */
+    static boolean endsHeavily(SpecialPhases phases) {
+        return END_HEAVILY.contains(phases);
     }
 
     /** What one enemy gets who takes the whole move, blow by blow. */

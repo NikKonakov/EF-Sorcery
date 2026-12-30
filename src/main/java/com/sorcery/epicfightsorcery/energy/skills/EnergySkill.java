@@ -7,6 +7,9 @@ import com.sorcery.epicfightsorcery.energy.focus.CeCost;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.vow.AshAndBlood;
+import com.sorcery.epicfightsorcery.energy.vow.BlindSight;
+import com.sorcery.epicfightsorcery.energy.vow.CrushingTide;
+import com.sorcery.epicfightsorcery.energy.vow.Overtime;
 import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
@@ -210,7 +213,12 @@ public enum EnergySkill {
      * server; the client asks for its keys, the icons and the book.
      */
     public boolean has(Player player) {
-        return SorceryPlayers.isSorcerer(player) && this.isOnFor(player);
+        return SorceryPlayers.isSorcerer(player) && this.isOnFor(player) && !this.isSealedFor(player);
+    }
+
+    /** Both sides. An Ancient Vow takes the skill from him for as long as he keeps it. */
+    private boolean isSealedFor(Player player) {
+        return this == RUBBLE && BlindSight.sealsWhatFlies(player) || this == CURSED_SPRINT && CrushingTide.sealsTheRun(player);
     }
 
     /** Both sides. Does this style know the skill at all? The Trickster tears nothing out of the ground. */
@@ -238,9 +246,9 @@ public enum EnergySkill {
         return CeModel.priceOf(this.cost.get(), SorceryConfig.ceTuning());
     }
 
-    /** Both sides, on a client for its own player: what it costs him now. The {@link RiskVow} makes it cheaper close to death. */
+    /** Both sides, on a client for its own player: what it costs him now. The {@link RiskVow} makes it cheaper close to death, {@link Overtime} dearer among many. */
     public float priceFor(Player player) {
-        return RiskVow.priceFor(player, this, this.price());
+        return Overtime.priceFor(player, RiskVow.priceFor(player, this, this.price()));
     }
 
     /** Server. Does his bar hold the price? Asks only. */

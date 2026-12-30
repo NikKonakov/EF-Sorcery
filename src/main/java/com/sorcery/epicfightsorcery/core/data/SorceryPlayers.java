@@ -90,7 +90,8 @@ public final class SorceryPlayers {
 
     /** Adds what is worked out and not saved: the stance, the energy that is seen, the fight, the skill key, who pays for a block, the cursed jump, and the gauge of Black Flash with its lock. */
     private static SorceryView withUnsaved(ServerPlayer player, SorceryView view) {
-        return view.withUnsaved(FocusCharge.stanceEntry(player), FocusSignals.shown(player), CombatTracker.isInCombat(player), SkillKey.isShown(player), CeGuard.showsThatEnergyPays(player), CursedJump.shown(player)).withFlash(FlashGauge.view(player), FlashGauge.shown(player), Zone.shown(player));
+        return view.withUnsaved(FocusCharge.stanceEntry(player), FocusSignals.shown(player), CombatTracker.isInCombat(player), SkillKey.isShown(player), CeGuard.showsThatEnergyPays(player), CursedJump.shown(player))
+            .withOpponents(CombatTracker.opponents(player)).withFlash(FlashGauge.view(player), FlashGauge.shown(player), Zone.shown(player));
     }
 
     /** Both sides; on a client only its own player's is known, everybody else's is empty. Cheap enough to call every tick. */

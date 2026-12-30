@@ -45,6 +45,13 @@ class PerfectDodgeRulesTest {
     }
 
     @Test
+    void whoeverHasMoreTimeHasItInEveryStyle() {
+        Tuning longer = START.longer(1.5F);
+        assertEquals(new Tuning(true, START.lastMomentSeconds() * 1.5F, START.tricksterSeconds() * 1.5F, START.oneForOne()), longer);
+        assertEquals(START, START.longer(1.0F));
+    }
+
+    @Test
     void switchedOffNothingIsAPerfectDodge() {
         Tuning off = new Tuning(false, START.lastMomentSeconds(), START.tricksterSeconds(), START.oneForOne());
         for (FightingStyle style : FightingStyle.values()) {

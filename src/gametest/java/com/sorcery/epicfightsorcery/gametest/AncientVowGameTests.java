@@ -65,7 +65,7 @@ public final class AncientVowGameTests {
     private static final int CHESTS = 400;
 
     /** Somebody who stands with a full bar, a full heart and the skill key down, and has found no vow. */
-    private static ServerPlayerPatch sorcerer(GameTestHelper helper) {
+    static ServerPlayerPatch sorcerer(GameTestHelper helper) {
         ServerPlayerPatch patch = CursedJumpGameTests.jumper(helper, FightingStyle.STEP_IN);
         ServerPlayer player = patch.getOriginal();
         player.setPos(SpecialMoveGameTests.FIELD);
@@ -74,7 +74,7 @@ public final class AncientVowGameTests {
         return patch;
     }
 
-    private static ServerPlayerPatch keeper(GameTestHelper helper, AncientVow vow) {
+    static ServerPlayerPatch keeper(GameTestHelper helper, AncientVow vow) {
         ServerPlayerPatch patch = sorcerer(helper);
         AncientVows.turnForTest(patch.getOriginal(), vow);
         return patch;
@@ -84,12 +84,13 @@ public final class AncientVowGameTests {
         SorceryData data = SorceryPlayers.get(player);
         data.setSkillTree(data.getSkillTree().withVows(Vows.NONE));
         player.removeData(SorceryAttachments.BURNS_UNTIL);
+        player.removeData(SorceryAttachments.OVERTIME);
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         player.removeAllEffects();
         player.getInventory().clearContent();
     }
 
-    private static void leave(ServerPlayerPatch patch) {
+    static void leave(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         forgets(player);
         player.setHealth(player.getMaxHealth());
@@ -98,23 +99,23 @@ public final class AncientVowGameTests {
         CursedJumpGameTests.leave(patch);
     }
 
-    private static void fights(ServerPlayer player) {
+    static void fights(ServerPlayer player) {
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
     }
 
-    private static void expect(List<String> wrong, String what, Object due, Object is) {
+    static void expect(List<String> wrong, String what, Object due, Object is) {
         if (!due.equals(is)) {
             wrong.add(what + ": " + is + " in place of " + due);
         }
     }
 
-    private static void near(List<String> wrong, String what, double due, double is) {
+    static void near(List<String> wrong, String what, double due, double is) {
         if (Math.abs(due - is) > NEAR) {
             wrong.add(what + ": " + is + " in place of " + due);
         }
     }
 
-    private static void done(GameTestHelper helper, List<String> wrong) {
+    static void done(GameTestHelper helper, List<String> wrong) {
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
@@ -208,6 +209,10 @@ public final class AncientVowGameTests {
                 case STILL_CORE -> BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS;
                 case ASH_AND_BLOOD -> BuiltInLootTables.BASTION_TREASURE;
                 case WEIGHTLESSNESS -> BuiltInLootTables.END_CITY_TREASURE;
+                case BLIND_SIGHT -> BuiltInLootTables.ANCIENT_CITY;
+                case OVERTIME -> BuiltInLootTables.WOODLAND_MANSION;
+                // The monument has no chest.
+                case CRUSHING_TIDE -> BuiltInLootTables.UNDERWATER_RUIN_BIG;
             };
             LootTable loot = helper.getLevel().getServer().reloadableRegistries().getLootTable(table);
             int found = 0;
@@ -319,7 +324,7 @@ public final class AncientVowGameTests {
     }
 
     /** What the damage of an outburst is worth after NeoForge's first event. */
-    private static double hurts(ServerPlayer player, Mob target, float amount) {
+    static double hurts(ServerPlayer player, Mob target, float amount) {
         ResourceKey<DamageType> type = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "outburst"));
         DamageSource source = new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), player, player);
         DamageContainer damage = new DamageContainer(source, amount);

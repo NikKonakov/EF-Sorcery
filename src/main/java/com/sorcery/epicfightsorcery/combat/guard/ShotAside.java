@@ -95,7 +95,7 @@ final class ShotAside {
      */
     private record Met(Projectile shot, int ticksLeft, int windowTicks) {
         private static Met of(ServerPlayer player, Projectile shot, double ticksLeft) {
-            return new Met(shot, (int) Math.ceil(ticksLeft), Ricochet.comes(player, shot) ? CeGuardSkill.windowTicks() : CeGuardSkill.shotWindowTicks());
+            return new Met(shot, (int) Math.ceil(ticksLeft), Ricochet.comes(player, shot) ? CeGuardSkill.windowTicks(player) : CeGuardSkill.shotWindowTicks(player));
         }
 
         private boolean isParried(ServerPlayer player) {

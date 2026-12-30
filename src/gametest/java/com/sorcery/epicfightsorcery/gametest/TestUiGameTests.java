@@ -75,7 +75,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 @PrefixGameTestTemplate(false)
 public final class TestUiGameTests {
     /** These are no marks for the test: they write what he has in his save, and other switches change with them ({@code SkillTreeGameTests}, {@code AncientVowGameTests}). */
-    private static final Set<TestSwitch> WRITE_HIS_PROGRESS = EnumSet.of(TestSwitch.WHOLE_TREE, TestSwitch.STILL_CORE, TestSwitch.ASH_AND_BLOOD, TestSwitch.WEIGHTLESSNESS);
+    private static final Set<TestSwitch> WRITE_HIS_PROGRESS = EnumSet.of(TestSwitch.WHOLE_TREE, TestSwitch.STILL_CORE, TestSwitch.ASH_AND_BLOOD, TestSwitch.WEIGHTLESSNESS,
+        TestSwitch.BLIND_SIGHT, TestSwitch.OVERTIME, TestSwitch.CRUSHING_TIDE);
 
     private TestUiGameTests() {
     }

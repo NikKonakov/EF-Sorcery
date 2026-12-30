@@ -34,6 +34,11 @@ public final class PerfectDodgeRules {
     public record Tuning(boolean on, float lastMomentSeconds, float tricksterSeconds, boolean oneForOne) {
         /** The start values of the config. */
         public static final Tuning START = new Tuning(true, 0.2F, 1.0F, true);
+
+        /** For somebody who has so many times as long. */
+        public Tuning longer(float times) {
+            return new Tuning(on, lastMomentSeconds * times, tricksterSeconds * times, oneForOne);
+        }
     }
 
     /** What a perfect dodge gives back: the stamina of this move, and all dodges or the dash, whichever of the two this move used. */

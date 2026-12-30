@@ -128,6 +128,21 @@ class SorceryConfigTest {
         keys.put("ancientVows.weightlessness.weightlessAirDamage", 1.35);
         keys.put("ancientVows.weightlessness.weightlessPushedFarther", 1.8);
         keys.put("ancientVows.weightlessness.weightlessGuardCost", 1.5);
+        keys.put("ancientVows.blindSight.blindSightOn", true);
+        keys.put("ancientVows.blindSight.blindSightHears", 16.0);
+        keys.put("ancientVows.blindSight.blindSightWindow", 1.35);
+        keys.put("ancientVows.blindSight.blindSightCounterDamage", 1.4);
+        keys.put("ancientVows.blindSight.blindSightSees", 20.0);
+        keys.put("ancientVows.overtime.overtimeOn", true);
+        keys.put("ancientVows.overtime.overtimeSealedSeconds", 15.0);
+        keys.put("ancientVows.overtime.overtimeSealedPower", 0.7);
+        keys.put("ancientVows.overtime.overtimeLateSeconds", 45.0);
+        keys.put("ancientVows.overtime.overtimePower", 1.3);
+        keys.put("ancientVows.overtime.overtimeCrowd", 3);
+        keys.put("ancientVows.overtime.overtimeCrowdPrice", 1.25);
+        keys.put("ancientVows.crushingTide.crushingTideOn", true);
+        keys.put("ancientVows.crushingTide.tideDodgeShare", 0.75);
+        keys.put("ancientVows.crushingTide.tideMissLongerSeconds", 0.3);
         keys.put("energySkills.refillPauseSeconds", 5.0);
         // The skill key is heard as its energy is lit and as it goes out: not after a short press, twice a second at most.
         keys.put("energySkills.keySoundAfterSeconds", 0.35);

@@ -1005,7 +1005,7 @@ public final class ChaseGameTests {
     }
 
     /** A zombie with a raised shield that looks at the player. A stand-in player with a guard cannot be hit for real. */
-    private static Mob zombieBehindAShield(GameTestHelper helper) {
+    static Mob zombieBehindAShield(GameTestHelper helper) {
         Mob zombie = toughZombie(helper);
         Vec3 place = zombie.position();
         zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));

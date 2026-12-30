@@ -14,7 +14,13 @@ public enum AncientVow {
     /** Blood in place of the energy that is missing, and no healing by food in a fight. */
     ASH_AND_BLOOD,
     /** At home in the air, and light on the ground. */
-    WEIGHTLESSNESS;
+    WEIGHTLESSNESS,
+    /** Ears and nerves in place of eyes, and nothing that is thrown. */
+    BLIND_SIGHT,
+    /** A slow beginning, and more than his strength against one enemy or late in a fight. */
+    OVERTIME,
+    /** At home in the sea, and heavy on land. */
+    CRUSHING_TIDE;
 
     /** Saved, and part of the names of the scroll and of the texts: it never changes. */
     public String id() {

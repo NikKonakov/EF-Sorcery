@@ -53,6 +53,7 @@ import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
 import com.sorcery.epicfightsorcery.energy.skills.StrideState;
 import com.sorcery.epicfightsorcery.energy.skills.WallVaultState;
 import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
+import com.sorcery.epicfightsorcery.energy.vow.OvertimeClock;
 import com.sorcery.epicfightsorcery.progress.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.EnumSet;
@@ -501,6 +502,10 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BURNS_UNTIL =
         REGISTRY.register("burns_until", () -> AttachmentType.<Long>builder(() -> Long.MIN_VALUE).build());
+
+    /** {@code epicfight_sorcery:overtime}: on the server, how long this player's fight has lasted, for the vow of Overtime ({@code energy/vow/Overtime}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<OvertimeClock>> OVERTIME =
+        REGISTRY.register("overtime", () -> AttachmentType.builder(OvertimeClock::new).build());
 
     /**
      * {@code epicfight_sorcery:energy_ran_down_at}: on the server, the game time of the last tick in which this player's pool

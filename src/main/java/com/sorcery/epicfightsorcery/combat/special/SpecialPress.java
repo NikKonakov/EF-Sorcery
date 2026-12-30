@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
+import com.sorcery.epicfightsorcery.energy.vow.CrushingTide;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
@@ -270,15 +271,17 @@ public final class SpecialPress {
 
     static SpecialRules.Situation situation(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
+        boolean fightsInWater = CrushingTide.fightsInWater(player);
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
-            && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
-            && (player.onGround() || !player.isInWater());
+            && !player.getAbilities().flying && (!player.isSwimming() || fightsInWater) && !player.isInLava() && !player.onClimbable()
+            && (player.onGround() || !player.isInWater() || fightsInWater);
         if (canAct && isInTheThrow(player)) {
             return SpecialRules.Situation.NONE;
         }
         // Thrown off the floor by a blow he has not jumped, and he does not run either.
         boolean thrown = Airborne.isThrown(player);
-        boolean floorNear = player.onGround() || thrown
+        // The water carries him as a floor does.
+        boolean floorNear = player.onGround() || thrown || fightsInWater
             || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
         return SpecialRules.situation(canAct, floorNear, player.isSprinting() && !thrown ? sprintTicks(patch) : 0, player.fallDistance);
     }

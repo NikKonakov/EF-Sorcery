@@ -709,6 +709,66 @@ final class EffectSigns {
         "............",
         "vvvvvvvvvvvv");
 
+    /** An eye that is closed. */
+    static final UiSign BLIND_SIGHT = sign(
+        "............",
+        "............",
+        "............",
+        "V..........V",
+        "VV........VV",
+        ".VVV....VVV.",
+        "...VVVVVV...",
+        "..v..vv..v..",
+        ".v...vv...v.",
+        ".....vv.....",
+        "............",
+        "............");
+
+    /** An hourglass. */
+    static final UiSign OVERTIME = sign(
+        ".VVVVVVVVVV.",
+        "..V......V..",
+        "..V.vvvv.V..",
+        "...V.vv.V...",
+        "....V..V....",
+        ".....VV.....",
+        ".....VV.....",
+        "....V..V....",
+        "...V.vv.V...",
+        "..V.vvvv.V..",
+        "..V......V..",
+        ".VVVVVVVVVV.");
+
+    /** A wave that breaks. */
+    static final UiSign CRUSHING_TIDE = sign(
+        "............",
+        "....VVVV....",
+        "..VVVvvVV...",
+        ".VVvv...VV..",
+        ".Vv......V..",
+        "VVv...V.VV..",
+        "Vv....VVV...",
+        "Vv..........",
+        "VVv.......vV",
+        ".VVvv...vvVV",
+        "..VVVVVVVVV.",
+        "vvvvvvvvvvvv");
+
+    /** A ring that goes out from a point. */
+    static final UiSign SOUND_RINGS = sign(
+        "....vvvv....",
+        "..vv....vv..",
+        ".v..VVVV..v.",
+        ".v.V....V.v.",
+        "v.V......V.v",
+        "v.V..VV..V.v",
+        "v.V..VV..V.v",
+        "v.V......V.v",
+        ".v.V....V.v.",
+        ".v..VVVV..v.",
+        "..vv....vv..",
+        "....vvvv....");
+
     static final UiSign PIERCE = sign(
         "............",
         "............",
@@ -1728,6 +1788,10 @@ final class EffectSigns {
         signs.put("Still Core", STILL_CORE);
         signs.put("Ash and Blood", ASH_AND_BLOOD);
         signs.put("Weightless", WEIGHTLESSNESS);
+        signs.put("Blind Sight", BLIND_SIGHT);
+        signs.put("Overtime", OVERTIME);
+        signs.put("Crushing Tide", CRUSHING_TIDE);
+        signs.put("Sound rings", SOUND_RINGS);
         signs.put("Energy surge", ENERGY_SURGE);
         signs.put("Surge back", SURGE_BACK);
         signs.put("Cursed presence", CURSED_PRESENCE);

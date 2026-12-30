@@ -263,6 +263,11 @@ public final class SorceryDefense {
         return blowOf(clip).filter(blow -> blow != OrdinaryHit.PUNISH).isPresent();
     }
 
+    /** Is this a blow that comes only as the answer to somebody else's: a counter or the blow after a parry? The one of the Zone is not. */
+    public static boolean answersABlow(@Nullable ResourceLocation clip) {
+        return blowOf(clip).filter(blow -> blow == OrdinaryHit.COUNTER || blow == OrdinaryHit.PUNISH).isPresent();
+    }
+
     /** Which of the blows that stand in no list of a moveset this clip is; empty for every other clip, and for null, "no clip". */
     public static Optional<OrdinaryHit> blowOf(@Nullable ResourceLocation clip) {
         for (Clips clips : CLIPS.values()) {

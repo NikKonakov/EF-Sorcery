@@ -82,6 +82,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeFloat(own.cursedEnergy());
             buffer.writeFloat(own.focus());
             buffer.writeBoolean(own.inCombat());
+            buffer.writeVarInt(own.opponents());
             FlashView flash = own.flash();
             buffer.writeFloat(flash.gauge());
             buffer.writeVarLong(flash.lockedUntil());
@@ -151,7 +152,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         JumpShown jump = buffer.readBoolean() ? new JumpShown(buffer.readVarInt(), buffer.readInt(), buffer.readFloat()) : JumpShown.NONE;
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
-            ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
+            ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(), buffer.readVarInt(),
                 new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean(), buffer.readEnumSet(FlashMove.class))))
             : Optional.empty();
         Optional<SorceryView.Progress> progress = Optional.empty();

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "epicfight_sorcery:item/scroll_of_blind_sight"
+  }
+}

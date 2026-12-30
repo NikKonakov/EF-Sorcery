@@ -29,6 +29,9 @@ public final class VowDeeds {
             case STILL_CORE -> EntityType.BREEZE;
             case ASH_AND_BLOOD -> EntityType.PIGLIN_BRUTE;
             case WEIGHTLESSNESS -> EntityType.SHULKER;
+            case BLIND_SIGHT -> EntityType.WARDEN;
+            case OVERTIME -> EntityType.EVOKER;
+            case CRUSHING_TIDE -> EntityType.ELDER_GUARDIAN;
         };
     }
 

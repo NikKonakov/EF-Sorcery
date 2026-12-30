@@ -563,6 +563,15 @@ public final class FocusCharge {
         }
     }
 
+    /** The blow of this player that is landing: does his Focus go with it? Asks only, and before the blow has taken anything. */
+    public static boolean carriesFocus(ServerPlayer player) {
+        return asksEnergyForThisBlow(player) && nextBlowTakes(player);
+    }
+
+    private static boolean asksEnergyForThisBlow(ServerPlayer player) {
+        return SpecialBlows.isStriking(player) ? SpecialBlows.beganWithEnergy(player) : asksEnergy(player);
+    }
+
     /**
      * A blow of the player lands: does it get energy? A blow asks the key when it lands. A special has asked
      * when it began, because its picture has to be true from the start, and letting go later changes nothing.
@@ -574,8 +583,7 @@ public final class FocusCharge {
      * @return the damage the Focus adds to the blow itself; 0 for a fist, whose energy is the second impact
      */
     private static float energyOfBlow(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
-        boolean asked = SpecialBlows.isStriking(player) ? SpecialBlows.beganWithEnergy(player) : asksEnergy(player);
-        if (!asked) {
+        if (!asksEnergyForThisBlow(player)) {
             return 0.0F;
         }
         SorceryData data = SorceryPlayers.get(player);

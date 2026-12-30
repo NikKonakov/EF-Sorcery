@@ -129,7 +129,7 @@ public final class GuardDebug {
     /** The parry: what it would do now, how the last hit was judged, and the config values it uses. */
     private static void parryRows(ServerPlayer player, TestPanel.Builder panel, boolean guardUp) {
         long now = player.level().getGameTime();
-        int window = CeGuardSkill.windowTicks();
+        int window = CeGuardSkill.windowTicks(player);
         ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
         panel.fightRow("Parry", GuardDebugText.parryNow(timer.look(now, window), guardUp, window, timer.restLeft(now, CeGuardSkill.restTicks())));
         LastParryCheck last = player.getData(SorceryAttachments.LAST_PARRY_CHECK).orElse(null);

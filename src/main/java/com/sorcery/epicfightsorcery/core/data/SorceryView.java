@@ -61,12 +61,13 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      * @param cursedEnergy the cursed energy the player holds
      * @param focus        the Focus charge, 0 to 1
      * @param inCombat     true while the server counts the player as in a real fight (the combat icon)
+     * @param opponents    how many he is fighting now
      * @param flash        the gauge of Black Flash and its lock (the bolts in the corners of the screen)
      */
-    public record Own(float cursedEnergy, float focus, boolean inCombat, FlashView flash) {
+    public record Own(float cursedEnergy, float focus, boolean inCombat, int opponents, FlashView flash) {
         /** The numbers of a player whose gauge of Black Flash is empty. */
         public Own(float cursedEnergy, float focus, boolean inCombat) {
-            this(cursedEnergy, focus, inCombat, FlashView.NONE);
+            this(cursedEnergy, focus, inCombat, 0, FlashView.NONE);
         }
 
         public Own {
@@ -184,7 +185,7 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
     /** This view with the six values that are worked out on the server and not stored in {@link SorceryData}. */
     public SorceryView withUnsaved(int nowEntry, EnergyShown nowShown, boolean nowInCombat, boolean nowSkillKey, boolean nowEnergyPays, JumpShown nowJump) {
         return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, nowEntry, nowShown, flashShown, zone, nowSkillKey, nowEnergyPays, nowJump,
-            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat, numbers.flash())), progress);
+            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), nowInCombat, numbers.opponents(), numbers.flash())), progress);
     }
 
     /**
@@ -193,7 +194,13 @@ public record SorceryView(SorceryPath path, TechniqueStage techniqueStage, boole
      */
     public SorceryView withFlash(FlashView nowFlash, FlashShown nowShown, ZoneView nowZone) {
         return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, nowShown, nowZone, skillKey, energyPays, jump,
-            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), numbers.inCombat(), nowFlash)), progress);
+            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), numbers.inCombat(), numbers.opponents(), nowFlash)), progress);
+    }
+
+    /** This view with the number of those he is fighting, which is not stored either. */
+    public SorceryView withOpponents(int now) {
+        return new SorceryView(path, techniqueStage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, energyPays, jump,
+            own.map(numbers -> new Own(numbers.cursedEnergy(), numbers.focus(), numbers.inCombat(), now, numbers.flash())), progress);
     }
 
     /** The same view with this progress. */
