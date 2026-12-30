@@ -77,4 +77,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | `Overtime`: is 0.7 in the first 15 s too weak for a player who mostly meets short fights? `Blind Sight`: is a view of 20 blocks bearable on the way through the world, or should the haze come only in a fight? | [484](decisions/401-500.md) |
 | Base's `Return Blow` goes on with the series with Focus as well, and stops a blow from the front first: is that too much for the style for beginners? | [485](decisions/401-500.md) |
 | The Powerhouse's `Shoulder Shove` with Focus makes the enemy a ram, and the player stays where he is. Is that enough, or shall he run along, with a clip of his own? Is 0.6 seconds until the stone after the `Hammer` right? | [486](decisions/401-500.md) |
+| Base breaks a block with the `Flying Kick` and the `Return Blow` for 1 cell of Focus each. Too cheap? Does the `Spinning Top` drag people along strongly enough (1.5 blocks a turn)? | [487](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

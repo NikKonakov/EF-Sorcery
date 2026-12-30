@@ -4,7 +4,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.fist.PhasedClip;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
-import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
@@ -109,6 +108,11 @@ abstract class StrengthenedForm {
      * steps back, and the blow carries the energy as it does without a form.
      */
     boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+        return false;
+    }
+
+    /** Does this blow pass a raised guard that would stop it without Focus? Asked by whether the player wants the form, also when it steps back for this enemy. */
+    boolean goesThroughAGuard(SpecialHit hit) {
         return false;
     }
 

@@ -22,6 +22,7 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue tornUpToHealth;
     public final ModConfigSpec.DoubleValue roomAboveBlocks;
     public final ModConfigSpec.DoubleValue lungeBlocks;
+    public final ModConfigSpec.DoubleValue lungeClimbsBlocks;
     public final ModConfigSpec.DoubleValue vanishBlocks;
     public final ModConfigSpec.BooleanValue vanishTurnsView;
     public final ModConfigSpec.DoubleValue glideBlocks;
@@ -36,6 +37,7 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue craterBlocks;
 
     public final ModConfigSpec.DoubleValue topFindsBlocks;
+    public final ModConfigSpec.DoubleValue topPullsBlocks;
     public final ModConfigSpec.DoubleValue longLeapBlocks;
     public final ModConfigSpec.DoubleValue zoneShadowBlocks;
     public final ModConfigSpec.DoubleValue zoneRollerBlocks;
@@ -96,6 +98,9 @@ public final class StrengthenedConfig {
             .comment("The Brawler's Air Kick: once he has landed he lunges after the enemy he has kicked when that one is no further away than this.",
                 "Further away none follows, and nothing is taken.")
             .defineInRange("lungeBlocks", 7.0, 1.0, 12.0));
+        lungeClimbsBlocks = file.track(builder
+            .comment("The same lunge: it goes up over a step of so many blocks, and after an enemy who stands no higher than this. 0.6 = what everybody walks up.")
+            .defineInRange("lungeClimbsBlocks", 2.0, 0.6, 3.0));
         vanishBlocks = file.track(builder
             .comment("The Brawler's special out of a run: he runs about four and a half blocks, is gone, and comes out behind the first enemy who is no further away",
                 "from there than this. With nobody there the slide comes.")
@@ -137,6 +142,9 @@ public final class StrengthenedConfig {
             .comment("The Trickster's Spinning Top: it travels when an enemy is no further ahead of him than this. With nobody there it spins on the spot,",
                 "with the late second impact.")
             .defineInRange("topFindsBlocks", 6.0, 1.0, 12.0));
+        topPullsBlocks = file.track(builder
+            .comment("The same top, as it travels: every turn drags whom it meets up to so many blocks towards the player, so that the last kick finds him too. 0 = he stays where he is.")
+            .defineInRange("topPullsBlocks", 1.5, 0.0, 4.0));
         longLeapBlocks = file.track(builder
             .comment("The Trickster's leap out of a run: over the first ones onto the enemy he looks at, who is no further away than this.",
                 "Whom the ordinary leap reaches as well gets the ordinary one.")

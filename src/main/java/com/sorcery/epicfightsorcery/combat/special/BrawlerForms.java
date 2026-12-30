@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
@@ -18,9 +19,13 @@ import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -558,7 +563,9 @@ final class BrawlerForms {
      * a golem for example, gets the fists where he stands. With nobody he can get to, the kick stays alone and nothing is taken.
      */
     static final class LungesAfterHim extends AboutOne {
-        /** How much higher or lower the enemy may be, and how deep the floor may lie where the lunge ends. */
+        /** Under this name his higher step stands on his body for as long as he lunges. */
+        private static final ResourceLocation CLIMBS = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "lunge_climbs");
+        /** How much lower the enemy may be, and how deep the floor may lie where the lunge ends. */
         private static final double LEVEL = 2.0;
         private static final double FLOOR = 2.5;
         /** Blocks the kick sends him off. An ordinary one takes somebody light, or off the floor already, further than any lunge goes. */
@@ -635,21 +642,46 @@ final class BrawlerForms {
             }
             cast.target = met;
             cast.tookOff = player.position();
+            climbs(player);
             plays(patch, cast, SorcerySpecials.AIR_KICK_LUNGE, 0.0F);
             patch.setModelYRot(SpecialPaths.yawTo(player, met), true);
             FightLog.note(player, "The lunge at " + met.getName().getString() + " follows.");
         }
 
-        /** Straight at him, with nobody and nothing between them and a floor to land on. */
+        /**
+         * His own computer moves him, and the game itself lifts a body over what is no higher than its step. The game tells that computer the value, and it is there
+         * before the feet leave the floor. It is not saved.
+         */
+        private static void climbs(ServerPlayer player) {
+            AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+            double more = SorceryConfig.STRENGTHENED.lungeClimbsBlocks.get() - player.maxUpStep();
+            if (step != null && more > 0.0) {
+                step.addOrUpdateTransientModifier(new AttributeModifier(CLIMBS, more, AttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+
+        @Override
+        void isOver(ServerPlayer player, SpecialCast cast) {
+            AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+            if (step != null) {
+                step.removeModifier(CLIMBS);
+            }
+        }
+
+        /** Straight at him, with nobody between them, nothing higher than he can climb, and a floor to land on. */
         private static boolean mayLungeAt(ServerPlayer player, LivingEntity enemy) {
             double blocks = enemy.position().subtract(player.position()).horizontalDistance();
-            if (Math.abs(enemy.getY() - player.getY()) > LEVEL || blocks > SorceryConfig.STRENGTHENED.lungeBlocks.get() || !player.hasLineOfSight(enemy)) {
+            double higher = enemy.getY() - player.getY();
+            if (higher > SorceryConfig.STRENGTHENED.lungeClimbsBlocks.get() || higher < -LEVEL || blocks > SorceryConfig.STRENGTHENED.lungeBlocks.get() || !player.hasLineOfSight(enemy)) {
                 return false;
             }
             float yaw = SpecialPaths.yawTo(player, enemy);
             Vec3 lands = player.position().add(SpecialPaths.ahead(yaw).scale(Math.max(0.0, blocks - StepInSpecials.LUNGE_STANDS_OFF)));
-            return FloorWave.floorUnder(player, lands, FLOOR).isPresent()
-                && SpecialPaths.whoIsAhead(player, yaw, blocks + 1.0).filter(first -> first.who() == enemy).isPresent();
+            // Somebody may stand at the foot of the step or on it.
+            Vec3 upThere = player.position().add(0.0, Math.max(0.0, higher), 0.0);
+            return FloorWave.floorUnder(player, lands.add(0.0, Math.max(0.0, higher), 0.0), FLOOR).isPresent()
+                && SpecialPaths.whoIsAhead(player, yaw, blocks + 1.0).filter(first -> first.who() != enemy).isEmpty()
+                && SpecialPaths.whoIsAhead(player, upThere, yaw, blocks + 1.0).filter(first -> first.who() == enemy).isPresent();
         }
     }
 

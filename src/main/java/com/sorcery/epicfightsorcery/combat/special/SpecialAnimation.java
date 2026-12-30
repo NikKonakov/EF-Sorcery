@@ -586,7 +586,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         SpecialHit hit = SpecialBlows.hitOfBlow().orElse(hitOf(phase));
         // The setting is a multiple of an ordinary punch, and that one has this impact.
         source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * SorceryConfig.SPECIAL.blockDamage(hit)));
-        if (SpecialBlows.goesThroughAGuard(hit, target)) {
+        if (patch.getOriginal() instanceof ServerPlayer player && SpecialBlows.goesThroughAGuard(player, SpecialMoves.castOf(player), hit, target)) {
             source.addRuntimeTag(EpicFightDamageTypeTags.GUARD_PUNCTURE);
             // The same for a plain shield, which asks Minecraft's own tag.
             source.addRuntimeTag(DamageTypeTags.BYPASSES_SHIELD);

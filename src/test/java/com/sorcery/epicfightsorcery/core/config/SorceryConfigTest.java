@@ -691,6 +691,7 @@ class SorceryConfigTest {
         keys.put("strengthened.tornUpToHealth", 4.0);
         keys.put("strengthened.roomAboveBlocks", 3.0);
         keys.put("strengthened.lungeBlocks", 7.0);
+        keys.put("strengthened.lungeClimbsBlocks", 2.0);
         keys.put("strengthened.vanishBlocks", 10.0);
         keys.put("strengthened.vanishTurnsView", true);
         keys.put("strengthened.glideTurnsDegrees", 4.0);
@@ -702,6 +703,7 @@ class SorceryConfigTest {
         keys.put("strengthened.geyserSeconds", 0.6);
         keys.put("strengthened.craterBlocks", 2.0);
         keys.put("strengthened.topFindsBlocks", 6.0);
+        keys.put("strengthened.topPullsBlocks", 1.5);
         keys.put("strengthened.longLeapBlocks", 12.0);
         keys.put("strengthened.zoneShadowBlocks", 16.0);
         keys.put("strengthened.zoneRollerBlocks", 6.0);

@@ -223,9 +223,9 @@ How to read the tables of sections 10 to 13:
 | Special | When | Kind | What it does | With Focus | Black Flash |
 | --- | --- | --- | --- | --- | --- |
 | Two-Hand Push | Standing | Neutral only | Pushes away everyone in front | Parting Push: the one he looks at stays, the others fly | No |
-| Flying Kick | Running | Neutral only | Throws the enemy; a miss rolls on | Second impact | Yes |
+| Flying Kick | Running | Neutral only | Throws the enemy; a miss rolls on | Breaching Kick: it goes through a block, and the second impact lands late | Yes |
 | Axe Kick | In the air | Neutral only | Hurts all close by; breaks a block | Double Axe Kick: the heel falls twice | No |
-| Return Blow | After a hit | Goes on after hits 1 to 3, ends after hit 4. It is Base's extender | Stops a blow from the front, then three blows. Rests | Echoing Blow: each blow lands again | Yes |
+| Return Blow | After a hit | Goes on after hits 1 to 3, ends after hit 4. It is Base's extender | Stops a blow from the front, then three blows. Rests | Echoing Blow: each blow lands again, and the last one goes through a block | Yes |
 | Back Kick | After a hit, with left or right | Ends | A safe roll for stamina, then throws the enemy | Vault Kick: he pushes off and lands far away | No |
 | Answer Stance | Sneak | Waits | Waits for a blow from the front; answers with Return Blow's blows. Shares Return Blow's rest | Echoing Stance | With Return Blow |
 | Zone Breach (Zone special) | Running, in the Zone | Neutral only | A run behind the guard, a straight blow | | Yes, without Focus |
@@ -246,7 +246,7 @@ Put aside: Guard Crash.
 | --- | --- | --- | --- | --- | --- |
 | Final Blow | Standing | Neutral only | Two seconds of wind-up that no hit stops; goes through a block. Today his own block breaks it off; Next: only the dodge key, and only in its first second | Piercing Blow: bursts out of the enemy's back, hits those behind | Yes |
 | Slide | Running | Neutral only | Both feet throw the enemy | Vanishing Sprint: he is gone, then behind them; throws up, Air Kick follows | No |
-| Air Kick | In the air | Neutral only | Throws far | Chasing Kick: he lands and lunges after them | No |
+| Air Kick | In the air | Neutral only | Throws far | Chasing Kick: he lands and lunges after them, up a step of 2 blocks too | No |
 | Rising Knee | After a hit; after a blocked hit | Goes on | Opens a guard; the series goes on. Rests | Knee and Fists: three blows follow | No |
 | Liver Blow | After a hit, with left or right | Goes on; ends after hit 4 | Round the enemy, a hook; the series goes on. Rests | Double Liver Blow: a second hook from behind | Yes, each hook |
 | Rising Uppercut | After the last hit | Ends | Throws the enemy up; breaks a block | Sky Uppercut: Air Kick at the top | No |
@@ -289,7 +289,7 @@ Put aside: Cartwheel Kick.
 
 | Special | When | Kind | What it does | With Focus | Black Flash |
 | --- | --- | --- | --- | --- | --- |
-| Spinning Top | Standing | Neutral only | Throws one, hurts all close by; breaks a block | Travelling Top: he steers it through all in front | No |
+| Spinning Top | Standing | Neutral only | Throws one, hurts all close by; breaks a block | Travelling Top: he steers it through all in front and drags them along | No |
 | Long Leap | Running | Neutral only | The enemy stays near | Leap Overhead: over whoever is in front | No |
 | Ground Stomp | In the air | Neutral only | Throws one, hurts all close by; breaks a block | Far Stomp: a far leap to where he looks | No |
 | Leap Forward | After a hit | Goes on | Reaches an enemy thrown off. Rests | Leap After Leap: several by themselves; Leap Up and Leap Down follow | No |

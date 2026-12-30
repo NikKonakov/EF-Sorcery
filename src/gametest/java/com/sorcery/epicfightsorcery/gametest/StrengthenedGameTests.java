@@ -474,6 +474,33 @@ public final class StrengthenedGameTests {
         helper.succeed();
     }
 
+    /**
+     * A shield stops the kick and all three blows of Return Blow. With Focus both feet go through it, and so does the last of the three; only that one has
+     * its energy then, and only that is paid.
+     */
+    @GameTest(template = "empty")
+    public static void withFocusBaseGoesThroughARaisedShield(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (SpecialMove move : List.of(SpecialMove.FLYING_KICK, SpecialMove.RETURN_BLOW)) {
+            for (boolean focus : new boolean[] {true, false}) {
+                FormFight fight = new FormFight(helper, "sorcery_test_form_shield", FightingStyle.DIVERGENT);
+                if (!focus) {
+                    TestPlayers.letTheEnergyKeyGo(fight.player);
+                }
+                Mob enemy = fight.with(EntityType.HUSK, 1.2, 0.0);
+                // A blocked blow still pushes a mob, and the stand-in does not walk after it.
+                enemy.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+                DropkickChaseGameTests.raisesAShield(helper, enemy, 1.2);
+                fight.starts(move).goesOn(FormFight.TICKS, tick -> { });
+                fight.isOver(move.id() + " at a shield, with Focus " + focus, focus
+                    ? fight.losses.getFirst().size() == 1 && fight.impacts() == 1 && TestPlayers.paid(fight.focus(), 1)
+                    : fight.losses.getFirst().isEmpty() && fight.impacts() == 0 && fight.focus() >= 1.0F - CLOSE, wrong);
+                DivergentFist.forgetAfterDeath(fight.player);
+            }
+        }
+        FormFight.done(helper, wrong);
+    }
+
     @GameTest(template = "empty")
     public static void withNobodyThereNothingIsTaken(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();

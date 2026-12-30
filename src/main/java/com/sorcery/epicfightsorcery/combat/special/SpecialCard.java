@@ -162,7 +162,7 @@ public record SpecialCard(SpecialMove move, FightingStyle style, Set<Situation> 
         return switch (move) {
             // Base. Return Blow answers behind his forearms; the stance is the second way into it, and he waits for the blow that he answers.
             case TWO_HAND_PUSH -> base(move).effort(Effort.MEDIUM).from(Situation.STANDING).turnsWithFocus(2).done();
-            case FLYING_KICK -> base(move).effort(Effort.HEAVY).from(Situation.RUNNING).done();
+            case FLYING_KICK -> base(move).effort(Effort.HEAVY).from(Situation.RUNNING).turnsWithFocus(1).done();
             case AXE_KICK -> base(move).effort(Effort.MEDIUM).from(Situation.AIR, Situation.LONG_FALL).focus(Focus.WITH_A_FOLLOW_UP).turnsWithFocus(2).done();
             // The last hit has kicked the enemy away, and its first step goes after him.
             case RETURN_BLOW -> base(move).effort(Effort.MEDIUM).after(Held.NONE, Opening.COMBO, Opening.LAST).extendsAfter(Opening.COMBO).focus(Focus.FAST).rests().forearms(0.15F, 0.50F)

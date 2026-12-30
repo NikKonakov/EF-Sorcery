@@ -212,7 +212,7 @@ public final class SpecialBlows {
             cast.lastBlow = now.hit();
         }
         float share = shareOf(cast, now.hit(), event.getTarget());
-        boolean blockBroken = goesThroughAGuard(now.hit(), event.getTarget()) && isGuardingAgainst(event.getTarget(), now.player());
+        boolean blockBroken = goesThroughAGuard(now.player(), cast, now.hit(), event.getTarget()) && isGuardingAgainst(event.getTarget(), now.player());
         if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
         }
@@ -374,9 +374,9 @@ public final class SpecialBlows {
         return attacker.position().subtract(target.position()).normalize().dot(look) > 0.0;
     }
 
-    /** Does this blow pass a raised guard of this one? By its setting; and nobody who has been thrown up and is off his feet holds off the blow that is drawn for him there. */
-    static boolean goesThroughAGuard(SpecialHit hit, Entity target) {
-        return SorceryConfig.SPECIAL.breaksBlock(hit)
+    /** Does this blow pass a raised guard of this one? By its setting, or by the Focus in it ({@link Strengthened#goesThroughAGuard}); and nobody who has been thrown up and is off his feet holds off the blow that is drawn for him there. */
+    static boolean goesThroughAGuard(ServerPlayer player, SpecialCast cast, SpecialHit hit, Entity target) {
+        return SorceryConfig.SPECIAL.breaksBlock(hit) || Strengthened.goesThroughAGuard(player, cast, hit)
             || hit.throwsOutOfTheAir() && target instanceof LivingEntity struck && !struck.onGround() && Stuns.isKnockedDown(struck);
     }
 

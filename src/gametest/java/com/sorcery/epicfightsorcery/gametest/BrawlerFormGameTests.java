@@ -188,7 +188,11 @@ public final class BrawlerFormGameTests {
     // =====================================================================
 
     /** What came of one of them, played with the ways of both fighters. @param down the second blow has felled him @param gone nothing is left of him */
-    private record Seen(int blows, boolean second, boolean down, float focus, int impacts, boolean gone) {}
+    /**
+     * @param height blocks by which the player stands higher in the end
+     * @param climbs how high a step he can walk up then
+     */
+    private record Seen(int blows, boolean second, boolean down, float focus, int impacts, boolean gone, double height, float climbs) {}
 
     /**
      * @param next the clip of the new part
@@ -200,9 +204,17 @@ public final class BrawlerFormGameTests {
         return onTheRunway(helper, move, first, next, late, from, type, mob -> { });
     }
 
-    /** @param before what is done to the enemy before anything begins */
     private static Seen onTheRunway(GameTestHelper helper, SpecialMove move, AnimationAccessor<SpecialAnimation> first, AnimationAccessor<SpecialAnimation> next,
                                     boolean late, double from, EntityType<? extends Mob> type, Consumer<Mob> before) {
+        return onTheRunway(helper, move, first, next, late, from, type, before, mob -> { });
+    }
+
+    /**
+     * @param before what is done to the enemy before anything begins
+     * @param struck what is done to him once the first blow has met him
+     */
+    private static Seen onTheRunway(GameTestHelper helper, SpecialMove move, AnimationAccessor<SpecialAnimation> first, AnimationAccessor<SpecialAnimation> next,
+                                    boolean late, double from, EntityType<? extends Mob> type, Consumer<Mob> before, Consumer<Mob> struck) {
         ServerPlayer player = ready(helper, "sorcery_test_" + move.id() + "_focus");
         ServerPlayerPatch patch = patchOf(helper, player);
         if (late) {
@@ -240,6 +252,9 @@ public final class BrawlerFormGameTests {
                 if (mob.getHealth() < health[0]) {
                     blows[0]++;
                     health[0] = mob.getHealth();
+                    if (blows[0] == 1) {
+                        struck.accept(mob);
+                    }
                 }
                 if (late && blows[0] > 0) {
                     FocusCharge.setKeyHeld(player, true);
@@ -251,7 +266,8 @@ public final class BrawlerFormGameTests {
             }
             return null;
         }));
-        Seen seen = new Seen(blows[0], second[0], down[0], SorceryPlayers.get(player).getFocus(), DivergentFist.waiting(player), mob.isRemoved());
+        Seen seen = new Seen(blows[0], second[0], down[0], SorceryPlayers.get(player).getFocus(), DivergentFist.waiting(player), mob.isRemoved(),
+            player.getY() - RUNWAY.y, player.maxUpStep());
         leave(player, mob);
         return seen;
     }
@@ -416,6 +432,40 @@ public final class BrawlerFormGameTests {
             }
         } finally {
             SorceryConfig.STRENGTHENED.lungeBlocks.set(before);
+        }
+        SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, null);
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** The floor of the runway from three blocks ahead on, so many blocks higher. */
+    private static void step(GameTestHelper helper, Block block, int high) {
+        BlockPos start = BlockPos.containing(RUNWAY);
+        for (BlockPos place : BlockPos.betweenClosed(start.offset(-2, 0, 3), start.offset(2, high - 1, LONG))) {
+            helper.getLevel().setBlockAndUpdate(place, block.defaultBlockState());
+        }
+    }
+
+    /** The enemy has come down on a step. Up to two blocks the Brawler goes up after him, a higher one ends it; and his own step is as low as before when it is over. */
+    @GameTest(template = "empty")
+    public static void theLungeGoesUpAStep(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (int high = 1; high <= 3; high++) {
+            int onIt = high;
+            SpecialMoveGameTests.runway(helper, Blocks.STONE, LONG, null);
+            step(helper, Blocks.STONE, high);
+            Seen seen = onTheRunway(helper, SpecialMove.AIR_KICK, SorcerySpecials.AIR_KICK, SorcerySpecials.AIR_KICK_LUNGE, false, 1.0, EntityType.HUSK, mob -> { },
+                mob -> {
+                    // The kick still sends him about four blocks on from here, far enough from the edge to be seen from below.
+                    mob.setPos(RUNWAY.add(0.0, onIt, 2.9));
+                    mob.setDeltaMovement(Vec3.ZERO);
+                });
+            step(helper, Blocks.AIR, high);
+            boolean right = high <= 2 ? seen.blows() == 2 && seen.second() && seen.height() > high - 0.1 && TestPlayers.paid(seen.focus(), 2)
+                : seen.blows() == 1 && !seen.second() && seen.height() < 0.1 && seen.focus() > 1.0F - CLOSE;
+            if (!right || seen.climbs() > 1.0F) {
+                wrong.add(high + " blocks: " + seen);
+            }
         }
         SpecialMoveGameTests.runway(helper, Blocks.AIR, LONG, null);
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));

@@ -181,6 +181,11 @@ public final class Strengthened {
         return carriesTheEnergy(player, cast);
     }
 
+    /** See {@link StrengthenedForm#goesThroughAGuard}. A Black Flash takes no Focus, so it gets nothing of this either. */
+    static boolean goesThroughAGuard(ServerPlayer player, SpecialCast cast, SpecialHit hit) {
+        return cast.form != null && cast.form.on && cast.form.goesThroughAGuard(hit) && !leavesItToTheBlackFlash(player, cast);
+    }
+
     /** Blocks by which the splash of a blow on the floor reaches further. See {@link StrengthenedForm#widens}. */
     static double widens(ServerPlayer player, SpecialCast cast, Vec3 middle, double radius) {
         if (cast.form == null || leavesItToTheBlackFlash(player, cast)) {

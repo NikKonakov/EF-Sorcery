@@ -11,7 +11,6 @@ import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.Chasing;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
-import com.sorcery.epicfightsorcery.combat.special.SpecialCharge;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
@@ -98,7 +97,7 @@ public final class TricksterFormGameTests {
     // Spinning Top
     // =====================================================================
 
-    /** From the first turn on he goes through all of them: each is met on the way and gives way, nobody is thrown before the last kick, and he ends beyond the first. */
+    /** From the first turn on he goes through all of them: each is met on the way and dragged along, so that the last kick has them all and throws one. */
     @GameTest(template = "empty")
     public static void theTopTravelsThroughTheCrowd(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
@@ -107,7 +106,7 @@ public final class TricksterFormGameTests {
             fight.with(EntityType.HUSK, place[0], place[1]);
         }
         fight.goesAlong(SorcerySpecials.CHASE_TOP_TRAVELS, () -> fight.starts(SpecialMove.CHASE_TOP), tick -> { });
-        fight.isOver("he comes " + ahead(fight) + " blocks far", ahead(fight) > 2.5 && fight.losses.stream().noneMatch(List::isEmpty) && !fight.fell.get(0)
+        fight.isOver("he comes " + ahead(fight) + " blocks far", ahead(fight) > 2.5 && fight.losses.stream().allMatch(lost -> lost.size() > 1 && lost.getLast() > 2.0F * lost.getFirst()) && fight.fell.contains(true)
             && pays(fight, 2, 0), wrong);
         FormFight.done(helper, wrong);
     }

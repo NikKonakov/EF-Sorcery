@@ -71,7 +71,7 @@ class SpecialCardTest {
 
     @Test
     void theZoneAndTheBlackFlashAreFormsOfTheirSpecials() {
-        assertEquals(Set.of(Form.ORDINARY, Form.IN_THE_ZONE, Form.BLACK_FLASH), SpecialCard.of(SpecialMove.FLYING_KICK).forms());
+        assertEquals(Set.of(Form.ORDINARY, Form.WITH_FOCUS, Form.IN_THE_ZONE, Form.BLACK_FLASH), SpecialCard.of(SpecialMove.FLYING_KICK).forms());
         for (ZoneMove move : ZoneMove.values()) {
             assertTrue(SpecialCard.of(move.inPlaceOf()).forms().contains(Form.IN_THE_ZONE), move.name());
         }
