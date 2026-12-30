@@ -26,6 +26,6 @@ public record ZoneTuning(
     float secondsLostPerBlow,
     float sleepShare) {
 
-    /** The first values: plain numbers to start from. */
-    public static final ZoneTuning START = new ZoneTuning(7.0F, 10.0F, 14.0F, 0.5F, 1.0F, 4, 1.2F, 1.0F, 1.0F);
+    /** The start values of the config, in the profile Balanced. */
+    public static final ZoneTuning START = new ZoneTuning(7.0F, 10.0F, 14.0F, 0.5F, 1.0F, 3, 1.2F, 1.0F, 1.0F);
 }

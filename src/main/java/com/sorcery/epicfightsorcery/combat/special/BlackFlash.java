@@ -32,6 +32,7 @@ import com.sorcery.epicfightsorcery.combat.rules.Pushes;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
@@ -245,7 +246,7 @@ public final class BlackFlash {
         if (blockBroken && target.isAlive()) {
             SpecialEffects.staysOnTheSpot(target, hit);
         }
-        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(move.style()), move.type(), SorceryConfig.FLASH.strikeTuning());
+        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(move.style(), SorceryPlayers.get(player).getStyleStep()), move.type(), SorceryConfig.FLASH.strikeTuning());
         if (target.isAlive()) {
             DivergentFist.energyLands(player, target, energy);
         }
@@ -373,7 +374,8 @@ public final class BlackFlash {
 
     /** What the energy of a timed hit is worth more when it is a Black Flash. The two land as one: he sees the fist and one strong blow after it. */
     public static float energyWithTheFist(ServerPlayer player) {
-        return FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER,
+        SorceryData data = SorceryPlayers.get(player);
+        return FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(data.getFightingStyle(), data.getStyleStep()), FlashMove.Type.EXTENDER,
             SorceryConfig.FLASH.strikeTuning());
     }
 

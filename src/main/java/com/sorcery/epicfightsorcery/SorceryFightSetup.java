@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery;
 
 import com.sorcery.epicfightsorcery.combat.cooldown.Cooldowns;
+import com.sorcery.epicfightsorcery.combat.defense.DamageTaken;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
 import com.sorcery.epicfightsorcery.combat.fist.MountedLanding;
@@ -88,6 +89,7 @@ final class SorceryFightSetup {
         Rubble.register();
         Redirect.register();
         Rebound.register();
+        DamageTaken.register();
         BorrowedTime.register();
         WardingRing.register();
         EnergyPanel.register();

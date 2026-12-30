@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.core.config;
 
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,8 +39,8 @@ public final class BalanceConfig {
         builder.pop();
 
         builder.comment("The numbers of each balance profile. Only the profile named by balance.profile is used.",
-            "steps: what a cell of the Focus is worth. economy: how much energy there is, how fast it comes and what it buys.",
-            "combat: what the rules of a fight are.",
+            "steps: what a punch is worth at each step, and a cell of the Focus. economy: how much energy there is, how fast it comes and what it buys.",
+            "blackFlash: how soon Black Flash comes and what it does. combat: what the rules of a fight are.",
             "How many cells each step has by itself is in the section steps of this file, beside the profiles.",
             "damage: the damage of every blow, for each fighting style. A change counts from the next hit.",
             "All of these are calculated first guesses; nobody has measured them in game.").translation(ConfigFile.MENU_NAME + "profiles").push("profile");
@@ -63,6 +64,21 @@ public final class BalanceConfig {
      */
     public float number(ProfileNumber number) {
         return number(profile(), number).floatValue();
+    }
+
+    /** The setting behind a number of the profile in use, for a tester who changes it while he plays. Not for a whole number. */
+    public ModConfigSpec.DoubleValue setting(ProfileNumber number) {
+        return (ModConfigSpec.DoubleValue) numbers.get(profile()).get(number);
+    }
+
+    /** So many seconds of rest of a special or of a skill of cursed energy, in the profile in use. */
+    public double rest(double seconds) {
+        return seconds * number(ProfileNumber.COOLDOWN);
+    }
+
+    /** A moment a player has to hit, a parry for example, so many seconds long: how long it is in the profile in use. */
+    public double timingWindow(double seconds) {
+        return seconds * number(ProfileNumber.TIMING_WINDOW);
     }
 
     private Number number(BalanceProfile profile, ProfileNumber number) {
@@ -109,14 +125,26 @@ public final class BalanceConfig {
         return key == null ? (float) hit.defaultDamage() : damage(key);
     }
 
-    /** What one plain punch of this style takes from somebody without armor: a bare hand counts as 1 before the numbers of the profile. */
-    public float plainPunch(FightingStyle style) {
-        return plainPunch() * damage(DamageKey.everyBlow(style));
+    /**
+     * What one plain punch of this style takes from somebody without armor at this step of the style ladder: a bare hand counts
+     * as 1 before the numbers of the profile.
+     */
+    public float plainPunch(FightingStyle style, StyleStep step) {
+        return plainPunches().at(step) * damage(DamageKey.everyBlow(style));
     }
 
-    /** The same before the fighting style: what the energy of the Focus is counted in, because the second impact has a number of its own for each style. */
-    public float plainPunch() {
-        return (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER);
+    /**
+     * The same before the fighting style, for every step: what the energy of the Focus is counted in, because the second impact
+     * has a number of its own for each style.
+     */
+    public StagePunches plainPunches() {
+        float whole = (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER);
+        return StagePunches.of(step -> whole * punchFactor(step));
+    }
+
+    /** What every blow of the bare hands is multiplied by at this step of the style ladder. */
+    public float punchFactor(StyleStep step) {
+        return number(ProfileNumber.punchAt(step));
     }
 
     /** Defines what one profile has beside its damage: a section for each {@link ProfileNumber.Section}, and the numbers beside them. */

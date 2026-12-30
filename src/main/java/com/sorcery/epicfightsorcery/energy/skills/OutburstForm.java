@@ -41,7 +41,7 @@ public enum OutburstForm {
 
     /** Ticks until the next Zone, with energy or without. */
     public int restTicks() {
-        return EnergyRules.ticks(this == INSTANT_PULSE ? SorceryConfig.ENERGY_SKILLS.instantPulseRestSeconds.get() : SorceryConfig.ENERGY_SKILLS.outburstRestSeconds.get());
+        return EnergyRules.ticks(SorceryConfig.BALANCE.rest(this == INSTANT_PULSE ? SorceryConfig.ENERGY_SKILLS.instantPulseRestSeconds.get() : SorceryConfig.ENERGY_SKILLS.outburstRestSeconds.get()));
     }
 
     /** May it come out of a guard that has stopped no blow? */

@@ -100,7 +100,7 @@ public final class SorceryConfig {
     public static DivergentFistRules.Tuning divergentTuning() {
         return new DivergentFistRules.Tuning(
             BALANCE.numbers(),
-            BALANCE.plainPunch(),
+            BALANCE.plainPunches(),
             DIVERGENT.delaySeconds.get().floatValue(),
             DIVERGENT.stunSeconds.get().floatValue(),
             DIVERGENT.styleLadderTuning());

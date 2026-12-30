@@ -108,7 +108,7 @@ public final class BorrowedTime {
     /** Server, for {@code combat/cooldown/Cooldown}. It runs from the blow that would have killed him, so while he owes too. */
     public static Rest rest(Player player) {
         return player.hasData(SorceryAttachments.BORROWED_AT) ? EnergyRules.rest(player.level().getGameTime(), player.getData(SorceryAttachments.BORROWED_AT),
-            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.borrowedTimeRestSeconds.get())) : Rest.OVER;
+            EnergyRules.ticks(SorceryConfig.BALANCE.rest(SorceryConfig.ENERGY_SKILLS.borrowedTimeRestSeconds.get()))) : Rest.OVER;
     }
 
     /** Server, for {@code combat/cooldown/Cooldown}. What he owes he still owes. */

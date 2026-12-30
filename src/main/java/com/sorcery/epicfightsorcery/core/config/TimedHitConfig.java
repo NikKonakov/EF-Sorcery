@@ -43,8 +43,8 @@ public final class TimedHitConfig {
 
     /** The numbers as plain values, for {@link TimedHitRules}. Like {@link SorceryConfig#ceTuning()}, call it only while a world is running. */
     public TimedHitRules.Tuning tuning() {
-        return new TimedHitRules.Tuning(enabled.get(), tapSeconds.get().floatValue(),
-            earlySeconds.get().floatValue(),
+        return new TimedHitRules.Tuning(enabled.get(), (float) SorceryConfig.BALANCE.timingWindow(tapSeconds.get()),
+            (float) SorceryConfig.BALANCE.timingWindow(earlySeconds.get()),
             lagSeconds.get().floatValue(),
             missSeconds.get().floatValue());
     }

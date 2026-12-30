@@ -35,6 +35,6 @@ public record StrikeTuning(
     float markWeaker,
     float markBossShare) {
 
-    /** The first values: plain numbers to start from. */
-    public static final StrikeTuning START = new StrikeTuning(5.0F, 1.5F, 2.0F, 4.0F, 8.0F, 10.0F, 1.5F, 1.5F, 2.0F, 3.0F, 10.0F, 0.33F, 0.33F, 0.5F);
+    /** The start values of the config, in the profile Balanced. */
+    public static final StrikeTuning START = new StrikeTuning(4.0F, 1.5F, 2.0F, 4.0F, 8.0F, 10.0F, 1.5F, 1.5F, 2.0F, 3.0F, 10.0F, 0.33F, 0.33F, 0.5F);
 }

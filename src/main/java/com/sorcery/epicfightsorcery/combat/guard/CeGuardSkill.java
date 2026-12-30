@@ -37,7 +37,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -362,20 +361,20 @@ public final class CeGuardSkill extends ParryingSkill {
     }
 
     static int windowTicks() {
-        return ticks(SorceryConfig.GUARD.parryWindowSeconds);
+        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.parryWindowSeconds.get()));
     }
 
     /** The window for what comes from far. One that the Ricochet sends back has {@link #windowTicks}. */
     static int shotWindowTicks() {
-        return ticks(SorceryConfig.GUARD.shotsParryWindowSeconds);
+        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.shotsParryWindowSeconds.get()));
     }
 
     static int restTicks() {
-        return ticks(SorceryConfig.GUARD.parryRestSeconds);
+        return ticks(SorceryConfig.GUARD.parryRestSeconds.get());
     }
 
-    private static int ticks(ModConfigSpec.DoubleValue seconds) {
-        return (int) Math.round(seconds.get() * 20.0);
+    private static int ticks(double seconds) {
+        return (int) Math.round(seconds * 20.0);
     }
 
     // =====================================================================

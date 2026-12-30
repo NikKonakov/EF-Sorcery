@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.core.config;
 
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -29,8 +31,8 @@ class BalanceProfileTest {
         assertEquals(1.75F, balanced.timedHitEnergyFactor());
         assertEquals(0, balanced.extraFocusCells());
         assertEquals(1.0F, balanced.focusGainFactor());
-        assertEquals(0.5F, balanced.ceGainOnHitDealt());
-        assertEquals(0.25F, balanced.ceGainOnHitTaken());
+        assertEquals(0.75F, balanced.ceGainOnHitDealt());
+        assertEquals(0.35F, balanced.ceGainOnHitTaken());
         assertEquals(100.0, BalanceProfile.BALANCED.number(ProfileNumber.CE_CAPACITY));
         assertEquals(1.0, BalanceProfile.BALANCED.number(ProfileNumber.SKILL_PRICE_FACTOR));
         assertEquals(0.25, BalanceProfile.BALANCED.number(ProfileNumber.ZONE_ENTRY_SHARE));
@@ -40,8 +42,8 @@ class BalanceProfileTest {
         assertEquals(2.0F, canon.timedHitEnergyFactor());
         assertEquals(2, canon.extraFocusCells());
         assertEquals(1.65F, canon.focusGainFactor());
-        assertEquals(1.0F, canon.ceGainOnHitDealt());
-        assertEquals(0.5F, canon.ceGainOnHitTaken());
+        assertEquals(1.3F, canon.ceGainOnHitDealt());
+        assertEquals(0.65F, canon.ceGainOnHitTaken());
         assertEquals(140.0, BalanceProfile.CANON.number(ProfileNumber.CE_CAPACITY));
         assertEquals(0.55, BalanceProfile.CANON.number(ProfileNumber.SKILL_PRICE_FACTOR));
         assertEquals(0.5, BalanceProfile.CANON.number(ProfileNumber.ZONE_ENTRY_SHARE));
@@ -54,6 +56,35 @@ class BalanceProfileTest {
             BalanceProfile.Numbers numbers = profile.defaults();
             assertTrue(numbers.ceGainOnHitTaken() < numbers.ceGainOnHitDealt(), profile.id());
             assertTrue(numbers.ceGainOnHitTaken() > 0.0F, profile.id());
+        }
+    }
+
+    /** A new player hits like somebody who begins: each step of the ladder makes the same punch worth more, up to Epic Fight's own at the top of Balanced. */
+    @Test
+    void aPunchIsWorthMoreAtEveryStep() {
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            double before = 0.0;
+            for (StyleStep step : StyleStep.values()) {
+                double now = profile.number(ProfileNumber.punchAt(step));
+                assertTrue(now > before, profile.id() + ", " + step);
+                before = now;
+            }
+        }
+        assertEquals(1.0, BalanceProfile.BALANCED.number(ProfileNumber.punchAt(StyleStep.BLACK_FLASH)));
+        assertEquals(1.0, BalanceProfile.CANON.number(ProfileNumber.punchAt(StyleStep.LAG)));
+    }
+
+    /** "Flasher" is the author's word for the profile in which Black Flash comes often. It is the same profile as Canon and not a third one. */
+    @Test
+    void flasherIsAnotherWordForCanon() {
+        assertEquals(Optional.of(BalanceProfile.CANON), BalanceProfile.byId("flasher"));
+        assertTrue(BalanceProfile.words().containsAll(List.of("balanced", "canon", "flasher")));
+        for (ProfileNumber more : List.of(ProfileNumber.STRIKE_EXTRA_HITS, ProfileNumber.ZONE_MAX_FLASHES, ProfileNumber.ZONE_DURATION_FACTOR)) {
+            assertTrue(BalanceProfile.CANON.number(more) > BalanceProfile.BALANCED.number(more), more.name());
+        }
+        for (ProfileNumber less : List.of(ProfileNumber.FIRST_FLASH_TRIES, ProfileNumber.GAUGE_PIECES, ProfileNumber.GAUGE_LOSS_FACTOR, ProfileNumber.ZONE_NEXT_FLASH,
+            ProfileNumber.DAMAGE_TAKEN, ProfileNumber.BLOCK_COST, ProfileNumber.COOLDOWN)) {
+            assertTrue(BalanceProfile.CANON.number(less) < BalanceProfile.BALANCED.number(less), less.name());
         }
     }
 
@@ -95,8 +126,8 @@ class BalanceProfileTest {
     void theOneLineOfAProfileSaysItsNumbersAsThePlanWritesThem() {
         assertEquals("balanced: a cell of the Focus is worth 1 times a punch, 1.75 times in a timed hit. "
                 + "The Focus has the cells of the step and fills at 1 times the usual speed. "
-                + "A hit gives back 0.5 cursed energy per point of damage dealt "
-                + "and 0.25 per point taken.",
+                + "A hit gives back 0.75 cursed energy per point of damage dealt "
+                + "and 0.35 per point taken.",
             BalanceProfile.describe(BalanceProfile.BALANCED, BalanceProfile.BALANCED.defaults()));
         // The numbers of the running config are shown, not the defaults.
         assertTrue(BalanceProfile.describe(BalanceProfile.CANON, new BalanceProfile.Numbers(1.5F, 3, 1, 1, 1, 0.5F))

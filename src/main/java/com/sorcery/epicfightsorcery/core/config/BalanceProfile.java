@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.core.config;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
 
 /**
  * The balance profiles: sets of numbers that decide how hard cursed energy hits and how fast it
@@ -14,7 +17,8 @@ import java.util.function.ToDoubleFunction;
  * <ul>
  *   <li><b>Balanced</b>, the default: one cell of the Focus is worth exactly one more punch.</li>
  *   <li><b>Canon</b>, close to the anime: a cell is worth more than a punch, the Focus has two cells more and fills faster,
- *       the bar is bigger, comes back faster and its skills cost about half.</li>
+ *       the bar is bigger, comes back faster and its skills cost about half. Punches are stronger from the first step on, and
+ *       Black Flash comes sooner, hits harder and more often. The command also knows it as "flasher".</li>
  * </ul>
  * A third profile, Hardcore (stamina and precise hits), is planned and is not in this list
  * until it is built, so that nobody can pick an unfinished one. It costs one line below: the numbers in which it
@@ -36,8 +40,27 @@ public enum BalanceProfile {
         Map.entry(ProfileNumber.CE_REGEN_FACTOR, 2.0),
         Map.entry(ProfileNumber.SKILL_PRICE_FACTOR, 0.55),
         Map.entry(ProfileNumber.ZONE_ENTRY_SHARE, 0.5),
-        Map.entry(ProfileNumber.CE_GAIN_DEALT, 1.0),
-        Map.entry(ProfileNumber.CE_GAIN_TAKEN, 0.5)), Map.of());
+        Map.entry(ProfileNumber.CE_GAIN_DEALT, 1.3),
+        Map.entry(ProfileNumber.CE_GAIN_TAKEN, 0.65),
+        Map.entry(ProfileNumber.PUNCH_LAG, 1.0),
+        Map.entry(ProfileNumber.PUNCH_ECHO, 1.08),
+        Map.entry(ProfileNumber.PUNCH_RHYTHM, 1.16),
+        Map.entry(ProfileNumber.PUNCH_MASTERY, 1.25),
+        Map.entry(ProfileNumber.PUNCH_BLACK_FLASH, 1.35),
+        Map.entry(ProfileNumber.FIRST_FLASH_TRIES, 0.3),
+        Map.entry(ProfileNumber.GAUGE_PIECES, 7.0),
+        Map.entry(ProfileNumber.GAUGE_LOSS_FACTOR, 0.45),
+        Map.entry(ProfileNumber.STRIKE_EXTRA_HITS, 6.5),
+        Map.entry(ProfileNumber.ZONE_DAMAGE_FACTOR, 1.35),
+        Map.entry(ProfileNumber.ZONE_DURATION_FACTOR, 1.35),
+        Map.entry(ProfileNumber.ZONE_NEXT_FLASH, 1.4),
+        Map.entry(ProfileNumber.ZONE_MAX_FLASHES, 6.0),
+        Map.entry(ProfileNumber.DAMAGE_TAKEN, 0.8),
+        Map.entry(ProfileNumber.BLOCK_COST, 0.65),
+        Map.entry(ProfileNumber.TIMING_WINDOW, 1.2),
+        Map.entry(ProfileNumber.COOLDOWN, 0.6)), Map.of(
+        DamageKey.RUBBLE_BLOCK, 18.0,
+        DamageKey.RUBBLE_CHUNK, 27.0));
 
     /**
      * The numbers of one profile that the plain-Java rules of the Focus and of the second impact need together. The others are
@@ -123,7 +146,10 @@ public enum BalanceProfile {
         return text.endsWith("0") ? text.substring(0, text.length() - 1) : text;
     }
 
-    /** The profile with this command name, whatever its case. */
+    /** Another word for a profile where one is typed: "flasher" says what Canon is like to play. It is saved nowhere. */
+    private static final Map<String, BalanceProfile> OTHER_WORDS = Map.of("flasher", CANON);
+
+    /** The profile with this command name or its other word, whatever the case. */
     public static Optional<BalanceProfile> byId(String id) {
         if (id == null) {
             return Optional.empty();
@@ -134,6 +160,11 @@ public enum BalanceProfile {
                 return Optional.of(profile);
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(OTHER_WORDS.get(wanted));
+    }
+
+    /** Every word {@link #byId} knows, the names first: what a command suggests. */
+    public static List<String> words() {
+        return Stream.concat(Arrays.stream(values()).map(BalanceProfile::id), OTHER_WORDS.keySet().stream()).toList();
     }
 }

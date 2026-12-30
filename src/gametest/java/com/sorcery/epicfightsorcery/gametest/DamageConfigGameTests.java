@@ -339,7 +339,7 @@ public final class DamageConfigGameTests {
 
         SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
         // Every cell the move takes is worth one punch.
-        float wave = SpecialCard.of(SpecialMove.GROUND_BLOW).focusCells() * SorceryConfig.divergentTuning().plainPunch() * SorceryConfig.BALANCE.numbers().secondImpactPunchFactor()
+        float wave = SpecialCard.of(SpecialMove.GROUND_BLOW).focusCells() * SorceryConfig.divergentTuning().plainPunch().at(StyleStep.MASTERY) * SorceryConfig.BALANCE.numbers().secondImpactPunchFactor()
             * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
         for (double share : new double[] {0.5, 0.2}) {
             with(Map.of(DamageKey.WAVE_OTHERS_SHARE, share), () -> {

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.dev.testui;
 
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
@@ -109,8 +110,8 @@ public enum TestDial {
         Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5),
     FLASH_FREEZE("flashfreeze", "Black Flash freeze", "How long you and the enemy stand still at a Black Flash, the first one and every further one. The row Freeze is for all other hits",
         Unit.SECONDS, () -> List.of(SorceryConfig.HIT_STOP.blackFlashSeconds()), 0.4, 2.0, 0.2),
-    ZONE_REST("zonerest", "Next in the Zone", "In the Zone: how long after a Black Flash until the next one is ready. The bolts in the corners grow meanwhile",
-        Unit.SECONDS, () -> List.of(SorceryConfig.FLASH.nextFlashRestSeconds), 0.0, 6.0, 0.5),
+    ZONE_REST("zonerest", "Next in the Zone", "In the Zone: how long after a Black Flash until the next one is ready, in the balance profile in use. The bolts in the corners grow meanwhile",
+        Unit.SECONDS, () -> List.of(SorceryConfig.BALANCE.setting(ProfileNumber.ZONE_NEXT_FLASH)), 0.0, 6.0, 0.5),
     ZONE_LENGTH("zonelength", "Flash Zone length", "How long the Zone after a Black Flash lasts, from the next Black Flash on. x1 is 7, 10 or 14 seconds: the harder the special, the longer",
         Unit.TIMES, () -> List.of(SorceryConfig.FLASH.seriesZoneSeconds, SorceryConfig.FLASH.defenceZoneSeconds, SorceryConfig.FLASH.bigZoneSeconds), 0.4, 3.0, 0.2),
     DUMMY_BACK("dummyback", "Dummy comes back", "A dummy that can be thrown (Set, row Dummy, Flies) is back at its place once nobody has hit it for this long",

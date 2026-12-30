@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.StagePunches;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
@@ -20,7 +21,7 @@ class FocusBlowsTest {
 
     /** The default config: 2, 4, 4 and 6 cells in a full Focus, and 2 for a hit with a weapon. */
     private static final DivergentFistRules.Tuning TUNING = new DivergentFistRules.Tuning(
-        BalanceProfile.BALANCED.defaults(), 3.75F, 1.0F, 0.8F,
+        BalanceProfile.BALANCED.defaults(), StagePunches.same(3.75F), 1.0F, 0.8F,
         new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 20, 3, 1.5F, 10, 30));
     private static final FightingStyleRules.Modifiers PLAIN = FightingStyleRules.Modifiers.PLAIN;
 
@@ -86,7 +87,7 @@ class FocusBlowsTest {
 
     @Test
     void theProfileWithMoreCellsShowsThem() {
-        DivergentFistRules.Tuning canon = new DivergentFistRules.Tuning(BalanceProfile.CANON.defaults(), 3.75F, 1.0F, 0.8F,
+        DivergentFistRules.Tuning canon = new DivergentFistRules.Tuning(BalanceProfile.CANON.defaults(), StagePunches.same(3.75F), 1.0F, 0.8F,
             new StyleLadderRules.Tuning(2, 4, 4, 6, BalanceProfile.CANON.defaults().extraFocusCells(), 2, 20, 3, 1.5F, 10, 30));
         FocusBlows full = FocusBlows.ofFists(StyleStep.MASTERY, 1.0F, 1.0F, PLAIN, canon);
         assertEquals(8, full.parts());

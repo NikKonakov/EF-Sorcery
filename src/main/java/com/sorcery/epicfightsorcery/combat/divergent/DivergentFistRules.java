@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.combat.divergent;
 
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.StagePunches;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 
 /**
@@ -47,14 +48,14 @@ public final class DivergentFistRules {
      * one by hand.
      *
      * @param profile      the numbers of the balance profile in use; they say what a cell is worth in plain punches
-     * @param plainPunch   {@code BalanceConfig.plainPunch()}: what one plain punch takes, before the fighting style
+     * @param plainPunch   {@code BalanceConfig.plainPunches()}: what one plain punch takes at each step, before the fighting style
      * @param delaySeconds {@code divergent.impactDelaySeconds}: seconds between the fist landing and the second impact
      * @param stunSeconds  {@code divergent.impactStunSeconds}: seconds the second impact stuns its target
      * @param ladder       the numbers of the style ladder: how many cells a full Focus has at each step
      */
     public record Tuning(
         BalanceProfile.Numbers profile,
-        float plainPunch,
+        StagePunches plainPunch,
         float delaySeconds,
         float stunSeconds,
         StyleLadderRules.Tuning ladder) {
@@ -214,7 +215,7 @@ public final class DivergentFistRules {
     /**
      * The damage of the energy in so many cells, before armor and the fighting style:
      * <pre>cells x a plain punch x secondImpactPunchFactor x armor strength</pre>
-     * A cell is worth the same at every step, so a hit with energy is always "the punch and as much again". The fighting
+     * A cell is counted in punches of the same step, so a hit with energy is always "the punch and as much again". The fighting
      * style's multiplier is applied by the caller. The Sorcerer's own armor weakens it by the armor rule of {@code CeModel}.
      *
      * @param focusSpent the share of the bar the hit took, 0 to 1
@@ -230,7 +231,7 @@ public final class DivergentFistRules {
     }
 
     private static float energyOf(StyleStep step, float focusSpent, float factor, float strength, Tuning tuning) {
-        return step == null ? 0.0F : StyleLadderRules.cellsOf(step, focusSpent, tuning.ladder()) * atLeastZero(tuning.plainPunch())
+        return step == null ? 0.0F : StyleLadderRules.cellsOf(step, focusSpent, tuning.ladder()) * atLeastZero(tuning.plainPunch().at(step))
             * atLeastZero(factor) * clamp01(strength);
     }
 

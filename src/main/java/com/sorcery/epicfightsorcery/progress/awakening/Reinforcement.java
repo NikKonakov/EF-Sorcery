@@ -22,7 +22,8 @@ import yesman.epicfight.api.utils.math.ValueModifier;
  * <p>
  * "Harder" is two numbers of the balance profile: {@link DamageKey#FIST_BONUS} is
  * added to the fist's damage, then {@link DamageKey#FIST_MULTIPLIER}
- * multiplies the sum. With the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75.
+ * multiplies the sum: with the defaults a fist of 1 becomes (1 + 2) x 1.25 = 3.75. A third one is the share of that
+ * his step of the style ladder gives ({@code ProfileNumber.punchAt}), so the fist grows until the last step.
  * This needs no charge and costs no cursed energy; the charged hit of
  * {@code FocusCharge} comes on top.
  * <p>
@@ -88,6 +89,7 @@ public final class Reinforcement {
         float multiplier = SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER);
         return ValueModifier.calculator()
             .attach(ValueModifier.adder(bonus))
-            .attach(ValueModifier.multiplier(multiplier));
+            .attach(ValueModifier.multiplier(multiplier))
+            .attach(ValueModifier.multiplier(SorceryConfig.BALANCE.punchFactor(SorceryPlayers.get(player).getStyleStep())));
     }
 }

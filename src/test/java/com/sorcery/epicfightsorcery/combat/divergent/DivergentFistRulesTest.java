@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules.Tuning;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules.Verdict;
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.StagePunches;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import org.junit.jupiter.api.Test;
 
@@ -39,19 +40,19 @@ class DivergentFistRulesTest {
     /** The default config. */
     private static final Tuning DEFAULTS = new Tuning(
         BALANCED, // the profile: a second impact is worth one plain punch, a timed hit 1.75
-        3.75F,    // the plain punch
+        StagePunches.same(3.75F),    // the plain punch
         1.0F,     // seconds between the fist and the second impact
         0.8F,     // seconds the target is stunned
         LADDER);
 
     /** The default config with another profile in use. */
     private static Tuning with(BalanceProfile.Numbers profile) {
-        return new Tuning(profile, 3.75F, 1.0F, 0.8F, ladder(profile));
+        return new Tuning(profile, StagePunches.same(3.75F), 1.0F, 0.8F, ladder(profile));
     }
 
     /** The default config with another delay. */
     private static Tuning withDelay(float seconds) {
-        return new Tuning(BALANCED, 3.75F, seconds, 0.8F, LADDER);
+        return new Tuning(BALANCED, StagePunches.same(3.75F), seconds, 0.8F, LADDER);
     }
 
     /** A bare-hand punch on a mob, the first of its swing. */
@@ -170,7 +171,7 @@ class DivergentFistRulesTest {
 
     @Test
     void theCellsOfAStepCanBeSetInTheConfig() {
-        Tuning five = new Tuning(BALANCED, 3.75F, 1.0F, 0.8F, new StyleLadderRules.Tuning(2, 5, 4, 6, 0, 2, 5, 6, 3.0F, 1, 60));
+        Tuning five = new Tuning(BALANCED, StagePunches.same(3.75F), 1.0F, 0.8F, new StyleLadderRules.Tuning(2, 5, 4, 6, 0, 2, 5, 6, 3.0F, 1, 60));
         assertEquals(0.2F, DivergentFistRules.planHit(StyleStep.ECHO, 1.0F, true, true, false, five).focusSpent(), CLOSE);
         assertEquals(5, (int) firedAndLeft(StyleStep.ECHO, five)[0]);
     }
@@ -458,7 +459,7 @@ class DivergentFistRulesTest {
 
     @Test
     void oddConfigValuesAreReadAsTheNearestSaneOnes() {
-        Tuning odd = new Tuning(new BalanceProfile.Numbers(-3.0F, Float.NaN, 0, 0.0F, 0.0F, 0.0F), 3.75F, Float.NaN, -1.0F,
+        Tuning odd = new Tuning(new BalanceProfile.Numbers(-3.0F, Float.NaN, 0, 0.0F, 0.0F, 0.0F), StagePunches.same(3.75F), Float.NaN, -1.0F,
             new StyleLadderRules.Tuning(0, -4, 3, 4, 0, -2, 5, 6, 3.0F, 1, 60));
         // Cells below one: the energy is never free. There is one cell then, and a punch takes all of it.
         for (StyleStep step : new StyleStep[] {StyleStep.LAG, StyleStep.ECHO}) {
@@ -471,8 +472,8 @@ class DivergentFistRulesTest {
         // A factor that is negative or no number: the energy deals nothing.
         assertEquals(0.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, odd), CLOSE);
         assertEquals(0.0F, DivergentFistRules.timedHitDamage(StyleStep.LAG, 1.0F, 1.0F, odd), CLOSE);
-        assertEquals(0.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, new Tuning(null, 3.75F, 1.0F, 0.8F, LADDER)), CLOSE);
-        assertEquals(0.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, new Tuning(BALANCED, Float.NaN, 1.0F, 0.8F, LADDER)), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, new Tuning(null, StagePunches.same(3.75F), 1.0F, 0.8F, LADDER)), CLOSE);
+        assertEquals(0.0F, DivergentFistRules.impactDamage(StyleStep.LAG, 1.0F, 1.0F, new Tuning(BALANCED, StagePunches.same(Float.NaN), 1.0F, 0.8F, LADDER)), CLOSE);
         assertEquals(1, DivergentFistRules.delayTicks(odd));
     }
 

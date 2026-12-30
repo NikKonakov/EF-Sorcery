@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.slf4j.Logger;
+import java.util.stream.Stream;
 
 /**
  * Keeps what somebody has changed in a config file from before Dec 25, 2026. Until then the damage of the specials, the
@@ -50,9 +51,33 @@ public final class OldConfigKeys {
      */
     private record OtherStart(String key, double before, String cameWithIt) {}
 
-    private static final List<OtherStart> OTHER_START_VALUES = List.of(
-        new OtherStart("style.answerAfterBlockSeconds", 0.4, "energySkills.breakFree.breakFreeInTheAir"),
-        new OtherStart("energySkills.thorns.thornsParryFactor", 2.0, "energySkills.thorns.thornsPricePoints"));
+    /** The key that came with the numbers of the balance stage: a punch for each step. */
+    private static final String STAGE_PUNCH = "profile.balanced." + ProfileNumber.PUNCH_LAG.path();
+
+    private static final List<OtherStart> OTHER_START_VALUES = Stream.concat(
+        Stream.of(
+            new OtherStart("style.answerAfterBlockSeconds", 0.4, "energySkills.breakFree.breakFreeInTheAir"),
+            new OtherStart("energySkills.thorns.thornsParryFactor", 2.0, "energySkills.thorns.thornsPricePoints"),
+            new OtherStart("profile.balanced." + ProfileNumber.CE_GAIN_DEALT.path(), 0.5, STAGE_PUNCH),
+            new OtherStart("profile.balanced." + ProfileNumber.CE_GAIN_TAKEN.path(), 0.25, STAGE_PUNCH),
+            new OtherStart("profile.canon." + ProfileNumber.CE_GAIN_DEALT.path(), 1.0, STAGE_PUNCH),
+            new OtherStart("profile.canon." + ProfileNumber.CE_GAIN_TAKEN.path(), 0.5, STAGE_PUNCH)),
+        Map.of(DamageKey.RUBBLE_BLOCK, 12.0, DamageKey.RUBBLE_CHUNK, 18.0, DamageKey.secondImpact(FightingStyle.FOLDING), 1.5).entrySet().stream()
+            .flatMap(one -> inEveryProfile(one.getKey().path()).stream().map(key -> new OtherStart(key, one.getValue(), STAGE_PUNCH)))).toList();
+
+    /** Numbers of Black Flash that stood in its own section and belong to each profile now, with the start value they had there. */
+    private record ToTheProfiles(String old, double before, ProfileNumber now) {}
+
+    private static final List<ToTheProfiles> TO_THE_PROFILES = List.of(
+        new ToTheProfiles("blackFlash.gauge.piecesToFull", 12.0, ProfileNumber.GAUGE_PIECES),
+        new ToTheProfiles("blackFlash.strike.extraHits", 5.0, ProfileNumber.STRIKE_EXTRA_HITS),
+        new ToTheProfiles("blackFlash.zone.damageFactor", 1.2, ProfileNumber.ZONE_DAMAGE_FACTOR),
+        new ToTheProfiles("blackFlash.zone.nextFlashRestSeconds", 2.5, ProfileNumber.ZONE_NEXT_FLASH),
+        new ToTheProfiles("blackFlash.zone.maxFlashes", 4.0, ProfileNumber.ZONE_MAX_FLASHES));
+
+    private static List<String> inEveryProfile(String path) {
+        return Arrays.stream(BalanceProfile.values()).map(profile -> "profile." + profile.id() + "." + path).toList();
+    }
 
     /** The place of a damage number until Dec 25, and what it is now. */
     static Map<String, DamageKey> places() {
@@ -80,8 +105,7 @@ public final class OldConfigKeys {
     /** Every old place, with the new ones: a damage number goes into each profile. */
     static Map<String, List<String>> moves() {
         Map<String, List<String>> moves = new LinkedHashMap<>();
-        places().forEach((old, key) -> moves.put(old,
-            Arrays.stream(BalanceProfile.values()).map(profile -> "profile." + profile.id() + "." + key.path()).toList()));
+        places().forEach((old, key) -> moves.put(old, inEveryProfile(key.path())));
         String section = SorceryConfig.NOT_USED_YET + ".";
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
             String now = SorceryConfig.keyOf(value);
@@ -144,7 +168,25 @@ public final class OldConfigKeys {
         }
         // Before the energy numbers: these write some of the keys that tell an older file from a newer one.
         moved += followTheNewStartValues(file);
+        moved += giveToTheProfiles(file);
         return moved + OldEnergyNumbers.bringOver(file);
+    }
+
+    /** A number somebody has set himself counts in every profile, as it did before. An old start value is left behind, so the profiles differ as they should. */
+    private static int giveToTheProfiles(Config file) {
+        int moved = 0;
+        for (ToTheProfiles number : TO_THE_PROFILES) {
+            if (!(file.get(number.old()) instanceof Number value) || value.doubleValue() == number.before()) {
+                continue;
+            }
+            for (String key : inEveryProfile(number.now().path())) {
+                if (!file.contains(key)) {
+                    file.set(key, number.now().isWhole() ? (Object) value.intValue() : (Object) value.doubleValue());
+                    moved++;
+                }
+            }
+        }
+        return moved;
     }
 
     private static int followTheNewStartValues(Config file) {

@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.combat.guard;
 
 import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.rules.ForearmBlock;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -83,7 +84,8 @@ public final class CeGuard {
         }
         ServerPlayer player = playerPatch.getOriginal();
         // The price of his style is in it already (StyleDefense listens before this).
-        float cost = event.getAmount();
+        float cost = event.getAmount() * (SorceryPlayers.get(player).isSorcerer() ? SorceryConfig.BALANCE.number(ProfileNumber.BLOCK_COST) : 1.0F);
+        event.setAmount(cost);
         if (!(cost > 0.0F)) {
             return;
         }

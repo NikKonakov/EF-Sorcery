@@ -8,6 +8,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.StagePunches;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class RoundPicturesTest {
 
     private static final DivergentFistRules.Tuning TUNING = new DivergentFistRules.Tuning(
-        BalanceProfile.BALANCED.defaults(), 3.75F, 1.0F, 0.8F,
+        BalanceProfile.BALANCED.defaults(), StagePunches.same(3.75F), 1.0F, 0.8F,
         new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 20, 3, 1.5F, 10, 30));
     private static final List<Function<EnergyStatus, PixelGrid>> ALL =
         List.of(RoundPictures::fire, RoundPictures::fist, RoundPictures::arcs);

@@ -219,7 +219,7 @@ public final class JumpAtEnemy {
     /** One plain punch of his style, that a guard stops, and a step back. @return whether it hurt */
     private static boolean hits(ServerPlayer player, LivingEntity enemy) {
         FightingStyle style = style(player);
-        if (!Prick.hurts(source(player), enemy, SorceryConfig.BALANCE.plainPunch(style) * SorceryConfig.ENERGY_SKILLS.jumpAtEnemyPunches.get().floatValue())) {
+        if (!Prick.hurts(source(player), enemy, SorceryConfig.BALANCE.plainPunch(style, SorceryPlayers.get(player).getStyleStep()) * SorceryConfig.ENERGY_SKILLS.jumpAtEnemyPunches.get().floatValue())) {
             return false;
         }
         player.level().playSound(null, enemy.getX(), enemy.getY(), enemy.getZ(), BlowSounds.hit(style, HitKind.COMBO), enemy.getSoundSource(), 1.0F, 1.0F);

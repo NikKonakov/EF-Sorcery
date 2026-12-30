@@ -130,7 +130,7 @@ public final class CursedRun {
     }
 
     private static int restTicks() {
-        return ticks(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get());
+        return ticks(SorceryConfig.BALANCE.rest(SorceryConfig.ENERGY_SKILLS.cursedRunRestSeconds.get()));
     }
 
     /** Server, for {@link com.sorcery.epicfightsorcery.combat.cooldown.Cooldown}: it begins when a run ends. */

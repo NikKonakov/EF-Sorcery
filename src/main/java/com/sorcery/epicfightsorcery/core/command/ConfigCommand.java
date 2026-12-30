@@ -9,8 +9,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -31,13 +29,9 @@ final class ConfigCommand {
                     .executes(ConfigCommand::setProfile)));
     }
 
-    /** Offers the balance profiles while typing: the ones that are built, so no unfinished one can be picked. */
+    /** Offers the balance profiles while typing, by their names and by "flasher", the other word for Canon. */
     private static final SuggestionProvider<CommandSourceStack> PROFILE_SUGGESTIONS = (context, builder) -> {
-        List<String> ids = new ArrayList<>();
-        for (BalanceProfile profile : BalanceProfile.values()) {
-            ids.add(profile.id());
-        }
-        return SharedSuggestionProvider.suggest(ids, builder);
+        return SharedSuggestionProvider.suggest(BalanceProfile.words(), builder);
     };
 
     /**
@@ -63,7 +57,7 @@ final class ConfigCommand {
         String id = StringArgumentType.getString(context, "profile");
         Optional<BalanceProfile> profile = BalanceProfile.byId(id);
         if (profile.isEmpty()) {
-            return fail(context, "Unknown profile \"" + id + "\". Use balanced or canon.");
+            return fail(context, "Unknown profile \"" + id + "\". Use balanced or canon (or flasher, the same as canon).");
         }
         SorceryConfig.BALANCE.useProfile(profile.get());
         SorceryConfig.BALANCE.saveProfile();

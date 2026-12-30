@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.core.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
@@ -49,7 +50,7 @@ class DamageKeyTest {
                         : style == FightingStyle.DIVERGENT ? seriesOfBase.getOrDefault(hit, 1.0) : 1.0;
                     assertEquals(punch.get(style) * factor, start(profile, style, DamageKey.of(style, hit)), CLOSE, style + " " + hit);
                 }
-                assertEquals(style == FightingStyle.FOLDING ? 1.5 : 1.0, profile.damage(DamageKey.secondImpact(style)), CLOSE, style.id());
+                assertEquals(style == FightingStyle.FOLDING ? 1.25 : 1.0, profile.damage(DamageKey.secondImpact(style)), CLOSE, style.id());
             }
             for (SpecialHit hit : SpecialHit.values()) {
                 if (PutAside.is(hit)) {
@@ -58,8 +59,8 @@ class DamageKeyTest {
                 assertEquals(punch.get(hit.style()) * hit.defaultDamage(), start(profile, hit.style(), DamageKey.of(hit)), CLOSE, hit.key());
             }
             assertEquals(3.6, profile.damage(DamageKey.WEAPON_ENERGY) * profile.damage(DamageKey.WEAPON_SHARE), CLOSE);
-            assertEquals(12.0, profile.damage(DamageKey.RUBBLE_BLOCK), CLOSE);
-            assertEquals(18.0, profile.damage(DamageKey.RUBBLE_CHUNK), CLOSE);
+            assertEquals(profile == BalanceProfile.CANON ? 18.0 : 11.0, profile.damage(DamageKey.RUBBLE_BLOCK), CLOSE);
+            assertEquals(profile == BalanceProfile.CANON ? 27.0 : 16.5, profile.damage(DamageKey.RUBBLE_CHUNK), CLOSE);
             assertEquals(3.0, profile.damage(DamageKey.OUTBURST_ENERGY), CLOSE);
             assertEquals(1.875, start(profile, FightingStyle.BRACED, DamageKey.LAST_HIT_SPLASH), CLOSE);
             // Half of the ram that meets him at once.
@@ -175,6 +176,40 @@ class DamageKeyTest {
         own.set("style.answerAfterBlockSeconds", 0.4);
         OldConfigKeys.bringOver(own);
         assertEquals(0.4, own.<Double>get("style.answerAfterBlockSeconds"), CLOSE, "somebody has set the old value on purpose");
+    }
+
+    /** The start values the balance plan has changed, in both profiles. */
+    @Test
+    void theOldNumbersOfTheProfilesFollowTheBalancePlan() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("profile.balanced.ceGainOnHitDealt", 0.5);
+        file.set("profile.canon.ceGainOnHitDealt", 1.0);
+        file.set("profile.balanced." + DamageKey.RUBBLE_BLOCK.path(), 12.0);
+        file.set("profile.canon." + DamageKey.RUBBLE_CHUNK.path(), 20.0);
+        file.set("profile.balanced." + DamageKey.secondImpact(FightingStyle.FOLDING).path(), 1.5);
+        OldConfigKeys.bringOver(file);
+        assertEquals(0.75, file.<Double>get("profile.balanced.ceGainOnHitDealt"), CLOSE);
+        assertEquals(1.3, file.<Double>get("profile.canon.ceGainOnHitDealt"), CLOSE);
+        assertEquals(11.0, file.<Double>get("profile.balanced." + DamageKey.RUBBLE_BLOCK.path()), CLOSE);
+        assertEquals(20.0, file.<Double>get("profile.canon." + DamageKey.RUBBLE_CHUNK.path()), CLOSE, "somebody has set this one himself");
+        assertEquals(1.25, file.<Double>get("profile.balanced." + DamageKey.secondImpact(FightingStyle.FOLDING).path()), CLOSE);
+    }
+
+    /** Five numbers of Black Flash were the same in every profile. A value somebody has set goes into both; an untouched one gives way to the profile's own. */
+    @Test
+    void theNumbersOfBlackFlashMoveIntoTheProfiles() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("blackFlash.gauge.piecesToFull", 9.0);
+        file.set("blackFlash.zone.maxFlashes", 4);
+        OldConfigKeys.bringOver(file);
+        SorceryConfig.SPEC.correct(file);
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            String path = "profile." + profile.id() + ".blackFlash.";
+            assertEquals(9.0, file.<Number>get(path + "gaugePiecesToFull").doubleValue(), CLOSE, profile.id());
+            assertEquals(profile.number(ProfileNumber.ZONE_MAX_FLASHES), file.<Number>get(path + "zoneMaxFlashes").doubleValue(), CLOSE, profile.id());
+        }
+        assertFalse(file.contains("blackFlash.gauge.piecesToFull"));
+        assertFalse(file.contains("blackFlash.zone.maxFlashes"));
     }
 
     /** The numbers nothing asks for yet have a section of their own, and keep what somebody has set. */

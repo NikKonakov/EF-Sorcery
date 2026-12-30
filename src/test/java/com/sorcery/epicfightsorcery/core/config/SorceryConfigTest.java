@@ -36,20 +36,37 @@ class SorceryConfigTest {
         keys.put("profile.balanced.steps.timedHitEnergyFactor", 1.75);
         keys.put("profile.balanced.economy.extraFocusCells", 0);
         keys.put("profile.balanced.economy.focusGainFactor", 1.0);
-        keys.put("profile.balanced.ceGainOnHitDealt", 0.5);
-        keys.put("profile.balanced.ceGainOnHitTaken", 0.25);
+        keys.put("profile.balanced.ceGainOnHitDealt", 0.75);
+        keys.put("profile.balanced.ceGainOnHitTaken", 0.35);
         keys.put("profile.canon.steps.secondImpactPunchFactor", 1.25);
         keys.put("profile.canon.steps.timedHitEnergyFactor", 2.0);
         keys.put("profile.canon.economy.extraFocusCells", 2);
         keys.put("profile.canon.economy.focusGainFactor", 1.65);
-        keys.put("profile.canon.ceGainOnHitDealt", 1.0);
-        keys.put("profile.canon.ceGainOnHitTaken", 0.5);
+        keys.put("profile.canon.ceGainOnHitDealt", 1.3);
+        keys.put("profile.canon.ceGainOnHitTaken", 0.65);
         // docs/topics/pages/balance.md, section 6.
         inEachProfile(keys, "economy.ceCapacity", 100.0, 140.0);
         inEachProfile(keys, "economy.ceRegenFactor", 1.0, 2.0);
         inEachProfile(keys, "economy.skillPriceFactor", 1.0, 0.55);
         inEachProfile(keys, "economy.zoneEntryCeShare", 0.25, 0.5);
         inEachProfile(keys, "combat.guardBreakCeLossShare", 0.0, 0.0);
+        inEachProfile(keys, "steps.punchLag", 0.64, 1.0);
+        inEachProfile(keys, "steps.punchEcho", 0.72, 1.08);
+        inEachProfile(keys, "steps.punchRhythm", 0.8, 1.16);
+        inEachProfile(keys, "steps.punchMastery", 0.91, 1.25);
+        inEachProfile(keys, "steps.punchBlackFlash", 1.0, 1.35);
+        inEachProfile(keys, "blackFlash.firstFlashTriesFactor", 1.0, 0.3);
+        inEachProfile(keys, "blackFlash.gaugePiecesToFull", 14.0, 7.0);
+        inEachProfile(keys, "blackFlash.gaugeLossFactor", 1.1, 0.45);
+        inEachProfile(keys, "blackFlash.strikeExtraHits", 4.0, 6.5);
+        inEachProfile(keys, "blackFlash.zoneDamageFactor", 1.2, 1.35);
+        inEachProfile(keys, "blackFlash.zoneDurationFactor", 1.0, 1.35);
+        inEachProfile(keys, "blackFlash.zoneNextFlashSeconds", 3.0, 1.4);
+        inEachProfile(keys, "blackFlash.zoneMaxFlashes", 3, 6);
+        inEachProfile(keys, "combat.damageTakenFactor", 1.0, 0.8);
+        inEachProfile(keys, "combat.blockCostFactor", 1.0, 0.65);
+        inEachProfile(keys, "combat.timingWindowFactor", 1.0, 1.2);
+        inEachProfile(keys, "combat.cooldownFactor", 1.0, 0.6);
         // All damage, in every profile. DamageKeyTest pins the start values.
         for (BalanceProfile profile : BalanceProfile.values()) {
             for (DamageKey key : DamageKey.all()) {
@@ -277,7 +294,6 @@ class SorceryConfigTest {
         keys.put("notUsedYet.rush.feat.windowSeconds", 1.0);
         keys.put("notUsedYet.rush.feat.minEnemies", 3);
         // The gauge of Black Flash: start values, for the balance stage to replace.
-        keys.put("blackFlash.gauge.piecesToFull", 12.0);
         keys.put("blackFlash.gauge.pieceHit", 1.0);
         keys.put("blackFlash.gauge.pieceSpecial", 2.0);
         keys.put("blackFlash.gauge.pieceDefence", 2.0);
@@ -295,7 +311,6 @@ class SorceryConfigTest {
         keys.put("blackFlash.gauge.pieceShotAnswer", 4.0);
         keys.put("blackFlash.gauge.lockFreesDeliveringMoves", true);
         // The blow itself: start values too.
-        keys.put("blackFlash.strike.extraHits", 5.0);
         keys.put("blackFlash.strike.enderDamageFactor", 1.5);
         keys.put("blackFlash.strike.nearFlightBlocks", 2.0);
         keys.put("blackFlash.strike.extraFlightBlocks", 4.0);
@@ -317,10 +332,7 @@ class SorceryConfigTest {
         keys.put("blackFlash.zone.bigZoneSeconds", 14.0);
         keys.put("blackFlash.zone.nextShare", 0.5);
         keys.put("blackFlash.zone.newMoveShare", 1.0);
-        keys.put("blackFlash.zone.maxFlashes", 4);
-        keys.put("blackFlash.zone.damageFactor", 1.2);
         keys.put("blackFlash.zone.strengthenedFree", true);
-        keys.put("blackFlash.zone.nextFlashRestSeconds", 2.5);
         keys.put("blackFlash.zone.gaugeFactor", 2.0);
         keys.put("blackFlash.zone.secondsLostPerBlow", 1.0);
         keys.put("blackFlash.zone.sleepShare", 1.0);

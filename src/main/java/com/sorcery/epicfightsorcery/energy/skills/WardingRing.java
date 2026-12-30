@@ -107,7 +107,7 @@ public final class WardingRing {
     /** Server, for {@code combat/cooldown/Cooldown}. It runs from the drawing, so while the ring lies there too. */
     public static Rest rest(Player player) {
         return player.hasData(SorceryAttachments.RING_DRAWN_AT) ? EnergyRules.rest(player.level().getGameTime(), player.getData(SorceryAttachments.RING_DRAWN_AT),
-            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.wardingRingRestSeconds.get())) : Rest.OVER;
+            EnergyRules.ticks(SorceryConfig.BALANCE.rest(SorceryConfig.ENERGY_SKILLS.wardingRingRestSeconds.get()))) : Rest.OVER;
     }
 
     /** Server, for {@code combat/cooldown/Cooldown}. */

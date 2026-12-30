@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules.Tuning;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules.Verdict;
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
+import com.sorcery.epicfightsorcery.core.config.StagePunches;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /** The sentences the fight log's file gets about Divergent Fist say what a tester needs to know. */
 class DivergentFistTextTest {
 
-    private static final Tuning DEFAULTS = new Tuning(BalanceProfile.BALANCED.defaults(), 3.75F, 1.0F, 0.8F,
+    private static final Tuning DEFAULTS = new Tuning(BalanceProfile.BALANCED.defaults(), StagePunches.same(3.75F), 1.0F, 0.8F,
         new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 5, 6, 3.0F, 1, 60));
 
     @Test

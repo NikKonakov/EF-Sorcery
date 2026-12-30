@@ -43,7 +43,7 @@ public enum BreakFreeForm {
 
     /** Ticks until he can break free again. */
     public int restTicks() {
-        return EnergyRules.ticks(this == BLAST_ESCAPE ? SorceryConfig.ENERGY_SKILLS.blastEscapeRestSeconds.get() : SorceryConfig.ENERGY_SKILLS.breakFreeRestSeconds.get());
+        return EnergyRules.ticks(SorceryConfig.BALANCE.rest(this == BLAST_ESCAPE ? SorceryConfig.ENERGY_SKILLS.blastEscapeRestSeconds.get() : SorceryConfig.ENERGY_SKILLS.breakFreeRestSeconds.get()));
     }
 
     /** Server. He has paid and is free now. */
