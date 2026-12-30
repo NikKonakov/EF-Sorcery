@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.world.item.VowScrollItem;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -123,7 +125,6 @@ class DataFilesTest {
 
         // NeoForge reads this list to find the mod's loot modifiers.
         JsonObject list = json("/data/neoforge/loot_modifiers/global_loot_modifiers.json");
-        assertEquals(1, list.getAsJsonArray("entries").size());
         String modifierId = list.getAsJsonArray("entries").get(0).getAsString();
         assertEquals(MOD + ":cursed_relic_drop", modifierId);
 
@@ -141,5 +142,18 @@ class DataFilesTest {
         assertEquals(MOD + ":cursed_relic", item);
         assertTrue(lang.has("item." + MOD + ".cursed_relic"));
         assertTrue(exists("/assets/" + MOD + "/models/item/cursed_relic.json"));
+    }
+
+    /** That the scroll really lies in the chest is asked in the game ({@code AncientVowGameTests}). */
+    @Test
+    void theScrollOfEveryVowHasItsModelItsPictureAndItsLoot() throws IOException {
+        String modifiers = json("/data/neoforge/loot_modifiers/global_loot_modifiers.json").getAsJsonArray("entries").toString();
+        for (AncientVow vow : AncientVow.values()) {
+            String scroll = VowScrollItem.idOf(vow);
+            JsonObject model = json("/assets/" + MOD + "/models/item/" + scroll + ".json");
+            assertEquals(MOD + ":item/" + scroll, model.getAsJsonObject("textures").get("layer0").getAsString());
+            assertTrue(exists("/assets/" + MOD + "/textures/item/" + scroll + ".png"), scroll);
+            assertTrue(modifiers.contains("\"" + MOD + ":" + scroll + "\""), scroll);
+        }
     }
 }

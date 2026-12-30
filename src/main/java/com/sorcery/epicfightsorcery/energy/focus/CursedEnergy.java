@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
+import com.sorcery.epicfightsorcery.energy.vow.StillCore;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -77,9 +78,13 @@ public final class CursedEnergy {
      */
     public static void fillToReserve(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
-        CeTuning tuning = SorceryConfig.ceTuning();
-        float reserve = CeModel.reserveOf(data.isSorcerer(), data.hasEatenRelic(), tuning);
-        data.setCursedEnergy(CeModel.fillToReserve(data.getCursedEnergy(), reserve));
+        data.setCursedEnergy(CeModel.fillToReserve(data.getCursedEnergy(), reserveOf(player)));
+    }
+
+    /** The level this player's cursed energy comes back to by itself; 0 for a Human who has eaten no relic. */
+    public static float reserveOf(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        return CeModel.reserveOf(data.isSorcerer(), data.hasEatenRelic(), StillCore.reserveShare(player), SorceryConfig.ceTuning());
     }
 
     // =====================================================================
@@ -145,7 +150,7 @@ public final class CursedEnergy {
             return;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
-        float gain = CeModel.underAVow(CeModel.gainOnHitDealt(damage, targetHealthBefore, strengthOf(player, tuning), tuning), RiskVow.gains(player));
+        float gain = CeModel.underAVow(CeModel.gainOnHitDealt(damage, targetHealthBefore, strengthOf(player, tuning), tuning), RiskVow.gains(player) * StillCore.gains(player));
         data.setCursedEnergy(CeModel.add(data.getCursedEnergy(), gain, tuning));
     }
 
@@ -174,7 +179,7 @@ public final class CursedEnergy {
         // The health is already reduced here. Adding the damage back gives the health before,
         // capped at the maximum for the case that the hit killed.
         float healthBefore = Math.min(player.getMaxHealth(), player.getHealth() + damage);
-        float gain = CeModel.gainOnHitTaken(damage, healthBefore, strengthOf(player, tuning), tuning);
+        float gain = CeModel.underAVow(CeModel.gainOnHitTaken(damage, healthBefore, strengthOf(player, tuning), tuning), StillCore.gains(player));
         data.setCursedEnergy(CeModel.add(data.getCursedEnergy(), gain, tuning));
     }
 
@@ -301,8 +306,7 @@ public final class CursedEnergy {
             return;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
-        float reserve = CeModel.reserveOf(true, data.hasEatenRelic(), tuning);
-        data.setCursedEnergy(CeModel.regen(data.getCursedEnergy(), reserve, CombatTracker.isInCombat(player), ticks, tuning));
+        data.setCursedEnergy(CeModel.regen(data.getCursedEnergy(), reserveOf(player), CombatTracker.isInCombat(player), ticks, tuning));
     }
 
     /** How strong the player's cursed energy is in the armor they wear right now. */

@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.energy.focus.CeCost;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
+import com.sorcery.epicfightsorcery.energy.vow.AshAndBlood;
 import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
@@ -249,7 +250,7 @@ public enum EnergySkill {
 
     /** The same for a skill whose price is for one of something, such as a point of damage: does the bar hold it so many times? */
     public boolean canPay(ServerPlayer player, float times) {
-        return CursedEnergy.canPay(player, this.priceFor(player) * times);
+        return SorceryPlayers.isSorcerer(player) && CeModel.canPay(AshAndBlood.couldPay(player, this, SorceryPlayers.get(player).getCursedEnergy()), this.priceFor(player) * times);
     }
 
     /** Both sides, for the player's own client too: does the bar hold the price, as far as this side knows it? */
@@ -259,7 +260,7 @@ public enum EnergySkill {
 
     /** The same for a part of the price or for more than one. */
     public boolean seemsPayable(Player player, float times) {
-        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), this.priceFor(player) * times);
+        return CeModel.canPay(AshAndBlood.couldPay(player, this, SorceryPlayers.view(player).cursedEnergy()), this.priceFor(player) * times);
     }
 
     /**
@@ -277,6 +278,8 @@ public enum EnergySkill {
 
     /** Server. Takes the price so many times over ({@link #canPay(ServerPlayer, float)}), or nothing. */
     public boolean pay(ServerPlayer player, float times) {
-        return CursedEnergy.spend(player, this.priceFor(player) * times, this.shownName);
+        float price = this.priceFor(player) * times;
+        // The bar first: with the vow of Ash and Blood his health pays only what is missing.
+        return CursedEnergy.spend(player, price, this.shownName) || AshAndBlood.pays(player, this, price, this.shownName);
     }
 }

@@ -61,6 +61,11 @@ public final class TreeDraft {
         this.wanted = next < choices.size() ? this.wanted.with(choices.get(next)) : this.wanted.plain(node);
     }
 
+    /** The next vow of those he has found: the page shows each before he pays for one. */
+    public void turnVow() {
+        this.wanted = this.wanted.withVows(this.wanted.vows().withKept(this.wanted.vows().next()));
+    }
+
     /** The variations of a node that can be chosen today. */
     public static List<SkillVariation> choices(SkillNode node, Predicate<SkillVariation> isOn) {
         return node.variations().stream().filter(variation -> variation.isBuilt() && isOn.test(variation)).toList();

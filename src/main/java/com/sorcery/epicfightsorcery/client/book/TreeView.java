@@ -15,6 +15,10 @@ import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
 import com.sorcery.epicfightsorcery.progress.tree.TreeBranch;
 import com.sorcery.epicfightsorcery.progress.tree.TreeDraft;
 import com.sorcery.epicfightsorcery.progress.tree.network.ConfirmTreePayload;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVows;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
+import com.sorcery.epicfightsorcery.progress.vow.network.ChooseVowPayload;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -42,6 +46,7 @@ final class TreeView {
     private static final int BUTTONS_Y = Backdrop.HEIGHT - 3 - UiButton.SIZE;
     private static final int CONFIRM_WIDTH = 92;
     private static final int RESET_WIDTH = 44;
+    private static final int VOW_WIDTH = Backdrop.WIDTH - 2 * MARGIN - CONFIRM_WIDTH - RESET_WIDTH - 2 * GAP;
     private static final String TEXTS = "tree.epicfight_sorcery.";
     private static final String[] NUMBERS = {"I", "II", "III", "IV", "V"};
 
@@ -55,6 +60,7 @@ final class TreeView {
     private final int top;
     private final UiButton confirm;
     private final UiButton reset;
+    private final UiButton vow;
 
     /** @param left the page's corner on the screen */
     TreeView(Font font, UiAccent accent, Player player, int left, int top) {
@@ -64,16 +70,17 @@ final class TreeView {
         this.left = left;
         this.top = top;
         DRAFT.knows(SorceryPlayers.skillTree(player));
-        this.confirm = UiButton.text(CONFIRM_WIDTH, this::confirmWords, () -> this.answer() == SkillTreeChanges.Answer.OK,
-            () -> PacketDistributor.sendToServer(new ConfirmTreePayload(DRAFT.wanted())));
+        this.confirm = UiButton.text(CONFIRM_WIDTH, this::confirmWords, () -> !this.isUnchanged() && this.objection().isEmpty(), this::confirmDraft);
         this.confirm.setPosition(left + Backdrop.WIDTH - MARGIN - CONFIRM_WIDTH, top + BUTTONS_Y);
-        this.reset = UiButton.text(RESET_WIDTH, () -> Component.translatable(TEXTS + "reset"), () -> this.answer() != SkillTreeChanges.Answer.NOTHING_NEW, DRAFT::reset);
+        this.reset = UiButton.text(RESET_WIDTH, () -> Component.translatable(TEXTS + "reset"), () -> !this.isUnchanged(), DRAFT::reset);
         this.reset.setPosition(left + Backdrop.WIDTH - MARGIN - CONFIRM_WIDTH - GAP - RESET_WIDTH, top + BUTTONS_Y);
+        this.vow = UiButton.text(VOW_WIDTH, this::vowWords, () -> !DRAFT.wanted().vows().found().isEmpty(), DRAFT::turnVow);
+        this.vow.setPosition(left + MARGIN, top + BUTTONS_Y);
     }
 
     /** The screen adds them to its widgets. */
     List<UiButton> buttons() {
-        return List.of(this.confirm, this.reset);
+        return List.of(this.confirm, this.reset, this.vow);
     }
 
     /** "Skill tree: 2 of 5 points free". */
@@ -99,6 +106,7 @@ final class TreeView {
         DRAFT.knows(SorceryPlayers.skillTree(this.player));
         this.confirm.update();
         this.reset.update();
+        this.vow.update();
         int opened = PointWell.tierOf(this.step());
         for (int tier = 1; tier <= SkillNode.TIERS; tier++) {
             graphics.drawString(this.font, NUMBERS[tier - 1], this.left + MARGIN, this.top + tierY(tier) + 2, tier <= opened ? BookColors.GOLD : BookColors.LINK_CLOSED, false);
@@ -137,21 +145,33 @@ final class TreeView {
         }
     }
 
-    /** The place of the vow, and over the buttons what keeps the draft from being confirmed. */
+    /** Over the buttons: what keeps the draft from being confirmed. */
     private void drawFoot(GuiGraphics graphics) {
-        String vow = DRAFT.wanted().vow();
-        graphics.drawString(this.font, Component.translatable(TEXTS + "vow", vow.isEmpty() ? Component.translatable(TEXTS + "vow.none") : Component.translatable(TEXTS + "vow." + vow)),
-            this.left + MARGIN, this.top + BUTTONS_Y + 7, BookColors.TEXT_DIM, false);
-        SkillTreeChanges.Answer answer = this.answer();
-        if (answer != SkillTreeChanges.Answer.OK && answer != SkillTreeChanges.Answer.NOTHING_NEW) {
-            graphics.drawString(this.font, Component.translatable(TEXTS + "answer." + idOf(answer)), this.left + MARGIN, this.top + BUTTONS_Y - 10, BookColors.WEAK, false);
-        } else if (answer == SkillTreeChanges.Answer.OK && this.change().isReshuffle() && !DRAFT.wanted().firstReshuffleUsed()) {
+        Optional<Component> objection = this.objection();
+        if (objection.isPresent()) {
+            graphics.drawString(this.font, objection.get(), this.left + MARGIN, this.top + BUTTONS_Y - 10, BookColors.WEAK, false);
+        } else if (this.change().isReshuffle() && !DRAFT.wanted().firstReshuffleUsed()) {
             graphics.drawString(this.font, Component.translatable(TEXTS + "first_free"), this.left + MARGIN, this.top + BUTTONS_Y - 10, BookColors.GREEN, false);
         }
     }
 
     void drawHint(GuiGraphics graphics, int mouseX, int mouseY, int screenWidth, int screenHeight) {
         this.nodeAt(mouseX, mouseY).ifPresent(node -> this.hint(node).draw(graphics, mouseX, mouseY, screenWidth, screenHeight));
+        if (this.vow.isMouseOver(mouseX, mouseY) || !this.vow.active && this.vow.isHovered()) {
+            this.vowHint().draw(graphics, mouseX, mouseY, screenWidth, screenHeight);
+        }
+    }
+
+    /** What the vow in the draft gives and takes, so that he reads it before he pays. */
+    private HintBox vowHint() {
+        Vows vows = DRAFT.wanted().vows();
+        HintBox hint = new HintBox(this.font, this.accent);
+        vows.kept().ifPresentOrElse(
+            vow -> hint.add(Component.translatable(vow.nameKey()), BookColors.GOLD, 0)
+                .add(Component.translatable(vow.nameKey() + ".gift"), BookColors.TEXT, HintBox.GAP)
+                .add(Component.translatable(vow.nameKey() + ".sacrifice"), BookColors.WEAK, 0),
+            () -> hint.add(this.vowWords(), BookColors.GOLD, 0));
+        return hint.add(Component.translatable(TEXTS + (vows.found().isEmpty() ? "vow.where" : "vow.how"), SorceryConfig.VOWS.switchLevels.get()), BookColors.TEXT_DIM, HintBox.GAP);
     }
 
     private HintBox hint(SkillNode node) {
@@ -183,12 +203,55 @@ final class TreeView {
     }
 
     private Component confirmWords() {
-        int levels = this.change().levels();
+        int levels = this.levels();
         return levels == 0 ? Component.translatable(TEXTS + "confirm") : Component.translatable(TEXTS + "confirm.levels", levels);
+    }
+
+    private Component vowWords() {
+        return Component.translatable(TEXTS + "vow", DRAFT.wanted().vows().kept().map(vow -> Component.translatable(vow.nameKey())).orElseGet(() -> Component.translatable(TEXTS + "vow.none")));
+    }
+
+    /** The tree and the vow are two questions to the server, and only what is new is asked. */
+    private void confirmDraft() {
+        // Worked out first: the server's answer to the one takes the draft back to what it knows.
+        boolean asksForAVow = this.vowAnswer() == AncientVows.Answer.OK;
+        Optional<AncientVow> wanted = DRAFT.wanted().vows().kept();
+        if (this.answer() == SkillTreeChanges.Answer.OK) {
+            PacketDistributor.sendToServer(new ConfirmTreePayload(DRAFT.wanted()));
+        }
+        if (asksForAVow) {
+            PacketDistributor.sendToServer(new ChooseVowPayload(wanted));
+        }
+    }
+
+    private boolean isUnchanged() {
+        return this.answer() == SkillTreeChanges.Answer.NOTHING_NEW && this.vowAnswer() == AncientVows.Answer.NOTHING_NEW;
+    }
+
+    /** What keeps the draft from being confirmed. Each part may be paid by itself and both together not. */
+    private Optional<Component> objection() {
+        SkillTreeChanges.Answer tree = this.answer();
+        AncientVows.Answer vow = this.vowAnswer();
+        if (tree != SkillTreeChanges.Answer.OK && tree != SkillTreeChanges.Answer.NOTHING_NEW) {
+            return Optional.of(Component.translatable(TEXTS + "answer." + idOf(tree)));
+        }
+        if (vow != AncientVows.Answer.OK && vow != AncientVows.Answer.NOTHING_NEW) {
+            return Optional.of(Component.translatable(TEXTS + "vow.answer." + idOf(vow)));
+        }
+        boolean isPayable = this.player.getAbilities().instabuild || this.player.experienceLevel >= this.levels();
+        return isPayable ? Optional.empty() : Optional.of(Component.translatable(TEXTS + "answer." + idOf(SkillTreeChanges.Answer.TOO_FEW_LEVELS)));
+    }
+
+    private int levels() {
+        return this.change().levels() + (this.vowAnswer() == AncientVows.Answer.NOTHING_NEW ? 0 : AncientVows.levelsFor(DRAFT.wanted().vows().kept()));
     }
 
     private SkillTreeChanges.Answer answer() {
         return SkillTreeChanges.answer(this.player, DRAFT.wanted());
+    }
+
+    private AncientVows.Answer vowAnswer() {
+        return AncientVows.answer(this.player, DRAFT.wanted().vows().kept());
     }
 
     private PointWell.Change change() {

@@ -158,12 +158,12 @@ public final class PointWell {
      * by a command, since the ladder itself never goes down.
      */
     public static SkillTree fitted(SkillTree tree, StyleStep step, Tuning tuning) {
-        SkillTree fits = new SkillTree(Set.of(), Set.of(), tree.vow(), tree.firstReshuffleUsed());
+        SkillTree fits = new SkillTree(Set.of(), Set.of(), tree.vows(), tree.firstReshuffleUsed());
         for (SkillNode node : tree.nodes().stream().sorted(Comparator.comparingInt(SkillNode::tier)).toList()) {
             if (refusal(fits, node, step, tuning, one -> true).isEmpty()) {
                 fits = fits.with(node);
             }
         }
-        return new SkillTree(fits.nodes(), tree.variations(), tree.vow(), tree.firstReshuffleUsed());
+        return new SkillTree(fits.nodes(), tree.variations(), tree.vows(), tree.firstReshuffleUsed());
     }
 }

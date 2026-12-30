@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -22,13 +24,13 @@ class SkillTreeTest {
         assertEquals(Optional.empty(), tree.plain(SkillNode.RICOCHET).variationOf(SkillNode.RICOCHET));
         assertTrue(tree.without(SkillNode.RICOCHET).variations().isEmpty());
         assertTrue(SkillTree.EMPTY.with(SkillVariation.REDIRECT).variations().isEmpty());
-        SkillTree both = new SkillTree(Set.of(SkillNode.RICOCHET), Set.of(SkillVariation.SCATTER, SkillVariation.REDIRECT), "", false);
+        SkillTree both = new SkillTree(Set.of(SkillNode.RICOCHET), Set.of(SkillVariation.SCATTER, SkillVariation.REDIRECT), Vows.NONE, false);
         assertEquals(1, both.variations().size());
     }
 
     @Test
     void itComesBackOutOfASave() {
-        SkillTree tree = new SkillTree(Set.of(SkillNode.RICOCHET, SkillNode.PIERCE), Set.of(SkillVariation.REDIRECT), "some_vow", true);
+        SkillTree tree = new SkillTree(Set.of(SkillNode.RICOCHET, SkillNode.PIERCE), Set.of(SkillVariation.REDIRECT), new Vows(Set.of(AncientVow.STILL_CORE, AncientVow.WEIGHTLESSNESS), Optional.of(AncientVow.STILL_CORE)), true);
         assertEquals(tree, SkillTree.CODEC.parse(JsonOps.INSTANCE, SkillTree.CODEC.encodeStart(JsonOps.INSTANCE, tree).getOrThrow()).getOrThrow());
         assertEquals(SkillTree.EMPTY, SkillTree.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).getOrThrow());
     }

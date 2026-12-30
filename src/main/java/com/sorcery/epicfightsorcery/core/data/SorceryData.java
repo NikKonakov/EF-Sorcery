@@ -6,6 +6,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.sorcery.epicfightsorcery.combat.flash.FlashTries;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -888,7 +890,7 @@ public final class SorceryData {
         // A new player starts with "unseen progress" set, so the recognisable test value is "seen".
         markBookSeen();
         awakeningUnseen = true;
-        setSkillTree(SkillTree.ofIds(List.of("pierce", "ricochet"), List.of("redirect"), "debug_vow", true));
+        setSkillTree(SkillTree.ofIds(List.of("pierce", "ricochet"), List.of("redirect"), new Vows(EnumSet.of(AncientVow.STILL_CORE, AncientVow.WEIGHTLESSNESS), Optional.of(AncientVow.WEIGHTLESSNESS)), true));
         setFocus(0.75F);
         focusGift = true;
         knowsEnergyKey = true;

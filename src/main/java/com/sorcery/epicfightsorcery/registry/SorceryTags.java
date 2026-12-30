@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
@@ -44,6 +45,13 @@ public final class SorceryTags {
      */
     public static final TagKey<EntityType<?>> NOT_WAVED_ASIDE = TagKey.create(
             Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "not_waved_aside"));
+
+    /**
+     * What a skill of cursed energy hurts with, for the Ancient Vows ({@code energy/vow/VowDamage}):
+     * {@code data/epicfight_sorcery/tags/damage_type/energy_skill.json}. The second impact is not in it: it is a part of the punch.
+     */
+    public static final TagKey<DamageType> ENERGY_SKILL = TagKey.create(
+            Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "energy_skill"));
 
     private SorceryTags() {
     }

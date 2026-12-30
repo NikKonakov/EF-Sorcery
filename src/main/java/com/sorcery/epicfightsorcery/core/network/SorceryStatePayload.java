@@ -17,6 +17,8 @@ import com.sorcery.epicfightsorcery.core.data.TechniqueStage;
 import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -121,12 +123,16 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         EnumSet<SkillVariation> variations = EnumSet.noneOf(SkillVariation.class);
         variations.addAll(tree.variations());
         buffer.writeEnumSet(variations, SkillVariation.class);
-        buffer.writeUtf(tree.vow());
+        EnumSet<AncientVow> vows = EnumSet.noneOf(AncientVow.class);
+        vows.addAll(tree.vows().found());
+        buffer.writeEnumSet(vows, AncientVow.class);
+        buffer.writeOptional(tree.vows().kept(), FriendlyByteBuf::writeEnum);
         buffer.writeBoolean(tree.firstReshuffleUsed());
     }
 
     private static SkillTree readTree(FriendlyByteBuf buffer) {
-        return new SkillTree(buffer.readEnumSet(SkillNode.class), buffer.readEnumSet(SkillVariation.class), buffer.readUtf(), buffer.readBoolean());
+        return new SkillTree(buffer.readEnumSet(SkillNode.class), buffer.readEnumSet(SkillVariation.class),
+            new Vows(buffer.readEnumSet(AncientVow.class), buffer.readOptional(in -> in.readEnum(AncientVow.class))), buffer.readBoolean());
     }
 
     private static SorceryStatePayload read(FriendlyByteBuf buffer) {

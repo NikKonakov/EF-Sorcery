@@ -34,10 +34,12 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -72,6 +74,8 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 // Without this line NeoForge would look for the structure "testuigametests.empty" instead of "empty".
 @PrefixGameTestTemplate(false)
 public final class TestUiGameTests {
+    /** These are no marks for the test: they write what he has in his save, and other switches change with them ({@code SkillTreeGameTests}, {@code AncientVowGameTests}). */
+    private static final Set<TestSwitch> WRITE_HIS_PROGRESS = EnumSet.of(TestSwitch.WHOLE_TREE, TestSwitch.STILL_CORE, TestSwitch.ASH_AND_BLOOD, TestSwitch.WEIGHTLESSNESS);
 
     private TestUiGameTests() {
     }
@@ -107,8 +111,7 @@ public final class TestUiGameTests {
         for (TestSwitch each : TestSwitch.values()) {
             helper.assertTrue(!each.isChanged(player), each + " is not as usual for a player who never pressed it");
         }
-        // The whole tree is no mark for the test: it writes his saved skills, and the switches of single skills change with it (SkillTreeGameTests).
-        List<TestSwitch> marks = Arrays.stream(TestSwitch.values()).filter(each -> each != TestSwitch.WHOLE_TREE).toList();
+        List<TestSwitch> marks = Arrays.stream(TestSwitch.values()).filter(each -> !WRITE_HIS_PROGRESS.contains(each)).toList();
         TestPanel.Snapshot usual = TestPanelSources.snapshot(player);
         for (TestSwitch each : marks) {
             boolean was = each.isOn(player);
@@ -373,12 +376,12 @@ public final class TestUiGameTests {
         helper.assertTrue(player.hasPermissions(Commands.LEVEL_GAMEMASTERS), "the player of the test did not become an operator");
         TestPlayers.forgetReceived(player);
         try {
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             for (TestSwitch each : TestSwitch.values()) {
                 boolean was = each.isOn(player);
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test " + each.word()));
                 helper.assertTrue(TestUi.isOn(player) && each.isOn(player) != was, "the button for " + each + " did not switch it");
             }
-            TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("style brawler"));
             // For the whole server, so the one the settings begin with comes last, before another test sees it.

@@ -4,7 +4,6 @@ import com.sorcery.epicfightsorcery.combat.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
@@ -53,7 +52,6 @@ public final class SkillTreeChanges {
                 .row("Points", tree.nodes().size() + " of " + PointWell.points(stepOf(player), SorceryConfig.TREE.tuning()) + " used")
                 .row("Skills", words(tree.nodeIds()))
                 .row("Variations", words(tree.variationIds()))
-                .row("Ancient Vow", tree.vow().isEmpty() ? "none" : tree.vow())
                 .row("Next reshuffle", tree.firstReshuffleUsed() ? SorceryConfig.TREE.levelsPerPoint.get() + " levels a point" : "free");
         });
     }
@@ -86,7 +84,7 @@ public final class SkillTreeChanges {
         if (!isAllowed(player, before, wanted)) {
             return Answer.NOT_ALLOWED;
         }
-        if (isInAFight(player)) {
+        if (CombatTracker.isInAFight(player)) {
             return Answer.IN_A_FIGHT;
         }
         if (change.removed().stream().anyMatch(node -> isResting(player, node))) {
@@ -102,10 +100,6 @@ public final class SkillTreeChanges {
     /** Both sides: the step is part of what everybody who sees a player is told. */
     public static StyleStep stepOf(Player player) {
         return SorceryPlayers.view(player).styleStep();
-    }
-
-    private static boolean isInAFight(Player player) {
-        return player instanceof ServerPlayer serverPlayer ? CombatTracker.isInCombat(serverPlayer) : SorceryPlayers.view(player).own().filter(SorceryView.Own::inCombat).isPresent();
     }
 
     /** Server, for testing. Has he every skill there is code for? */
@@ -127,11 +121,11 @@ public final class SkillTreeChanges {
 
     /**
      * Server. Takes the draft if it may be, with its price, and says what came of it. Of the draft only the nodes and the variations count:
-     * the vow and the mark of the free reshuffle stay what the server knows.
+     * the vows and the mark of the free reshuffle stay what the server knows.
      */
     public static Answer confirm(ServerPlayer player, SkillTree draft) {
         SkillTree before = SorceryPlayers.skillTree(player);
-        SkillTree wanted = new SkillTree(draft.nodes(), draft.variations(), before.vow(), before.firstReshuffleUsed());
+        SkillTree wanted = new SkillTree(draft.nodes(), draft.variations(), before.vows(), before.firstReshuffleUsed());
         Answer answer = answer(player, wanted);
         if (answer != Answer.OK) {
             return answer; // Nothing changes, so the client keeps showing what the server last sent.

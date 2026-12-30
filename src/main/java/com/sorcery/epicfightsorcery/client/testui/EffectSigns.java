@@ -664,6 +664,51 @@ final class EffectSigns {
         ".r...vv...r.",
         "r..........r");
 
+/** A full core in a quiet ring. */
+    static final UiSign STILL_CORE = sign(
+        "....vvvv....",
+        "..vv....vv..",
+        ".v........v.",
+        ".v...VV...v.",
+        "v...VVVV...v",
+        "v..VVVVVV..v",
+        "v..VVVVVV..v",
+        "v...VVVV...v",
+        ".v...VV...v.",
+        ".v........v.",
+        "..vv....vv..",
+        "....vvvv....");
+
+    /** A drop of blood in a flame. */
+    static final UiSign ASH_AND_BLOOD = sign(
+        ".....V......",
+        ".....VV.....",
+        "....VVV..V..",
+        "..V.VVVV.VV.",
+        ".VV.VVVVVVV.",
+        ".VVVVVrVVVV.",
+        "VVVVVrrVVVVV",
+        "VVVVrrrrVVVV",
+        "VVVVrrrrVVVV",
+        ".VVVrrrrVVV.",
+        "..VVVrrVVV..",
+        "....VVVV....");
+
+    /** A feather over the ground. */
+    static final UiSign WEIGHTLESSNESS = sign(
+        ".........VV.",
+        ".......VVVv.",
+        ".....VVVVv..",
+        "....VVVvV...",
+        "...VVVvVV...",
+        "...VVvVV....",
+        "..VVvVV.....",
+        "..VvV.......",
+        "..v.........",
+        ".v..........",
+        "............",
+        "vvvvvvvvvvvv");
+
     static final UiSign PIERCE = sign(
         "............",
         "............",
@@ -1680,6 +1725,9 @@ final class EffectSigns {
         signs.put("Air master", AIR_MASTER);
         signs.put("Risk vow", RISK_VOW);
         signs.put("No guard", NO_GUARD);
+        signs.put("Still Core", STILL_CORE);
+        signs.put("Ash and Blood", ASH_AND_BLOOD);
+        signs.put("Weightless", WEIGHTLESSNESS);
         signs.put("Energy surge", ENERGY_SURGE);
         signs.put("Surge back", SURGE_BACK);
         signs.put("Cursed presence", CURSED_PRESENCE);

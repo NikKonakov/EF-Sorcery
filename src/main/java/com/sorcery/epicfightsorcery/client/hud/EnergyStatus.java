@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusSigns;
+import com.sorcery.epicfightsorcery.energy.vow.StillCore;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
@@ -81,7 +82,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         return new EnergyStatus(
             view.cursedEnergy(),
             configReady ? SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY) : 0.0F,
-            configReady ? CeModel.shareOf(SorceryConfig.ENERGY.reserveShare.get().floatValue(), SorceryConfig.ceTuning()) : 0.0F,
+            configReady ? CeModel.shareOf(StillCore.reserveShare(player), SorceryConfig.ceTuning()) : 0.0F,
             view.focus(),
             blows,
             motion,

@@ -49,6 +49,8 @@ import com.sorcery.epicfightsorcery.progress.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.progress.feat.FeatEarnedPayload;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.network.ChooseVowPayload;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -135,6 +137,7 @@ class PayloadsTest {
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
         new Sent<>(new ConfirmTreePayload(SkillTree.of(SkillNode.RUBBLE, SkillNode.RICOCHET).with(SkillVariation.REDIRECT)), ConfirmTreePayload.STREAM_CODEC),
+        new Sent<>(new ChooseVowPayload(Optional.of(AncientVow.ASH_AND_BLOOD)), ChooseVowPayload.STREAM_CODEC),
         new Sent<>(new BookOpenedPayload(), BookOpenedPayload.STREAM_CODEC));
 
     @Test

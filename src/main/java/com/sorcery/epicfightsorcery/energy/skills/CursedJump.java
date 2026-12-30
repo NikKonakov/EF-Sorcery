@@ -14,6 +14,7 @@ import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
 import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJumpState.Phase;
+import com.sorcery.epicfightsorcery.energy.vow.AshAndBlood;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import java.util.Optional;
@@ -137,7 +138,7 @@ public final class CursedJump {
     public static boolean couldPush(PlayerPatch<?> patch, boolean skillKeyOn, boolean hasJustJumped) {
         Player player = patch.getOriginal();
         return !player.onGround() && isFree(patch) && (skillKeyOn && WallVault.couldKick(player) || pushesLeft(player) > 0 && (skillKeyOn || isInTheAir(patch) && !AirPushes.isAboutToLand(player))
-            || skillKeyOn && hasJustJumped && AirPushes.most(player) > 0 && EnergySkill.CURSED_JUMP.has(player) && EnergySkill.AIR_PUSHES.has(player) && AirPushes.seemsPayable(player));
+            || skillKeyOn && hasJustJumped && EnergySkill.CURSED_JUMP.has(player) && AirPushes.couldMakeOne(player));
     }
 
     /** In each of the three crouches: the first one, the one with the hand at an enemy above, and the one after that. */
@@ -192,10 +193,10 @@ public final class CursedJump {
         return SpecialMoves.isPlaying(patch, clip.registryName().toString());
     }
 
-    /** How many full charges so much energy pays, at what they cost him now. */
+    /** How many full charges so much energy in the bar lets him pay, at what they cost him now. */
     private static double pricesIn(Player player, float energy) {
         double price = EnergySkill.CURSED_JUMP.priceFor(player);
-        return price > 0.0 ? energy / price : 1.0;
+        return price > 0.0 ? AshAndBlood.couldPay(player, EnergySkill.CURSED_JUMP, energy) / price : 1.0;
     }
 
     // =====================================================================

@@ -18,6 +18,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.HitReport;
 import com.sorcery.epicfightsorcery.progress.awakening.Reinforcement;
@@ -101,7 +102,7 @@ final class CoreTestPanelRows {
         }
         panel.section("Cursed energy")
             .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY)))
-            .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
+            .row("Reserve", oneDecimal(CursedEnergy.reserveOf(player)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
             .fightRow("In combat", inCombat)

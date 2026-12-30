@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges.Answer;
 import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.ArrayList;
 import java.util.List;
@@ -107,7 +108,7 @@ public final class SkillTreeGameTests {
         expect(wrong, "a node without code", Answer.NOT_ALLOWED, SkillTreeChanges.confirm(player, his.with(SkillNode.CURSED_BOLT)));
         // The tree itself drops a variation whose skill it does not have, so such a draft asks for nothing.
         expect(wrong, "a variation without its skill", Answer.NOTHING_NEW,
-            SkillTreeChanges.confirm(player, new SkillTree(his.nodes(), Set.of(SkillVariation.REDIRECT), "", false)));
+            SkillTreeChanges.confirm(player, new SkillTree(his.nodes(), Set.of(SkillVariation.REDIRECT), Vows.NONE, false)));
 
         player.getData(SorceryAttachments.COMBAT_STATE).opponentAttacked(UUID.randomUUID());
         expect(wrong, "in a fight", Answer.IN_A_FIGHT, SkillTreeChanges.confirm(player, his.with(SkillNode.PIERCE)));

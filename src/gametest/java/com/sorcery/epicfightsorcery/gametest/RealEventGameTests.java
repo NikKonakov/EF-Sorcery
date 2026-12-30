@@ -46,6 +46,7 @@ import com.sorcery.epicfightsorcery.progress.tree.network.ConfirmTreePayload;
 import com.sorcery.epicfightsorcery.progress.feat.FeatEarnedPayload;
 import com.sorcery.epicfightsorcery.progress.feat.FeatGrants;
 import com.sorcery.epicfightsorcery.progress.feat.Feats;
+import com.sorcery.epicfightsorcery.progress.vow.network.ChooseVowPayload;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -618,7 +619,7 @@ public final class RealEventGameTests {
             SprintStartPayload.TYPE, FocusSignsPayload.TYPE, SpecialCooldownsPayload.TYPE, PerfectDodgePayload.TYPE, CooldownsPayload.TYPE,
             SpecialFxPayload.TYPE, FlashLandedPayload.TYPE, FlashComingPayload.TYPE, TestPanelPayload.TYPE, FightLogPayload.TYPE, MenuAnswerPayload.TYPE, EmptySlotPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.CLIENTBOUND));
-        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, ConfirmTreePayload.TYPE, BookOpenedPayload.TYPE,
+        List.of(ChargeKeyPayload.TYPE, GuardPressPayload.TYPE, FeintPayload.TYPE, ChoosePathPayload.TYPE, ChooseStylePayload.TYPE, ConfirmTreePayload.TYPE, ChooseVowPayload.TYPE, BookOpenedPayload.TYPE,
             MenuCommandPayload.TYPE, EmptySlotPayload.TYPE, BreakFreePayload.TYPE, SkillKeyPayload.TYPE, CursedJumpPayload.TYPE, ZoneLookPayload.TYPE)
             .forEach(type -> assertRegistered(helper, type, PacketFlow.SERVERBOUND));
 

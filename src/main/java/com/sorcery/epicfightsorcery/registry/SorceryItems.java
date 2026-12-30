@@ -1,8 +1,13 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
 import com.sorcery.epicfightsorcery.world.item.CursedRelicItem;
 import com.sorcery.epicfightsorcery.world.item.SorceryBookItem;
+import com.sorcery.epicfightsorcery.world.item.VowScrollItem;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -40,6 +45,17 @@ public final class SorceryItems {
 
     public static final DeferredItem<CursedRelicItem> CURSED_RELIC = REGISTRY.register("cursed_relic",
             () -> new CursedRelicItem(new Item.Properties().food(RELIC_FOOD).rarity(Rarity.UNCOMMON)));
+
+    /** One scroll for each Ancient Vow, {@code scroll_of_<id>}: a vow without one could not be found. */
+    public static final Map<AncientVow, DeferredItem<VowScrollItem>> VOW_SCROLLS = scrolls();
+
+    private static Map<AncientVow, DeferredItem<VowScrollItem>> scrolls() {
+        Map<AncientVow, DeferredItem<VowScrollItem>> scrolls = new EnumMap<>(AncientVow.class);
+        for (AncientVow vow : AncientVow.values()) {
+            scrolls.put(vow, REGISTRY.register(VowScrollItem.idOf(vow), () -> new VowScrollItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), vow)));
+        }
+        return Collections.unmodifiableMap(scrolls);
+    }
 
     /**
      * White, which changes nothing. The game multiplies a spawn egg's picture by its two colours, meant
@@ -81,6 +97,7 @@ public final class SorceryItems {
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CURSED_RELIC);
+            VOW_SCROLLS.values().forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CURSED_ZOMBIE_SPAWN_EGG);

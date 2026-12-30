@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -67,5 +69,15 @@ class TreeDraftTest {
         assertEquals(his, this.draft.wanted());
         this.draft.turnVariation(SkillNode.PIERCE, one -> true);
         assertEquals(his, this.draft.wanted(), "a node he has not taken has nothing to turn");
+    }
+
+    @Test
+    void theVowTurnsInTheDraftAndComesBackWithTheReset() {
+        SkillTree his = SkillTree.EMPTY.withVows(Vows.NONE.withFound(AncientVow.STILL_CORE).withFound(AncientVow.WEIGHTLESSNESS));
+        this.draft.knows(his);
+        this.draft.turnVow();
+        assertTrue(this.draft.wanted().vows().keeps(AncientVow.WEIGHTLESSNESS));
+        this.draft.reset();
+        assertEquals(his, this.draft.wanted());
     }
 }

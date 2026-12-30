@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
+import com.sorcery.epicfightsorcery.energy.vow.Weightlessness;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,15 +47,20 @@ public final class AirPushes {
         NeoForge.EVENT_BUS.addListener(AirPushes::afterABlow);
     }
 
-    /** Both sides. How many one jump gives him. The third is the first again: right leg, left leg, right leg. */
+    /** Both sides. How many one jump gives him: the free ones of a vow first, then those of the skill. */
     public static int most(Player player) {
+        return Weightlessness.freePushes(player) + (EnergySkill.AIR_PUSHES.has(player) ? ofTheSkill(player) : 0);
+    }
+
+    /** The third is the first again: right leg, left leg, right leg. */
+    private static int ofTheSkill(Player player) {
         double more = EnergySkill.AIR_MASTER.has(player) ? SorceryConfig.ENERGY_SKILLS.airMasterMore.get() : 0.0;
         return (int) Math.round(SorceryConfig.ENERGY_SKILLS.airPushesMost.get() + more);
     }
 
-    /** Both sides: does his bar hold the price of one, as far as this side knows it? */
-    static boolean seemsPayable(Player player) {
-        return EnergySkill.AIR_PUSHES.seemsPayable(player);
+    /** Both sides: has he one that is free, or one his bar can pay, as far as this side knows it? */
+    static boolean couldMakeOne(Player player) {
+        return Weightlessness.freePushes(player) > 0 || most(player) > 0 && EnergySkill.AIR_PUSHES.seemsPayable(player);
     }
 
     /**
@@ -86,13 +92,15 @@ public final class AirPushes {
     }
 
     /**
-     * Server. How many he could really make now: in the air, free, asking for them, and with the energy for one. The server takes everything for a jump that carries him
+     * Server. How many he could really make now: in the air, free, asking for them, and with the energy for one that costs some. The server takes everything for a jump that carries him
      * off the ground upwards, so a bounce off slime gives them too; a blow that hurts does not ({@link AirPushState}).
      */
     static int left(ServerPlayer player, CursedJumpState state) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !EnergySkill.AIR_PUSHES.has(player) || !EnergySkill.AIR_PUSHES.canPay(player) ? 0
-            : state.pushes().left(most(player));
+        if (patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player)) {
+            return 0;
+        }
+        return state.pushes().left(EnergySkill.AIR_PUSHES.canPay(player) ? most(player) : Weightlessness.freePushes(player));
     }
 
     private static boolean asks(ServerPlayer player, CursedJumpState state, ServerPlayerPatch patch) {
@@ -127,7 +135,7 @@ public final class AirPushes {
         }
         ServerPlayer player = patch.getOriginal();
         CursedJumpState state = CursedJump.state(player);
-        if (!state.takesThePush() || player.onGround() || !EnergySkill.AIR_PUSHES.pay(player)) {
+        if (!state.takesThePush() || player.onGround() || !state.pushes().isAmongTheFirst(Weightlessness.freePushes(player)) && !EnergySkill.AIR_PUSHES.pay(player)) {
             return;
         }
         double blocks = SorceryConfig.ENERGY_SKILLS.airPushBlocks.get();

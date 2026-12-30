@@ -22,6 +22,7 @@ import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
 import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.vow.Weightlessness;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -215,7 +216,7 @@ public final class CeGuardSkill extends ParryingSkill {
             }
         }
         // A shot does not push him.
-        plainBlock(container, item, patch, event, ShotAside.isMet(offender) ? 0.0F : knockback, impact, advanced);
+        plainBlock(container, item, patch, event, ShotAside.isMet(offender) ? 0.0F : knockback, impact * Weightlessness.guardCost(patch.getOriginal()), advanced);
         // Epic Fight cancels the hit when it was blocked. A guard that broke stops it too, but then the
         // player staggers, and nobody is held for him.
         if (event.isCanceled() && offender instanceof LivingEntity attacker && !patch.getEntityState().hurt()) {

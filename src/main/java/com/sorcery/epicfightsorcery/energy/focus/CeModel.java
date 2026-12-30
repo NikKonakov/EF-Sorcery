@@ -100,7 +100,12 @@ public final class CeModel {
      * a one-time gift that a single charged hit would use up for ever.
      */
     public static float reserveOf(boolean sorcerer, boolean relicEaten, CeTuning tuning) {
-        return (sorcerer || relicEaten) ? shareOf(tuning.reserveShare(), tuning) : 0.0F;
+        return reserveOf(sorcerer, relicEaten, tuning.reserveShare(), tuning);
+    }
+
+    /** The same for somebody whose reserve is another share of the pool, as with the vow of the Still Core. */
+    public static float reserveOf(boolean sorcerer, boolean relicEaten, float share, CeTuning tuning) {
+        return (sorcerer || relicEaten) ? shareOf(share, tuning) : 0.0F;
     }
 
     /**
@@ -179,6 +184,22 @@ public final class CeModel {
     /** A price or a gain of somebody with a vow: so many times as much. */
     public static float underAVow(float amount, float times) {
         return atLeastZero(amount) * atLeastZero(times);
+    }
+
+    /**
+     * What somebody can pay who also pays with his blood.
+     *
+     * @param inBar           the cursed energy he has
+     * @param health          the health he may give
+     * @param energyPerHealth what one point of health is worth
+     */
+    public static float withBlood(float inBar, float health, float energyPerHealth) {
+        return atLeastZero(inBar) + atLeastZero(health) * atLeastZero(energyPerHealth);
+    }
+
+    /** The health a price takes: only for the part of it that the bar does not hold. */
+    public static float bloodFor(float price, float inBar, float energyPerHealth) {
+        return energyPerHealth > 0.0F ? atLeastZero(price - atLeastZero(inBar)) / energyPerHealth : 0.0F;
     }
 
     /** What is left of the pool once this price is taken. Never below 0; {@link #canPay} is asked first. */

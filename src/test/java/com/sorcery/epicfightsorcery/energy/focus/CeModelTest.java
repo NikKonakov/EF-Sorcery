@@ -630,4 +630,19 @@ class CeModelTest {
         assertEquals(12.0F, CeModel.gainOnHitDealt(6.0F, 20.0F, 1.0F, generous), CLOSE, "two for each point he deals");
         assertEquals(1.5F, CeModel.gainOnHitTaken(6.0F, 20.0F, 1.0F, generous), CLOSE, "a quarter for each point he takes");
     }
+
+    @Test
+    void bloodPaysOnlyWhatTheBarDoesNotHold() {
+        assertEquals(10.0F + 4.0F * 7.5F, CeModel.withBlood(10.0F, 4.0F, 7.5F), CLOSE);
+        assertEquals(10.0F, CeModel.withBlood(10.0F, -1.0F, 7.5F), CLOSE, "the last health is not for sale");
+        assertEquals(2.0F, CeModel.bloodFor(25.0F, 10.0F, 7.5F), CLOSE);
+        assertEquals(0.0F, CeModel.bloodFor(25.0F, 30.0F, 7.5F), 0.0F, "a full bar takes no blood");
+        assertEquals(0.0F, CeModel.bloodFor(25.0F, 10.0F, 0.0F), 0.0F);
+    }
+
+    @Test
+    void anotherShareGivesAnotherReserve() {
+        assertEquals(CeModel.shareOf(0.7F, DEFAULTS), CeModel.reserveOf(true, false, 0.7F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.reserveOf(false, false, 0.7F, DEFAULTS), 0.0F, "a Human without a relic has none");
+    }
 }

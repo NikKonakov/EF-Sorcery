@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.progress.tree.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
@@ -30,7 +31,7 @@ public record ConfirmTreePayload(SkillTree draft) implements CustomPacketPayload
 
     private static ConfirmTreePayload read(FriendlyByteBuf buf) {
         List<String> nodes = readIds(buf);
-        return new ConfirmTreePayload(SkillTree.ofIds(nodes, readIds(buf), "", false));
+        return new ConfirmTreePayload(SkillTree.ofIds(nodes, readIds(buf), Vows.NONE, false));
     }
 
     private static List<String> readIds(FriendlyByteBuf buf) {

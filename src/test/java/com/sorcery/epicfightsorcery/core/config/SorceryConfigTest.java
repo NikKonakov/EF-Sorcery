@@ -114,6 +114,20 @@ class SorceryConfigTest {
         keys.put("tree.pointsBelow", 2);
         keys.put("tree.levelsPerPoint", 3);
         keys.put("tree.levelsPerVariation", 2);
+        keys.put("ancientVows.vowSwitchLevels", 5);
+        keys.put("ancientVows.vowDeedsOn", true);
+        keys.put("ancientVows.stillCore.stillCoreOn", true);
+        keys.put("ancientVows.stillCore.stillCoreReserve", 0.7);
+        keys.put("ancientVows.stillCore.stillCoreGain", 0.5);
+        keys.put("ancientVows.ashAndBlood.ashAndBloodOn", true);
+        keys.put("ancientVows.ashAndBlood.ashEnergyPerHeart", 15.0);
+        keys.put("ancientVows.ashAndBlood.ashPower", 1.3);
+        keys.put("ancientVows.ashAndBlood.ashSeconds", 3.0);
+        keys.put("ancientVows.weightlessness.weightlessnessOn", true);
+        keys.put("ancientVows.weightlessness.weightlessPushes", 2);
+        keys.put("ancientVows.weightlessness.weightlessAirDamage", 1.35);
+        keys.put("ancientVows.weightlessness.weightlessPushedFarther", 1.8);
+        keys.put("ancientVows.weightlessness.weightlessGuardCost", 1.5);
         keys.put("energySkills.refillPauseSeconds", 5.0);
         // The skill key is heard as its energy is lit and as it goes out: not after a short press, twice a second at most.
         keys.put("energySkills.keySoundAfterSeconds", 0.35);

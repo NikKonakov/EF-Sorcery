@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "epicfight_sorcery:scroll_of_ash_and_blood"
+        }
+      ]
+    }
+  ]
+}

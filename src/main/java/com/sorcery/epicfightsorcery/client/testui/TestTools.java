@@ -193,6 +193,10 @@ final class TestTools {
                 forSorcerers(serverSwitch("Feint", TestSwitch.AFTERIMAGE_FEINT)),
                 forSorcerers(serverSwitch("Risk vow", TestSwitch.RISK_VOW)),
                 forSorcerers(serverSwitch("No guard", TestSwitch.NO_GUARD_VOW))))
+            .row("Ancient Vow", List.of(
+                forSorcerers(serverSwitch("Still Core", TestSwitch.STILL_CORE)),
+                forSorcerers(serverSwitch("Ash and Blood", TestSwitch.ASH_AND_BLOOD)),
+                forSorcerers(serverSwitch("Weightless", TestSwitch.WEIGHTLESSNESS))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),

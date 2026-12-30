@@ -496,6 +496,13 @@ public final class SorceryAttachments {
         REGISTRY.register("energy_paid_at", () -> AttachmentType.<Long>builder(() -> CeModel.NEVER_PAID).build());
 
     /**
+     * {@code epicfight_sorcery:burns_until}: on the server, the game time until which this player's skills are stronger because he paid one with
+     * his blood ({@code energy/vow/AshAndBlood}). Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BURNS_UNTIL =
+        REGISTRY.register("burns_until", () -> AttachmentType.<Long>builder(() -> Long.MIN_VALUE).build());
+
+    /**
      * {@code epicfight_sorcery:energy_ran_down_at}: on the server, the game time of the last tick in which this player's pool
      * ran down as a clock ({@code energy/focus/CursedEnergy.runDown}, for borrowed time). In that tick and the next nothing fills the
      * pool, neither a hit nor time. Unsaved.

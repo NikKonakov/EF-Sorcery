@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVows;
 import java.util.Locale;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.progress.tree.TreeBranch;
@@ -231,7 +233,7 @@ class BookLangTest {
     private static List<String> treeKeys() {
         String texts = "tree.epicfight_sorcery.";
         List<String> keys = new ArrayList<>();
-        for (String line : List.of("title", "variation", "variation.none", "variation.how", "first_free", "confirm", "confirm.levels", "reset", "vow", "vow.none")) {
+        for (String line : List.of("title", "variation", "variation.none", "variation.how", "first_free", "confirm", "confirm.levels", "reset", "vow", "vow.none", "vow.where", "vow.how")) {
             keys.add(texts + line);
         }
         Arrays.stream(TreeBranch.values()).forEach(branch -> keys.add(texts + "branch." + branch.id()));
@@ -246,6 +248,23 @@ class BookLangTest {
         Arrays.stream(PointWell.Refusal.values()).forEach(one -> keys.add(texts + "refusal." + one.name().toLowerCase(Locale.ROOT)));
         Arrays.stream(SkillTreeChanges.Answer.values()).filter(one -> one != SkillTreeChanges.Answer.OK && one != SkillTreeChanges.Answer.NOTHING_NEW)
             .forEach(one -> keys.add(texts + "answer." + one.name().toLowerCase(Locale.ROOT)));
+        Arrays.stream(AncientVows.Answer.values()).filter(one -> one != AncientVows.Answer.OK && one != AncientVows.Answer.NOTHING_NEW)
+            .forEach(one -> keys.add(texts + "vow.answer." + one.name().toLowerCase(Locale.ROOT)));
         return keys;
+    }
+
+    /** The names and texts of the vows, on their scrolls and in the book, and what a scroll says when it is read. */
+    @Test
+    void everyVowAndEveryScrollHasItsTexts() throws IOException {
+        JsonObject lang = lang();
+        for (AncientVow vow : AncientVow.values()) {
+            for (String end : List.of("", ".gift", ".sacrifice")) {
+                assertTrue(lang.has(vow.nameKey() + end), vow.nameKey() + end);
+            }
+            assertTrue(lang.has("item.epicfight_sorcery.scroll_of_" + vow.id()), vow.id());
+        }
+        for (String line : List.of("how", "no_sorcerer", "known", "kept", "learned")) {
+            assertTrue(lang.has("item.epicfight_sorcery.vow_scroll." + line), line);
+        }
     }
 }

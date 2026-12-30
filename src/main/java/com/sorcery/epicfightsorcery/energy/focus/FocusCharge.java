@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySurge;
+import com.sorcery.epicfightsorcery.energy.vow.StillCore;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
@@ -479,8 +480,8 @@ public final class FocusCharge {
         // Asked also for an empty Focus: the clock has to see the Focus at 0, or it would not
         // notice that a Focus which is full again later was charged in between.
         long sinceCharged = hold(player).ticksSinceCharged(focus, gameTime);
-        if (!(focus > 0.0F) || data.hasFocusGift()) {
-            // The first Focus of a new Sorcerer waits for its first blow, however long that takes.
+        if (!(focus > 0.0F) || data.hasFocusGift() || StillCore.keepsTheFocus(player)) {
+            // The first Focus of a new Sorcerer waits for its first blow, however long that takes, and with the vow of the Still Core each one does.
             return;
         }
         data.setFocus(CeModel.leakAfterHold(focus, sinceCharged, ticks, holdTicks(), cells(player), SorceryConfig.ceTuning()));

@@ -23,6 +23,8 @@ import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.progress.hint.LastWords;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVows;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -129,6 +131,12 @@ public enum TestSwitch {
     AIR_MASTER("airmaster", EnergySkill.AIR_MASTER, "A third push off the air in one jump, and each takes you farther ahead"),
     RISK_VOW("vow", EnergySkill.RISK_VOW, "With little health your skills cost half and your bare hands are faster"),
     NO_GUARD_VOW("noguard", EnergySkill.NO_GUARD_VOW, "In place of the Risk vow: you cannot block, and blows and dodges fill Black Flash, Focus and energy faster"),
+    STILL_CORE("stillcore", "Still Core", "Your reserve is far deeper and Focus never leaks away. Hits fill half as much energy",
+        player -> AncientVows.keeps(player, AncientVow.STILL_CORE), player -> AncientVows.turnForTest(player, AncientVow.STILL_CORE), player -> false),
+    ASH_AND_BLOOD("ash", "Ash and Blood", "Without energy your health pays for a skill, which makes your skills stronger for a moment. Food does not heal in a fight",
+        player -> AncientVows.keeps(player, AncientVow.ASH_AND_BLOOD), player -> AncientVows.turnForTest(player, AncientVow.ASH_AND_BLOOD), player -> false),
+    WEIGHTLESSNESS("weightless", "Weightless", "No fall damage, two free pushes off the air and stronger blows there. On the ground you fly farther and blocks cost more",
+        player -> AncientVows.keeps(player, AncientVow.WEIGHTLESSNESS), player -> AncientVows.turnForTest(player, AncientVow.WEIGHTLESSNESS), player -> false),
     RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
     CURSED_JUMP("jump", EnergySkill.CURSED_JUMP, "With the skill key hold the jump key: you charge, and jump high when you let go. A tap is the plain jump"),
     RUBBLE_CHUNK("chunk", EnergySkill.RUBBLE_CHUNK, "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block"),

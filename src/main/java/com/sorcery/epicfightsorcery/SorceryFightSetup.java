@@ -41,7 +41,9 @@ import com.sorcery.epicfightsorcery.energy.skills.SurfaceStride;
 import com.sorcery.epicfightsorcery.energy.skills.Thorns;
 import com.sorcery.epicfightsorcery.energy.skills.WallVault;
 import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
+import com.sorcery.epicfightsorcery.energy.vow.VowDamage;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVows;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -108,6 +110,8 @@ final class SorceryFightSetup {
         HeavyGround.register();
         EnergyPanel.register();
         SkillTreeChanges.register();
+        AncientVows.register();
+        VowDamage.register();
         // Everything that has to wait, in one list: told to the player's client, for the icons, the test panel and "No cooldowns".
         Cooldowns.register(NeoForge.EVENT_BUS);
         SkillTrials.register();
