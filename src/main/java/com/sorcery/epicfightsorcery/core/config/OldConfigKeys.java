@@ -43,10 +43,16 @@ public final class OldConfigKeys {
     private static final List<String> OFF_BEFORE_THE_TREE = List.of("energySkills.rebound.reboundOn", "energySkills.borrowedTime.borrowedTimeOn",
         "energySkills.redirect.redirectOn");
 
-    /** Numbers whose start value has changed at their own place, with the old one. A file that has the old one never chose it. */
-    private static final Map<String, Double> OTHER_START_VALUES = Map.of("style.answerAfterBlockSeconds", 0.4, "energySkills.breakFree.breakFreePrice", 0.33);
-    /** A key that came with the new start values: a file that has it is a newer one, and an old number in it was meant. */
-    private static final String CAME_WITH_THEM = "energySkills.breakFree.breakFreeInTheAir";
+    /**
+     * A number whose start value has changed at its own place. A file that has the old one never chose it.
+     *
+     * @param cameWithIt a key that came with the new start value: a file that has it is a newer one, and the old number in it was meant
+     */
+    private record OtherStart(String key, double before, String cameWithIt) {}
+
+    private static final List<OtherStart> OTHER_START_VALUES = List.of(
+        new OtherStart("style.answerAfterBlockSeconds", 0.4, "energySkills.breakFree.breakFreeInTheAir"),
+        new OtherStart("energySkills.thorns.thornsParryFactor", 2.0, "energySkills.thorns.thornsPricePoints"));
 
     /** The place of a damage number until Dec 25, and what it is now. */
     static Map<String, DamageKey> places() {
@@ -136,15 +142,19 @@ public final class OldConfigKeys {
                 }
             }
         }
-        if (!file.contains(CAME_WITH_THEM)) {
-            for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
-                String key = SorceryConfig.keyOf(value);
-                if (OTHER_START_VALUES.containsKey(key) && OTHER_START_VALUES.get(key).equals(file.get(key))) {
-                    file.set(key, value.getDefault());
-                    moved++;
-                }
-            }
+        // Before the energy numbers: these write some of the keys that tell an older file from a newer one.
+        moved += followTheNewStartValues(file);
+        return moved + OldEnergyNumbers.bringOver(file);
+    }
+
+    private static int followTheNewStartValues(Config file) {
+        List<OtherStart> untouched = OTHER_START_VALUES.stream()
+            .filter(start -> !file.contains(start.cameWithIt()) && file.get(start.key()) instanceof Number number && number.doubleValue() == start.before())
+            .toList();
+        for (OtherStart start : untouched) {
+            SorceryConfig.all().stream().filter(value -> SorceryConfig.keyOf(value).equals(start.key()))
+                .forEach(value -> file.set(start.key(), value.getDefault()));
         }
-        return moved;
+        return untouched.size();
     }
 }

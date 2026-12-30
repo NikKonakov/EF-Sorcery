@@ -188,14 +188,14 @@ public final class EnergySkillGameTests {
     @GameTest(template = "empty")
     public static void theBarIsTheClockOfTheDebt(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float aSecond = EnergySkill.BORROWED_TIME.price() * SorceryConfig.ceTuning().capacity();
+        float aSecond = EnergySkill.BORROWED_TIME.price();
         for (float bar : new float[] {1.0F, 0.5F}) {
             ServerPlayerPatch patch = mortal(helper, bar);
             ServerPlayer player = patch.getOriginal();
             Mob creditor = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
             boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
             int ticks = BorrowedTime.ticksLeft(player);
-            boolean asLongAsTheBarHolds = ticks == Math.round(bar / EnergySkill.BORROWED_TIME.price() * 20.0F);
+            boolean asLongAsTheBarHolds = ticks == Math.round(bar * SorceryConfig.ceTuning().capacity() / aSecond * 20.0F);
             BorrowedTime.landed(player, creditor);
             BorrowedTime.tick(player);
             float afterATick = energy(player);
@@ -304,7 +304,7 @@ public final class EnergySkillGameTests {
         for (Case one : List.of(
                 // Nothing speaks against this one: without it all the others could get no time for a reason of their own.
                 new Case(GIVES_TIME, 1.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(zombie)),
-                new Case("half a second of time in the bar", EnergySkill.BORROWED_TIME.price() / 2.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(zombie)),
+                new Case("half a second of time in the bar", EnergySkill.BORROWED_TIME.price() / SorceryConfig.ceTuning().capacity() / 2.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(zombie)),
                 new Case("the one who struck is dead", 1.0F, false, (zombie, gone) -> zombie.damageSources().mobAttack(gone)),
                 new Case("a fall", 1.0F, false, (zombie, gone) -> zombie.damageSources().fall()),
                 new Case(ARROW_GIVES_TIME, 1.0F, false, (zombie, gone) -> arrowOf(zombie)),
@@ -348,7 +348,7 @@ public final class EnergySkillGameTests {
     public static void aWallSendsAThrownEnemyBack(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.REBOUND.price() * full;
+        float price = EnergySkill.REBOUND.price();
         // He was struck, he flies, the bar is full, the key is on in the blow, the key is on at the wall.
         boolean[][] cases = {{true, true, true, true, true}, {false, true, true, true, true}, {true, false, true, true, true}, {true, true, false, true, true},
             {true, true, true, true, false}, {true, true, true, false, true}, {true, true, true, false, false}};
@@ -451,7 +451,7 @@ public final class EnergySkillGameTests {
         Vec3 ahead = new Vec3(0.0, 0.0, 1.0);
         Vec3 aside = new Vec3(1.0, 0.0, 0.0);
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.REBOUND.price() * full;
+        float price = EnergySkill.REBOUND.price();
         int hangs = Math.round(SorceryConfig.ENERGY_SKILLS.reboundHangSeconds.get().floatValue() * SorceryConfig.HIT_STOP.hitStopTuning().strength() * 20.0F);
         for (AtAWall one : List.of(
                 new AtAWall("straight into it", ahead, List.of(ahead), ahead.reverse()),
@@ -531,7 +531,7 @@ public final class EnergySkillGameTests {
     @GameTest(template = "empty")
     public static void theDodgeKeyBreaksEveryStun(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float price = EnergySkill.BREAK_FREE.price() * SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.BREAK_FREE.price();
         for (AnimationAccessor<? extends StaticAnimation> stun : List.<AnimationAccessor<? extends StaticAnimation>>of(
                 Animations.BIPED_HIT_LONG, Animations.BIPED_COMMON_NEUTRALIZED, Animations.GREATSWORD_GUARD_BREAK, Animations.BIPED_KNOCKDOWN, SorcerySpecials.THROWN,
                 SorcerySpecials.THROWN_AFTER, SorcerySpecials.STAGGERED, SorcerySpecials.STAGGERED_NEAR, SorcerySpecials.BOUNCED)) {
@@ -706,13 +706,13 @@ public final class EnergySkillGameTests {
         float most = 10.0F * SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue();
         boolean onlyHim = scratched.equals(List.of(beside)) && lost > 0.0F && lost <= most + CLOSE && TrainingDummy.isStunned(beside) && !TrainingDummy.isStunned(hitToo);
         boolean theRestIsWell = List.of(target, hitToo, villager, far).stream().allMatch(mob -> mob.getHealth() == mob.getMaxHealth());
-        boolean price = Math.abs(paid - 10.0F * EnergySkill.PIERCE.price() * full) < CLOSE;
+        boolean price = Math.abs(paid - 10.0F * EnergySkill.PIERCE.price()) < CLOSE;
 
         SorceryPlayers.get(player).setCursedEnergy(full);
         boolean nobodyBeside = Pierce.pierces(player, far, 10.0F, List.of(far)).isEmpty() && energy(player) == full && SpecialFx.lastSent() == shownBefore;
         Pierce.pierces(player, target, 1000.0F, List.of(target, hitToo));
         float forTheMost = SorceryConfig.ENERGY_SKILLS.pierceMost.get().floatValue() / SorceryConfig.ENERGY_SKILLS.pierceShare.get().floatValue();
-        boolean noDearer = Math.abs(full - energy(player) - forTheMost * EnergySkill.PIERCE.price() * full) < CLOSE;
+        boolean noDearer = Math.abs(full - energy(player) - forTheMost * EnergySkill.PIERCE.price()) < CLOSE;
         List.of(target, beside, hitToo, villager, far).forEach(Mob::discard);
         DefenseGameTests.leave(patch);
         helper.assertTrue(rays, "no ray to the one beside him was shown");
@@ -796,7 +796,7 @@ public final class EnergySkillGameTests {
             TestPlayers.sendFromClient(player, new SkillKeyPayload(false));
             boolean up = !SkillKey.isOn(player) && !EnergySkill.CURSED_DASH_FORWARD.takesWithTheKey(player);
             helper.assertTrue(!energyKeyAlone && paidWithTheEnergyKey == 0.0F && down && taken
-                    && Math.abs(paid - EnergySkill.CURSED_DASH_FORWARD.price() * full) < CLOSE && up,
+                    && Math.abs(paid - EnergySkill.CURSED_DASH_FORWARD.price()) < CLOSE && up,
                 "the energy key alone brought a skill: " + energyKeyAlone + ", and cost " + paidWithTheEnergyKey + "; the skill key's packet turned it on, and not the energy key: "
                     + down + "; the cursed dash came with it: " + taken + " for " + paid + "; with the key up again nothing comes: " + up);
             helper.succeed();
@@ -807,7 +807,7 @@ public final class EnergySkillGameTests {
     @GameTest(template = "empty")
     public static void breakingFreeForwardIsNoQuickDash(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float price = EnergySkill.BREAK_FREE.price() * SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.BREAK_FREE.price();
         for (FightingStyle style : FightingStyle.values()) {
             ServerPlayerPatch patch = heldBy(helper, style, 1.0F, Animations.BIPED_HIT_LONG);
             ServerPlayer player = patch.getOriginal();
@@ -859,7 +859,7 @@ public final class EnergySkillGameTests {
     @GameTest(template = "empty", batch = RealEventGameTests.BATCH)
     public static void inTheAirHisFlightEnds(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float price = EnergySkill.BREAK_FREE.price() * SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.BREAK_FREE.price();
         try {
             for (boolean allowed : new boolean[] {true, false}) {
                 SorceryConfig.ENERGY_SKILLS.breakFreeInTheAir.set(allowed);

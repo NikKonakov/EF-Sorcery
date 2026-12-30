@@ -4,13 +4,16 @@ import static com.sorcery.epicfightsorcery.core.text.NumberText.oneDecimal;
 
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
@@ -184,12 +187,17 @@ public final class Zone {
         ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
         boolean further = zone.isIn() && !zone.isEndless();
         boolean isNew = zone.isNew(move);
+        boolean none = !zone.isIn() && !zone.isComing();
         int before = zone.ticksLeft();
         zone.flashLanded(move, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
         if (further) {
             FightLog.add(player, "The Zone goes on: Black Flash " + zone.flashes() + " of " + tuning.maxFlashes(),
                 (isNew ? "A new move adds " : "The same move again adds ") + seconds(zone.ticksLeft() - before) + " s, "
                     + seconds(zone.ticksLeft()) + " s are left.");
+        }
+        float refilled = none && zone.isComing() ? CursedEnergy.refill(player, SorceryConfig.BALANCE.number(ProfileNumber.ZONE_ENTRY_SHARE)) : 0.0F;
+        if (refilled > 0.0F) {
+            FightLog.note(player, "The Zone gave back " + NumberText.oneDecimal(refilled) + " CE.");
         }
         saves(player, zone);
     }

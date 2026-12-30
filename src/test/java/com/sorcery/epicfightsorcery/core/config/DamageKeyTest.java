@@ -162,10 +162,10 @@ class DamageKeyTest {
     void anUntouchedStartValueFollowsTheNewOne() {
         CommentedConfig file = CommentedConfig.inMemory();
         file.set("style.answerAfterBlockSeconds", 0.4);
-        file.set("energySkills.breakFree.breakFreePrice", 0.33);
+        file.set("energySkills.thorns.thornsParryFactor", 2.0);
         OldConfigKeys.bringOver(file);
         assertEquals(0.6, file.<Double>get("style.answerAfterBlockSeconds"), CLOSE);
-        assertEquals(0.3, file.<Double>get("energySkills.breakFree.breakFreePrice"), CLOSE);
+        assertEquals(2.5, file.<Double>get("energySkills.thorns.thornsParryFactor"), CLOSE);
 
         CommentedConfig own = CommentedConfig.inMemory();
         own.set("style.answerAfterBlockSeconds", 0.5);

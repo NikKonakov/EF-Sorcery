@@ -14,7 +14,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.BooleanValue startedGoOn;
 
     public final ModConfigSpec.BooleanValue outburstOn;
-    public final ModConfigSpec.DoubleValue outburstPrice;
+    public final EnergyPrice outburstPrice;
     public final ModConfigSpec.DoubleValue outburstReach;
     public final ModConfigSpec.DoubleValue outburstDegrees;
     public final ModConfigSpec.DoubleValue outburstPushBlocks;
@@ -22,37 +22,37 @@ public final class EnergySkillsConfig {
 
     public final ModConfigSpec.BooleanValue thornsOn;
     public final ModConfigSpec.BooleanValue thornsNeedsKey;
-    public final ModConfigSpec.DoubleValue thornsPrice;
+    public final EnergyPrice thornsPrice;
     public final ModConfigSpec.DoubleValue thornsShare;
     public final ModConfigSpec.DoubleValue thornsParryFactor;
     public final ModConfigSpec.DoubleValue thornsMost;
     public final ModConfigSpec.BooleanValue thornsParryKills;
     public final ModConfigSpec.DoubleValue thornsFlinchSeconds;
     public final ModConfigSpec.BooleanValue storedPulseOn;
-    public final ModConfigSpec.DoubleValue storedPulsePrice;
+    public final EnergyPrice storedPulsePrice;
     public final ModConfigSpec.DoubleValue storedPulseShare;
     public final ModConfigSpec.DoubleValue storedPulseMost;
     public final ModConfigSpec.DoubleValue storedPulseReach;
     public final ModConfigSpec.DoubleValue storedPulseDegrees;
     public final ModConfigSpec.DoubleValue storedPulseStunSeconds;
     public final ModConfigSpec.BooleanValue shockSlowOn;
-    public final ModConfigSpec.DoubleValue shockSlowPrice;
+    public final EnergyPrice shockSlowPrice;
     public final ModConfigSpec.DoubleValue shockSlowShare;
     public final ModConfigSpec.DoubleValue shockSlowSeconds;
 
     public final ModConfigSpec.BooleanValue breakFreeOn;
-    public final ModConfigSpec.DoubleValue breakFreePrice;
+    public final EnergyPrice breakFreePrice;
     public final ModConfigSpec.DoubleValue breakFreeRestSeconds;
     public final ModConfigSpec.DoubleValue breakFreeMinStunSeconds;
     public final ModConfigSpec.DoubleValue breakFreeSteadySeconds;
     public final ModConfigSpec.BooleanValue breakFreeInTheAir;
 
     public final ModConfigSpec.BooleanValue quickLegsOn;
-    public final ModConfigSpec.DoubleValue quickLegsPrice;
+    public final EnergyPrice quickLegsPrice;
     public final ModConfigSpec.DoubleValue quickLegsBlocks;
     public final ModConfigSpec.DoubleValue quickLegsSpeed;
     public final ModConfigSpec.BooleanValue quickLegsDodges;
-    public final ModConfigSpec.DoubleValue quickLegsDodgePrice;
+    public final EnergyPrice quickLegsDodgePrice;
     public final ModConfigSpec.DoubleValue quickLegsDodgeSpeed;
     public final ModConfigSpec.BooleanValue cursedRunOn;
     public final ModConfigSpec.DoubleValue cursedRunWaitSeconds;
@@ -63,13 +63,13 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue cursedRunCalmSeconds;
 
     public final ModConfigSpec.BooleanValue redirectOn;
-    public final ModConfigSpec.DoubleValue redirectPrice;
+    public final EnergyPrice redirectPrice;
     public final ModConfigSpec.DoubleValue redirectReach;
     public final ModConfigSpec.DoubleValue redirectSeconds;
     public final ModConfigSpec.DoubleValue redirectStunSeconds;
 
     public final ModConfigSpec.BooleanValue ricochetOn;
-    public final ModConfigSpec.DoubleValue ricochetPrice;
+    public final EnergyPrice ricochetPrice;
     public final ModConfigSpec.DoubleValue ricochetReach;
     public final ModConfigSpec.DoubleValue ricochetShooterReach;
     public final ModConfigSpec.BooleanValue arrowCatchOn;
@@ -81,51 +81,51 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue scatterDamage;
 
     public final ModConfigSpec.BooleanValue pierceOn;
-    public final ModConfigSpec.DoubleValue piercePrice;
+    public final EnergyPrice piercePrice;
     public final ModConfigSpec.DoubleValue pierceShare;
     public final ModConfigSpec.DoubleValue pierceMost;
     public final ModConfigSpec.DoubleValue pierceReach;
     public final ModConfigSpec.IntValue pierceTargets;
     public final ModConfigSpec.DoubleValue pierceFlinchSeconds;
     public final ModConfigSpec.BooleanValue crushingTouchOn;
-    public final ModConfigSpec.DoubleValue crushingTouchPrice;
+    public final EnergyPrice crushingTouchPrice;
     public final ModConfigSpec.DoubleValue crushingTouchGuardTimes;
     public final ModConfigSpec.DoubleValue crushingTouchArmorIgnored;
     public final ModConfigSpec.BooleanValue phantomReachOn;
-    public final ModConfigSpec.DoubleValue phantomReachPrice;
+    public final EnergyPrice phantomReachPrice;
     public final ModConfigSpec.DoubleValue phantomReachBlocks;
     public final ModConfigSpec.BooleanValue implosionOn;
-    public final ModConfigSpec.DoubleValue implosionPrice;
+    public final EnergyPrice implosionPrice;
     public final ModConfigSpec.DoubleValue implosionHeapBlocks;
     public final ModConfigSpec.DoubleValue implosionStunSeconds;
     public final ModConfigSpec.BooleanValue instantPulseOn;
-    public final ModConfigSpec.DoubleValue instantPulsePrice;
+    public final EnergyPrice instantPulsePrice;
     public final ModConfigSpec.DoubleValue instantPulseReach;
     public final ModConfigSpec.DoubleValue instantPulseRestSeconds;
     public final ModConfigSpec.BooleanValue blastEscapeOn;
-    public final ModConfigSpec.DoubleValue blastEscapePrice;
+    public final EnergyPrice blastEscapePrice;
     public final ModConfigSpec.DoubleValue blastEscapeReach;
     public final ModConfigSpec.DoubleValue blastEscapePushBlocks;
     public final ModConfigSpec.DoubleValue blastEscapeRestSeconds;
     public final ModConfigSpec.BooleanValue phantomSlipOn;
-    public final ModConfigSpec.DoubleValue phantomSlipPrice;
+    public final EnergyPrice phantomSlipPrice;
     public final ModConfigSpec.DoubleValue phantomSlipSeconds;
     public final ModConfigSpec.BooleanValue phantomWallOn;
-    public final ModConfigSpec.DoubleValue phantomWallPrice;
+    public final EnergyPrice phantomWallPrice;
     public final ModConfigSpec.DoubleValue phantomWallAfterSeconds;
     public final ModConfigSpec.BooleanValue wallCrushOn;
-    public final ModConfigSpec.DoubleValue wallCrushPrice;
+    public final EnergyPrice wallCrushPrice;
     public final ModConfigSpec.DoubleValue wallCrushStunSeconds;
     public final ModConfigSpec.DoubleValue wallCrushDamageShare;
     public final ModConfigSpec.BooleanValue anyBloodPaysOn;
     public final ModConfigSpec.IntValue anyBloodHits;
     public final ModConfigSpec.BooleanValue debtorsFuryOn;
-    public final ModConfigSpec.DoubleValue debtorsFuryPrice;
+    public final EnergyPrice debtorsFuryPrice;
     public final ModConfigSpec.DoubleValue debtorsFuryDamage;
 
     public final ModConfigSpec.BooleanValue rubbleOn;
-    public final ModConfigSpec.DoubleValue rubblePrice;
-    public final ModConfigSpec.DoubleValue rubbleChunkPriceTimes;
+    public final EnergyPrice rubblePrice;
+    public final EnergyPrice rubbleChunkPrice;
     public final ModConfigSpec.DoubleValue rubbleChunkArmorSeconds;
     public final ModConfigSpec.DoubleValue rubbleSpeed;
     public final ModConfigSpec.DoubleValue rubbleWiderAtHand;
@@ -138,7 +138,7 @@ public final class EnergySkillsConfig {
 
     public final ModConfigSpec.BooleanValue reboundOn;
     public final ModConfigSpec.BooleanValue reboundNeedsKey;
-    public final ModConfigSpec.DoubleValue reboundPrice;
+    public final EnergyPrice reboundPrice;
     public final ModConfigSpec.DoubleValue reboundBlocks;
     public final ModConfigSpec.DoubleValue reboundSpeed;
     public final ModConfigSpec.DoubleValue reboundWithinSeconds;
@@ -148,10 +148,10 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue reboundAgainSeconds;
 
     public final ModConfigSpec.BooleanValue borrowedTimeOn;
-    public final ModConfigSpec.DoubleValue borrowedTimePrice;
+    public final EnergyPrice borrowedTimePrice;
     public final ModConfigSpec.BooleanValue borrowedTimeShots;
     public final ModConfigSpec.BooleanValue cursedJumpOn;
-    public final ModConfigSpec.DoubleValue cursedJumpPrice;
+    public final EnergyPrice cursedJumpPrice;
     public final ModConfigSpec.DoubleValue cursedJumpLeastPrice;
     public final ModConfigSpec.DoubleValue cursedJumpFullSeconds;
     public final ModConfigSpec.DoubleValue cursedJumpLowestBlocks;
@@ -160,7 +160,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.BooleanValue cursedJumpSoftLanding;
     public final ModConfigSpec.BooleanValue airPushesOn;
     public final ModConfigSpec.DoubleValue airPushesMost;
-    public final ModConfigSpec.DoubleValue airPushPrice;
+    public final EnergyPrice airPushPrice;
     public final ModConfigSpec.DoubleValue airPushBlocks;
     public final ModConfigSpec.DoubleValue airPushAhead;
     public final ModConfigSpec.BooleanValue airPushStopsFall;
@@ -176,7 +176,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue borrowedTimeHealth;
     public final ModConfigSpec.DoubleValue borrowedTimeRestSeconds;
     public final ModConfigSpec.BooleanValue wardingRingOn;
-    public final ModConfigSpec.DoubleValue wardingRingPrice;
+    public final EnergyPrice wardingRingPrice;
     public final ModConfigSpec.DoubleValue wardingRingSeconds;
     public final ModConfigSpec.DoubleValue wardingRingReach;
     public final ModConfigSpec.DoubleValue wardingRingRestSeconds;
@@ -208,9 +208,8 @@ public final class EnergySkillsConfig {
         outburstOn = file.track(builder
             .comment("false = Sorcerers do not have this skill; the Zone is always the plain one.")
             .define("outburstOn", true));
-        outburstPrice = file.track(builder
-            .comment("Its price, as a share of the full bar.")
-            .defineInRange("outburstPrice", 0.45, 0.0, 1.0));
+        outburstPrice = price(file, "outburst", 25.0, 0.2,
+            "Its price in cursed energy, on top of a share of the full bar.");
         outburstReach = file.track(builder
             .comment("Blocks from him to the edge of an enemy's body. The plain Zone has style.guardZone.zoneReach.")
             .defineInRange("outburstReach", 4.0, 0.0, 16.0));
@@ -233,15 +232,14 @@ public final class EnergySkillsConfig {
         thornsNeedsKey = file.track(builder
             .comment("true = the thorns are out only in a guard that the skill key feeds, so that he chooses when the block eats the bar. false = always.")
             .define("thornsNeedsKey", true));
-        thornsPrice = file.track(builder
-            .comment("Its price for one blow, as a share of the full bar.")
-            .defineInRange("thornsPrice", 0.03, 0.0, 1.0));
+        thornsPrice = price(file, "thorns", 2.0,
+            "Its price for one blow, in cursed energy.");
         thornsShare = file.track(builder
             .comment("The share of the stopped blow that goes back: 0.25 = a quarter.")
             .defineInRange("thornsShare", 0.25, 0.0, 10.0));
         thornsParryFactor = file.track(builder
             .comment("A parry gives back so many times as much as a plain block.")
-            .defineInRange("thornsParryFactor", 2.0, 0.0, 10.0));
+            .defineInRange("thornsParryFactor", 2.5, 0.0, 10.0));
         thornsMost = file.track(builder
             .comment("The most one blow gives back, in points of health (2 = one heart).")
             .defineInRange("thornsMost", 6.0, 0.0, 1000.0));
@@ -258,9 +256,8 @@ public final class EnergySkillsConfig {
         storedPulseOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("storedPulseOn", true));
-        storedPulsePrice = file.track(builder
-            .comment("Its price for one blow it keeps, as a share of the full bar. The burst itself is free, and so is a blow once it holds the most.")
-            .defineInRange("storedPulsePrice", 0.05, 0.0, 1.0));
+        storedPulsePrice = price(file, "storedPulse", 5.0,
+            "Its price for one blow it keeps, in cursed energy. The burst itself is free, and so is a blow once it holds the most.");
         storedPulseShare = file.track(builder
             .comment("The share of a stopped blow it keeps: 0.5 = half.")
             .defineInRange("storedPulseShare", 0.5, 0.0, 10.0));
@@ -282,9 +279,8 @@ public final class EnergySkillsConfig {
         shockSlowOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("shockSlowOn", true));
-        shockSlowPrice = file.track(builder
-            .comment("Its price for one blow, as a share of the full bar.")
-            .defineInRange("shockSlowPrice", 0.03, 0.0, 1.0));
+        shockSlowPrice = price(file, "shockSlow", 3.0,
+            "Its price for one blow, in cursed energy.");
         shockSlowShare = file.track(builder
             .comment("How much slower he walks and strikes: 0.35 = a good third.")
             .defineInRange("shockSlowShare", 0.35, 0.0, 0.9));
@@ -298,9 +294,8 @@ public final class EnergySkillsConfig {
         breakFreeOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("breakFreeOn", true));
-        breakFreePrice = file.track(builder
-            .comment("Its price as a share of the full bar: 0.3 = three tenths.")
-            .defineInRange("breakFreePrice", 0.3, 0.0, 1.0));
+        breakFreePrice = price(file, "breakFree", 20.0, 0.1,
+            "Its price in cursed energy, on top of a share of the full bar.");
         breakFreeRestSeconds = file.track(builder
             .comment("Seconds until he can break free again, so that it is no free card out of every situation. 0 = no rest.")
             .defineInRange("breakFreeRestSeconds", 30.0, 0.0, 3600.0));
@@ -321,9 +316,8 @@ public final class EnergySkillsConfig {
         quickLegsOn = file.track(builder
             .comment("false = nobody has the cursed dash.")
             .define("quickLegsOn", true));
-        quickLegsPrice = file.track(builder
-            .comment("The price of one cursed dash and of one cursed sprint, as a share of the full bar.")
-            .defineInRange("quickLegsPrice", 0.15, 0.0, 1.0));
+        quickLegsPrice = price(file, "quickLegs", 15.0,
+            "The price of one cursed dash and of one cursed sprint, in cursed energy.");
         quickLegsBlocks = file.track(builder
             .comment("How many times as far as the style's plain dash it goes: 1.6 = a dash of 4 blocks becomes one of 6.4.")
             .defineInRange("quickLegsBlocks", 1.6, 1.0, 4.0));
@@ -334,9 +328,8 @@ public final class EnergySkillsConfig {
             .comment("false = nobody has the cursed dodges: the dodge to the left or right, straight or forward and aside, is quick. The same way, stamina, rest and protection as the plain dodge, only over sooner.",
                 "The dodge back stays plain.")
             .define("quickLegsDodges", true));
-        quickLegsDodgePrice = file.track(builder
-            .comment("The price of one cursed dodge aside, as a share of the full bar.")
-            .defineInRange("quickLegsDodgePrice", 0.1, 0.0, 1.0));
+        quickLegsDodgePrice = price(file, "quickLegsDodge", 10.0,
+            "The price of one cursed dodge aside, in cursed energy.");
         quickLegsDodgeSpeed = file.track(builder
             .comment("How many times as fast as the plain dodge the quick one plays: 1.7 = he can strike back about 0.15 seconds sooner.")
             .defineInRange("quickLegsDodgeSpeed", 1.7, 1.0, 4.0));
@@ -369,9 +362,8 @@ public final class EnergySkillsConfig {
         redirectOn = file.track(builder
             .comment("false = nobody has this variation of the Ricochet.")
             .define("redirectOn", true));
-        redirectPrice = file.track(builder
-            .comment("Its price as a share of the full bar: 0.25 = a quarter.")
-            .defineInRange("redirectPrice", 0.25, 0.0, 1.0));
+        redirectPrice = price(file, "redirect", 25.0,
+            "Its price in cursed energy.");
         redirectReach = file.track(builder
             .comment("Blocks between the attacker and the one beside him at most, body to body.")
             .defineInRange("redirectReach", 2.0, 0.0, 16.0));
@@ -388,9 +380,8 @@ public final class EnergySkillsConfig {
         ricochetOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("ricochetOn", true));
-        ricochetPrice = file.track(builder
-            .comment("Its price for one shot that flies back, as a share of the full bar: 0.1 = a tenth.")
-            .defineInRange("ricochetPrice", 0.1, 0.0, 1.0));
+        ricochetPrice = price(file, "ricochet", 10.0,
+            "Its price for one shot that flies back, in cursed energy.");
         ricochetReach = file.track(builder
             .comment("Blocks to the farthest enemy it is sent to when the shooter himself cannot be reached.")
             .defineInRange("ricochetReach", 16.0, 0.0, 64.0));
@@ -432,9 +423,8 @@ public final class EnergySkillsConfig {
         pierceOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("pierceOn", true));
-        piercePrice = file.track(builder
-            .comment("Its price for one point of damage the blow did, as a share of the full bar: with 0.01 a blow of 5 costs a twentieth.")
-            .defineInRange("piercePrice", 0.01, 0.0, 1.0));
+        piercePrice = price(file, "pierce", 1.0,
+            "Its price for one point of damage the blow did, in cursed energy: with 1 a blow of 5 costs 5.");
         pierceShare = file.track(builder
             .comment("The share of the blow each of them takes: with 0.2 a blow of 10 gives each of them 2.")
             .defineInRange("pierceShare", 0.2, 0.0, 10.0));
@@ -456,9 +446,8 @@ public final class EnergySkillsConfig {
         crushingTouchOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("crushingTouchOn", true));
-        crushingTouchPrice = file.track(builder
-            .comment("Its price for one blow, as a share of the full bar.")
-            .defineInRange("crushingTouchPrice", 0.12, 0.0, 1.0));
+        crushingTouchPrice = price(file, "crushingTouch", 12.0,
+            "Its price for one blow, in cursed energy.");
         crushingTouchGuardTimes = file.track(builder
             .comment("A guard loses so many times as much stamina to the blow, and a shield so many times as much durability.")
             .defineInRange("crushingTouchGuardTimes", 3.0, 1.0, 20.0));
@@ -471,9 +460,8 @@ public final class EnergySkillsConfig {
         phantomReachOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("phantomReachOn", true));
-        phantomReachPrice = file.track(builder
-            .comment("Its price for one blow that meets somebody this way, as a share of the full bar.")
-            .defineInRange("phantomReachPrice", 0.06, 0.0, 1.0));
+        phantomReachPrice = price(file, "phantomReach", 6.0,
+            "Its price for one blow that meets somebody this way, in cursed energy.");
         phantomReachBlocks = file.track(builder
             .comment("Blocks it reaches past the fist.")
             .defineInRange("phantomReachBlocks", 2.5, 0.0, 16.0));
@@ -484,9 +472,8 @@ public final class EnergySkillsConfig {
         implosionOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("implosionOn", true));
-        implosionPrice = file.track(builder
-            .comment("Its price as a share of the full bar.")
-            .defineInRange("implosionPrice", 0.45, 0.0, 1.0));
+        implosionPrice = price(file, "implosion", 25.0, 0.2,
+            "Its price in cursed energy, on top of a share of the full bar.");
         implosionHeapBlocks = file.track(builder
             .comment("Where the heap is: so many blocks ahead of the player.")
             .defineInRange("implosionHeapBlocks", 1.5, 0.5, 8.0));
@@ -499,9 +486,8 @@ public final class EnergySkillsConfig {
         instantPulseOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("instantPulseOn", true));
-        instantPulsePrice = file.track(builder
-            .comment("Its price as a share of the full bar.")
-            .defineInRange("instantPulsePrice", 0.45, 0.0, 1.0));
+        instantPulsePrice = price(file, "instantPulse", 25.0, 0.2,
+            "Its price in cursed energy, on top of a share of the full bar.");
         instantPulseReach = file.track(builder
             .comment("How far it reaches, in blocks from him to the edge of an enemy.")
             .defineInRange("instantPulseReach", 3.0, 0.5, 16.0));
@@ -514,9 +500,8 @@ public final class EnergySkillsConfig {
         blastEscapeOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("blastEscapeOn", true));
-        blastEscapePrice = file.track(builder
-            .comment("Its price as a share of the full bar.")
-            .defineInRange("blastEscapePrice", 0.3, 0.0, 1.0));
+        blastEscapePrice = price(file, "blastEscape", 20.0, 0.1,
+            "Its price in cursed energy, on top of a share of the full bar.");
         blastEscapeReach = file.track(builder
             .comment("How far the wave reaches, in blocks.")
             .defineInRange("blastEscapeReach", 2.5, 0.5, 16.0));
@@ -533,9 +518,8 @@ public final class EnergySkillsConfig {
         phantomSlipOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("phantomSlipOn", true));
-        phantomSlipPrice = file.track(builder
-            .comment("Its price as a share of the full bar.")
-            .defineInRange("phantomSlipPrice", 0.3, 0.0, 1.0));
+        phantomSlipPrice = price(file, "phantomSlip", 20.0, 0.1,
+            "Its price in cursed energy, on top of a share of the full bar.");
         phantomSlipSeconds = file.track(builder
             .comment("Seconds in which nobody is in his way.")
             .defineInRange("phantomSlipSeconds", 0.8, 0.0, 10.0));
@@ -547,12 +531,10 @@ public final class EnergySkillsConfig {
         rubbleOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("rubbleOn", true));
-        rubblePrice = file.track(builder
-            .comment("Its price with one block, as a share of the full bar: 0.33 = a third. It goes when the charge begins.")
-            .defineInRange("rubblePrice", 0.33, 0.0, 1.0));
-        rubbleChunkPriceTimes = file.track(builder
-            .comment("How many times that price the big chunk costs: 1.5 = half of the bar.")
-            .defineInRange("rubbleChunkPriceTimes", 1.5, 0.0, 10.0));
+        rubblePrice = price(file, "rubble", 30.0,
+            "Its price with one block, in cursed energy. It goes when the charge begins.");
+        rubbleChunkPrice = price(file, "rubbleChunk", 30.0, 0.15,
+            "The price of the big chunk in cursed energy, on top of a share of the full bar.");
         rubbleChunkArmorSeconds = file.track(builder
             .comment("The last seconds before the throw in which a blow does not stop the big chunk any more, nor stagger or push him. 1.4 = since the energy goes into the stone.")
             .defineInRange("rubbleChunkArmorSeconds", 1.4, 0.0, 4.0));
@@ -590,9 +572,8 @@ public final class EnergySkillsConfig {
         reboundNeedsKey = file.track(builder
             .comment("true = it asks for the skill key, so that no wall eats the bar unasked. false = it works by itself.")
             .define("reboundNeedsKey", true));
-        reboundPrice = file.track(builder
-            .comment("Its price for one bounce, as a share of the full bar: 0.2 = a fifth.")
-            .defineInRange("reboundPrice", 0.2, 0.0, 1.0));
+        reboundPrice = price(file, "rebound", 20.0,
+            "Its price for one bounce, in cursed energy.");
         reboundBlocks = file.track(builder
             .comment("How far he comes back from the wall, in blocks, for an enemy of a zombie's weight.")
             .defineInRange("reboundBlocks", 2.5, 0.0, 16.0));
@@ -622,9 +603,8 @@ public final class EnergySkillsConfig {
         phantomWallOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("phantomWallOn", true));
-        phantomWallPrice = file.track(builder
-            .comment("Its price for one bounce in the open, as a share of the full bar: 0.25 = a quarter. At a real wall the price is that of Rebound.")
-            .defineInRange("phantomWallPrice", 0.25, 0.0, 1.0));
+        phantomWallPrice = price(file, "phantomWall", 25.0,
+            "Its price for one bounce in the open, in cursed energy. At a real wall the price is that of Rebound.");
         phantomWallAfterSeconds = file.track(builder
             .comment("Seconds he flies before the seal stands in his way. A real wall that near comes first.")
             .defineInRange("phantomWallAfterSeconds", 0.15, 0.05, 2.0));
@@ -634,9 +614,8 @@ public final class EnergySkillsConfig {
         wallCrushOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("wallCrushOn", true));
-        wallCrushPrice = file.track(builder
-            .comment("Its price, as a share of the full bar.")
-            .defineInRange("wallCrushPrice", 0.3, 0.0, 1.0));
+        wallCrushPrice = price(file, "wallCrush", 30.0,
+            "Its price in cursed energy.");
         wallCrushStunSeconds = file.track(builder
             .comment("Seconds he is pressed to the wall, bent over and open to blows.")
             .defineInRange("wallCrushStunSeconds", 2.0, 0.0, 10.0));
@@ -651,11 +630,9 @@ public final class EnergySkillsConfig {
         borrowedTimeOn = file.track(builder
             .comment("false = nobody has this skill. It pays by itself: nobody presses a key in time for the blow that kills him.")
             .define("borrowedTimeOn", true));
-        borrowedTimePrice = file.track(builder
-            .comment("The share of the full bar the debt takes each second, the same for everybody. 0.1 = a full bar is ten seconds, half a bar five,",
-                "a tenth of it one. A full bar is the longest a debt can hang, and nothing fills the bar meanwhile.",
-                "The bar must hold one second of it, or the blow kills as ever. First value, for the balance stage.")
-            .defineInRange("borrowedTimePrice", 0.1, 0.001, 1.0));
+        borrowedTimePrice = price(file, "borrowedTime", 10.0,
+            "The cursed energy the debt takes each second, the same for everybody: with 10 a bar of 100 is ten seconds, a bar of 50 five.",
+            "A full bar is the longest a debt can hang, and nothing fills the bar meanwhile. The bar must hold one second of it, or the blow kills as ever.");
         borrowedTimeShots = file.track(builder
             .comment("true = the arrow or the trident of a living enemy gives him time too, to run to the shooter. false = only a blow of his own hand.")
             .define("borrowedTimeShots", true));
@@ -687,9 +664,8 @@ public final class EnergySkillsConfig {
         debtorsFuryOn = file.track(builder
             .comment("false = Sorcerers do not have this variation.")
             .define("debtorsFuryOn", true));
-        debtorsFuryPrice = file.track(builder
-            .comment("The share of the full bar the debt takes each second, in place of the one of Borrowed time: 0.2 = a full bar is five seconds.")
-            .defineInRange("debtorsFuryPrice", 0.2, 0.001, 1.0));
+        debtorsFuryPrice = price(file, "debtorsFury", 20.0,
+            "The cursed energy the debt takes each second, in place of that of Borrowed time.");
         debtorsFuryDamage = file.track(builder
             .comment("How many times the damage his own blows do while he owes.")
             .defineInRange("debtorsFuryDamage", 1.4, 1.0, 10.0));
@@ -700,9 +676,8 @@ public final class EnergySkillsConfig {
         wardingRingOn = file.track(builder
             .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
             .define("wardingRingOn", true));
-        wardingRingPrice = file.track(builder
-            .comment("Its price as a share of the full bar: 0.3 = 30 of 100.")
-            .defineInRange("wardingRingPrice", 0.3, 0.0, 1.0));
+        wardingRingPrice = price(file, "wardingRing", 30.0,
+            "Its price in cursed energy.");
         wardingRingSeconds = file.track(builder
             .comment("Seconds the ring lies on the ground, also after it has parried.")
             .defineInRange("wardingRingSeconds", 6.0, 0.5, 60.0));
@@ -719,9 +694,8 @@ public final class EnergySkillsConfig {
         cursedJumpOn = file.track(builder
             .comment("true = every Sorcerer has this skill.")
             .define("cursedJumpOn", true));
-        cursedJumpPrice = file.track(builder
-            .comment("Its price for a full charge, as a share of the full bar: 0.25 = a quarter.")
-            .defineInRange("cursedJumpPrice", 0.25, 0.0, 1.0));
+        cursedJumpPrice = price(file, "cursedJump", 25.0,
+            "Its price for a full charge, in cursed energy.");
         cursedJumpLeastPrice = file.track(builder
             .comment("What the shortest charge costs, as a share of that price. Between the two the price grows with the charge.")
             .defineInRange("cursedJumpLeastPrice", 0.4, 0.0, 1.0));
@@ -748,9 +722,8 @@ public final class EnergySkillsConfig {
         airPushesMost = file.track(builder
             .comment("How many pushes one jump gives. Rounded to a whole number.")
             .defineInRange("airPushesMost", 2.0, 0.0, 20.0));
-        airPushPrice = file.track(builder
-            .comment("The price of one push, as a share of the full bar: 0.1 = a tenth.")
-            .defineInRange("airPushPrice", 0.1, 0.0, 1.0));
+        airPushPrice = price(file, "airPush", 10.0,
+            "The price of one push, in cursed energy.");
         airPushBlocks = file.track(builder
             .comment("How much higher one push takes him, in blocks. A plain jump is 1.25.")
             .defineInRange("airPushBlocks", 1.2, 0.0, 20.0));
@@ -789,5 +762,22 @@ public final class EnergySkillsConfig {
     /** {@link #refillPauseSeconds} in game ticks. Like {@link SorceryConfig#ceTuning()}, call it only while a world is running. */
     public int refillPauseTicks() {
         return (int) Math.round(refillPauseSeconds.get() * CeTuning.TICKS_PER_SECOND);
+    }
+
+    /** The price of a skill that costs points alone. */
+    private static EnergyPrice price(ConfigFile file, String skill, double points, String... comment) {
+        return new EnergyPrice(points(file, skill, points, comment), null);
+    }
+
+    /** The price of a skill that costs points and a share of the full bar. */
+    private static EnergyPrice price(ConfigFile file, String skill, double points, double share, String... comment) {
+        return new EnergyPrice(points(file, skill, points, comment), file.track(file.builder()
+            .comment("The share of the full bar it costs on top: 0.1 = a tenth.")
+            .defineInRange(skill + "PriceShare", share, 0.0, 1.0)));
+    }
+
+    /** The balance profile multiplies the whole price ({@link ProfileNumber#SKILL_PRICE_FACTOR}). */
+    private static ModConfigSpec.DoubleValue points(ConfigFile file, String skill, double points, String... comment) {
+        return file.track(file.builder().comment(comment).defineInRange(skill + "PricePoints", points, 0.0, 1000.0));
     }
 }

@@ -76,7 +76,7 @@ public final class VariationGameTests {
     }
 
     private static float price(EnergySkill skill) {
-        return skill.price() * SorceryConfig.ceTuning().capacity();
+        return skill.price();
     }
 
     /** A fighter with a full bar who tries this variation and holds the skill key. */
@@ -738,7 +738,7 @@ public final class VariationGameTests {
         float whileHeOwes = damageOfABlow(patch, creditor);
         creditor.discard();
         lives(patch, TestSwitch.DEBTORS_FURY);
-        helper.assertTrue(borrowed && ticks == Math.round(20.0F / EnergySkill.DEBTORS_FURY.price()) && isFresh
+        helper.assertTrue(borrowed && ticks == Math.round(20.0F * SorceryConfig.ceTuning().capacity() / EnergySkill.DEBTORS_FURY.price()) && isFresh
                 && before > 0.0F && Math.abs(whileHeOwes - before * SorceryConfig.ENERGY_SKILLS.debtorsFuryDamage.get().floatValue()) < CLOSE,
             "borrowed " + borrowed + ", time " + ticks + " ticks, fresh " + isFresh + ", a blow did " + before + ", then " + whileHeOwes);
         helper.succeed();

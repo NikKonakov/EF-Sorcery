@@ -54,13 +54,9 @@ public final class AirPushes {
         return (int) Math.round(SorceryConfig.ENERGY_SKILLS.airPushesMost.get());
     }
 
-    private static float price() {
-        return SorceryConfig.ENERGY_SKILLS.airPushPrice.get().floatValue();
-    }
-
     /** Both sides: does his bar hold the price of one, as far as this side knows it? */
     static boolean seemsPayable(Player player) {
-        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), CeModel.priceOf(price(), SorceryConfig.ceTuning()));
+        return EnergySkill.AIR_PUSHES.seemsPayable(player);
     }
 
     /**
@@ -97,7 +93,7 @@ public final class AirPushes {
      */
     static int left(ServerPlayer player, CursedJumpState state) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-        return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !EnergySkill.AIR_PUSHES.has(player) || !CursedEnergy.canPay(player, price()) ? 0
+        return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !EnergySkill.AIR_PUSHES.has(player) || !EnergySkill.AIR_PUSHES.canPay(player) ? 0
             : state.pushes().left(most());
     }
 
@@ -127,7 +123,7 @@ public final class AirPushes {
     public static void meetsTheAir(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         CursedJumpState state = CursedJump.state(player);
-        if (!state.takesThePush() || player.onGround() || !CursedEnergy.spend(player, price(), "Push off the air")) {
+        if (!state.takesThePush() || player.onGround() || !EnergySkill.AIR_PUSHES.pay(player)) {
             return;
         }
         double blocks = SorceryConfig.ENERGY_SKILLS.airPushBlocks.get();

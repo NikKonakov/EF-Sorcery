@@ -100,7 +100,7 @@ public final class CeModel {
      * a one-time gift that a single charged hit would use up for ever.
      */
     public static float reserveOf(boolean sorcerer, boolean relicEaten, CeTuning tuning) {
-        return (sorcerer || relicEaten) ? Math.max(0.0F, tuning.reserve()) : 0.0F;
+        return (sorcerer || relicEaten) ? shareOf(tuning.reserveShare(), tuning) : 0.0F;
     }
 
     /**
@@ -127,7 +127,7 @@ public final class CeModel {
      * there, cursed energy comes from the fight alone.
      * <p>
      * It has two speeds. Below the reserve the pool comes back
-     * fast, so a fight never starts empty for long. From the reserve up to the capacity it comes
+     * fast, by a share of the full pool, so that a big one is ready as soon as a small one, and a fight never starts empty for long. From the reserve up to the capacity it comes
      * back much slower, so that running from a fight, or waiting before one, to fill the pool is
      * not worth the time. A step that crosses the reserve uses each speed for its part.
      */
@@ -137,7 +137,7 @@ public final class CeModel {
         }
         float slow = atLeastZero(tuning.regenPerSecond());
         // The fast part is never slower than the slow part, whatever the config says.
-        float fast = Math.max(slow, atLeastZero(tuning.fastRegenPerSecond()));
+        float fast = Math.max(slow, shareOf(tuning.fastRegenShare(), tuning));
         float seconds = ticks / (float) CeTuning.TICKS_PER_SECOND;
         float result = cursedEnergy;
 
@@ -166,9 +166,14 @@ public final class CeModel {
     /** No payment yet: the value {@link #refillPaused} reads as "never". */
     public static final long NEVER_PAID = -1L;
 
-    /** A price given as a share of the full pool, in points: a third of 100 is 33. */
-    public static float priceOf(float shareOfCapacity, CeTuning tuning) {
+    /** A share of the full pool, in points: a third of 100 is 33. */
+    public static float shareOf(float shareOfCapacity, CeTuning tuning) {
         return atLeastZero(shareOfCapacity) * atLeastZero(tuning.capacity());
+    }
+
+    /** What a skill costs in points, with this pool and in this balance profile. */
+    public static float priceOf(CeCost cost, CeTuning tuning) {
+        return (atLeastZero(cost.points()) + shareOf(cost.shareOfCapacity(), tuning)) * atLeastZero(tuning.skillPriceFactor());
     }
 
     /** What is left of the pool once this price is taken. Never below 0; {@link #canPay} is asked first. */
@@ -180,20 +185,19 @@ public final class CeModel {
      * What is left of a pool that runs down at one speed for everybody (borrowed time, the author: the bar is the
      * clock). Never below 0.
      *
-     * @param sharePerSecond the share of the full pool it loses in a second, 0 to 1
-     * @param ticks          how long it ran
+     * @param perSecond the cursed energy it loses in a second
+     * @param ticks     how long it ran
      */
-    public static float afterRunningDown(float cursedEnergy, float sharePerSecond, int ticks, CeTuning tuning) {
-        return afterPaying(cursedEnergy, priceOf(sharePerSecond, tuning) * Math.max(0, ticks) / CeTuning.TICKS_PER_SECOND);
+    public static float afterRunningDown(float cursedEnergy, float perSecond, int ticks) {
+        return afterPaying(cursedEnergy, atLeastZero(perSecond) * Math.max(0, ticks) / CeTuning.TICKS_PER_SECOND);
     }
 
     /** For how many ticks such a pool still runs. As long as an int can say when it does not run down at all. */
-    public static int ticksUntilEmpty(float cursedEnergy, float sharePerSecond, CeTuning tuning) {
-        float aSecond = priceOf(sharePerSecond, tuning);
-        if (aSecond <= 0.0F) {
+    public static int ticksUntilEmpty(float cursedEnergy, float perSecond) {
+        if (!(perSecond > 0.0F)) {
             return Integer.MAX_VALUE;
         }
-        return (int) Math.ceil(atLeastZero(cursedEnergy) * CeTuning.TICKS_PER_SECOND / aSecond);
+        return (int) Math.ceil(atLeastZero(cursedEnergy) * CeTuning.TICKS_PER_SECOND / perSecond);
     }
 
     /** Is there enough for this price? Nothing is sold on credit: whoever has too little pays nothing and gets nothing. */

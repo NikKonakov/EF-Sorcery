@@ -92,14 +92,14 @@ public final class WardingRingGameTests {
         press(patch);
         boolean came = hasRing(player);
         boolean shown = DefenseGameTests.wasShown(FxMoment.RING_DRAWN, before);
-        float paid = (full - SorceryPlayers.get(player).getCursedEnergy()) / SorceryConfig.ceTuning().capacity();
+        float paid = full - SorceryPlayers.get(player).getCursedEnergy();
         player.removeData(SorceryAttachments.WARDING_RING);
         boolean again = WardingRing.comes(patch);
         WardingRing.endRest(player);
         boolean rested = WardingRing.comes(patch);
         leave(patch);
         helper.assertTrue(came && shown, "the ring came " + came + " and was shown " + shown);
-        helper.assertTrue(Math.abs(paid - SorceryConfig.ENERGY_SKILLS.wardingRingPrice.get()) < 0.001, "it took " + paid + " of the bar");
+        helper.assertTrue(Math.abs(paid - EnergySkill.WARDING_RING.price()) < 0.001, "it took " + paid);
         helper.assertTrue(!again && rested, "it came while it rested: " + again + ", after the rest: " + rested);
         helper.succeed();
     }

@@ -30,7 +30,7 @@ public final class GuardConfig {
 
     // ---- cursed energy pays for the block ----
     public final ModConfigSpec.BooleanValue energyPays;
-    public final ModConfigSpec.DoubleValue energyForFullStamina;
+    public final ModConfigSpec.DoubleValue energyPerStamina;
 
     // ---- CE track feats ----
     public final ModConfigSpec.DoubleValue featHpFraction;
@@ -66,10 +66,10 @@ public final class GuardConfig {
         energyPays = file.track(builder
             .comment("false = stamina pays for every block.")
             .define("pays", true));
-        energyForFullStamina = file.track(builder
-            .comment("The share of the full energy bar that pays for as much as a whole stamina bar: 1 = both bars are worth the same, 0.5 = the energy lasts twice as long.",
-                "Playtest value: first guess.")
-            .defineInRange("shareForFullStamina", 1.0, 0.05, 10.0));
+        energyPerStamina = file.track(builder
+            .comment("The cursed energy that pays for one point of stamina. A plain blow costs about 2 stamina to block, so with 6.5 it takes 13.",
+                "The profile multiplies it like the price of a skill (economy.skillPriceFactor).")
+            .defineInRange("pointsPerStamina", 6.5, 0.05, 1000.0));
         builder.pop();
         builder.push("shots");
         shotsWavedAside = file.track(builder

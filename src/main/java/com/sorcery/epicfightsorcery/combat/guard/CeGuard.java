@@ -9,6 +9,8 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.dev.testui.Testers;
+import com.sorcery.epicfightsorcery.energy.focus.CeCost;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
@@ -87,14 +89,14 @@ public final class CeGuard {
         }
         float before = CursedEnergy.shareLeft(player);
         CeGuardRules.Payment payment = energyPays(player)
-            ? CeGuardRules.pay(cost, before, playerPatch.getMaxStamina(), SorceryConfig.GUARD.energyForFullStamina.get().floatValue())
+            ? CeGuardRules.pay(cost, SorceryPlayers.get(player).getCursedEnergy(), CeModel.priceOf(CeCost.flat(SorceryConfig.GUARD.energyPerStamina.get().floatValue()), SorceryConfig.ceTuning()))
             : new CeGuardRules.Payment(0.0F, cost);
         if (payment.energyPaid() > 0.0F) {
             // The one moment in which cursed energy stops a blow: what is to be seen of it begins here.
             CursedEnergy.take(player, payment.energyPaid());
             event.setAmount(payment.staminaCost());
         }
-        float after = before - payment.energyPaid();
+        float after = CursedEnergy.shareLeft(player);
         // Remembered for the test panel.
         GuardDebug.blockPaid(player, cost, before, after, payment.staminaCost());
         // Only for a player with debug mode on.

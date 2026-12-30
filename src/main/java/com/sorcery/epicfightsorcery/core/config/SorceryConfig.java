@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * changes. A server config is only loaded while a world is running, so call {@code get()} on a
  * value from game code and not while the game is still starting.
  * <p>
- * Read a value like this: {@code SorceryConfig.ENERGY.capacity.get()}.
+ * Read a value like this: {@code SorceryConfig.ENERGY.reserveShare.get()}.
  * <p>
  * Values marked "Playtest" in the design doc have a first guess here, and their comment says so.
  * Step 8.1 replaces the guesses.
@@ -76,12 +76,13 @@ public final class SorceryConfig {
             // Both come from the profile in use.
             inUse.ceGainOnHitDealt(),
             inUse.ceGainOnHitTaken(),
-            ENERGY.regenOutOfCombat.get().floatValue(),
-            ENERGY.regenToReserve.get().floatValue(),
-            ENERGY.capacity.get().floatValue(),
-            ENERGY.reserve.get().floatValue(),
+            ENERGY.regenOutOfCombat.get().floatValue() * BALANCE.number(ProfileNumber.CE_REGEN_FACTOR),
+            ENERGY.regenToReserveShare.get().floatValue(),
+            BALANCE.number(ProfileNumber.CE_CAPACITY),
+            ENERGY.reserveShare.get().floatValue(),
             ENERGY.focusLeakCellsPerSecond.get().floatValue(),
-            BALANCE.damage(DamageKey.WEAPON_ENERGY));
+            BALANCE.damage(DamageKey.WEAPON_ENERGY),
+            BALANCE.number(ProfileNumber.SKILL_PRICE_FACTOR));
     }
 
     /** The weapon numbers as plain values, for the charged hit in {@link com.sorcery.epicfightsorcery.energy.focus.CeModel}. */

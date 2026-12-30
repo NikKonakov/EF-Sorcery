@@ -31,6 +31,9 @@ class BalanceProfileTest {
         assertEquals(1.0F, balanced.focusGainFactor());
         assertEquals(0.5F, balanced.ceGainOnHitDealt());
         assertEquals(0.25F, balanced.ceGainOnHitTaken());
+        assertEquals(100.0, BalanceProfile.BALANCED.number(ProfileNumber.CE_CAPACITY));
+        assertEquals(1.0, BalanceProfile.BALANCED.number(ProfileNumber.SKILL_PRICE_FACTOR));
+        assertEquals(0.25, BalanceProfile.BALANCED.number(ProfileNumber.ZONE_ENTRY_SHARE));
 
         BalanceProfile.Numbers canon = BalanceProfile.CANON.defaults();
         assertEquals(1.25F, canon.secondImpactPunchFactor());
@@ -39,6 +42,9 @@ class BalanceProfileTest {
         assertEquals(1.65F, canon.focusGainFactor());
         assertEquals(1.0F, canon.ceGainOnHitDealt());
         assertEquals(0.5F, canon.ceGainOnHitTaken());
+        assertEquals(140.0, BalanceProfile.CANON.number(ProfileNumber.CE_CAPACITY));
+        assertEquals(0.55, BalanceProfile.CANON.number(ProfileNumber.SKILL_PRICE_FACTOR));
+        assertEquals(0.5, BalanceProfile.CANON.number(ProfileNumber.ZONE_ENTRY_SHARE));
     }
 
 
@@ -58,6 +64,23 @@ class BalanceProfileTest {
             BalanceProfile.Numbers numbers = profile.defaults();
             assertTrue(numbers.timedHitEnergyFactor() > numbers.secondImpactPunchFactor(), profile.id());
         }
+    }
+
+    @Test
+    void everyStartValueIsAllowedInTheConfig() {
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            for (ProfileNumber number : ProfileNumber.values()) {
+                double value = profile.number(number);
+                assertTrue(value >= number.least() && value <= number.most(), profile.id() + ", " + number);
+            }
+        }
+    }
+
+    /** Canon is the stronger player: more energy, and each piece of it buys more. */
+    @Test
+    void theEnergyOfCanonLastsLonger() {
+        assertTrue(BalanceProfile.CANON.number(ProfileNumber.CE_CAPACITY) > BalanceProfile.BALANCED.number(ProfileNumber.CE_CAPACITY));
+        assertTrue(BalanceProfile.CANON.number(ProfileNumber.SKILL_PRICE_FACTOR) < BalanceProfile.BALANCED.number(ProfileNumber.SKILL_PRICE_FACTOR));
     }
 
     @Test

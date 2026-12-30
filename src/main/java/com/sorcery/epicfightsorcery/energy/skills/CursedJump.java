@@ -194,7 +194,7 @@ public final class CursedJump {
 
     /** How many full charges so much energy pays. */
     private static double pricesIn(float energy) {
-        double price = EnergySkill.CURSED_JUMP.price() * SorceryConfig.ceTuning().capacity();
+        double price = EnergySkill.CURSED_JUMP.price();
         return price > 0.0 ? energy / price : 1.0;
     }
 

@@ -33,9 +33,9 @@ This file authorizes nothing: merging is the author's word alone.
 | Area | Where | What has to stay true |
 |---|---|---|
 | Player data and what clients are told | `core/data/`, `core/network/` | A new thing a client has to know goes into `SorceryView` (roadmap question 156), a packet of its own only for a moment |
-| Settings | `core/config/` | A number is a setting, a damage number a line in `DamageKey`. A setting never changes its name: players have files |
+| Settings | `core/config/` | A number is a setting, a damage number a line in `DamageKey`. A setting never changes its name: players have files. A number that differs between balance profiles is a line in `ProfileNumber`. A new start value for an old key goes through `OldConfigKeys` |
 | Commands | `core/command/` | One command, few words |
-| Cursed energy and Focus | `energy/focus/` | Whoever makes somebody a Sorcerer in a new way gives the first Focus: `if (data.awaken()) FocusCharge.firstFocus(player)`. Another way to pay for a block has to be told to `CeGuardSkill.plainBlock` |
+| Cursed energy and Focus | `energy/focus/` | Whoever makes somebody a Sorcerer in a new way gives the first Focus: `if (data.awaken()) FocusCharge.firstFocus(player)`. Another way to pay for a block has to be told to `CeGuardSkill.plainBlock`. A price is a `CeCost` (points and a share of the full bar) and only `CeModel.priceOf` makes a number of it; `EnergySkill.price()` has done so already |
 | Feats and progress | `progress/feat/`, `progress/book/`, `client/book/` | Progress is given with one call, `FeatGrants.earn(player, feat)`: it records the feat, opens what it opens and tells the player |
 | What counts as a real fight | `combat/rules/FightVerdict.java` | Whoever needs "does this count?" asks `CombatTracker.verdict` (roadmap question 163) |
 | Relic, mobs, loot, awakening | `world/item/`, `world/entity/`, `world/spawn/`, `progress/awakening/` | A new item in `SorceryItems` shows in the creative tab by itself |

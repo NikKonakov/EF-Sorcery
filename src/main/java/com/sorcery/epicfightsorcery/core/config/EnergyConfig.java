@@ -17,11 +17,10 @@ public final class EnergyConfig {
     public final ModConfigSpec.DoubleValue armorMaxPenalty;
 
     // ---- ce: where cursed energy comes from ----
-    // What a hit gives, dealt or taken, is in the profiles (section "profile").
+    // What a hit gives, dealt or taken, and how much a full bar holds is in the profiles (section "profile").
     public final ModConfigSpec.DoubleValue regenOutOfCombat;
-    public final ModConfigSpec.DoubleValue regenToReserve;
-    public final ModConfigSpec.DoubleValue capacity;
-    public final ModConfigSpec.DoubleValue reserve;
+    public final ModConfigSpec.DoubleValue regenToReserveShare;
+    public final ModConfigSpec.DoubleValue reserveShare;
 
     // ---- focus ----
     public final ModConfigSpec.DoubleValue focusLeakCellsPerSecond;
@@ -67,24 +66,19 @@ public final class EnergyConfig {
 
         builder.comment("Where cursed energy comes from.").push("ce");
         regenOutOfCombat = file.track(builder
-            .comment("Cursed energy regenerated per second out of combat, from ce.reserve up to ce.capacity: the slow part.",
+            .comment("Cursed energy regenerated per second out of combat, from the reserve up to a full bar: the slow part.",
                 "Slow on purpose, so that leaving a fight or waiting before one to fill the pool is not worth the time.",
-                "0.1 = almost 12 minutes from 30 to 100. In a fight nothing regenerates. Playtest value: first guess.")
+                "0.1 = almost 12 minutes from 30 to 100. In a fight nothing regenerates. The profile multiplies it (economy.ceRegenFactor).")
             .defineInRange("regenOutOfCombat", 0.1, 0.0, 1000.0));
-        regenToReserve = file.track(builder
-            .comment("Cursed energy regenerated per second out of combat while it is below ce.reserve: the fast part.",
-                "1.5 = 20 seconds from empty to a reserve of 30. Never slower than ce.regenOutOfCombat.",
-                "Not in the design doc; the author's decision of Dec 20. Playtest value: first guess.")
-            .defineInRange("regenToReserve", 1.5, 0.0, 1000.0));
-        capacity = file.track(builder
-            .comment("The most cursed energy a Sorcerer can hold. 100 is five full Focus charges at the default cost.",
-                "Not in the design doc. Playtest value: first guess.")
-            .defineInRange("capacity", 100.0, 0.0, 100000.0));
-        reserve = file.track(builder
-            .comment("The reserve a Cursed Relic gives for good, and every Sorcerer has: out of combat, cursed energy",
-                "below this amount comes back fast (ce.regenToReserve); above it only slowly (ce.regenOutOfCombat).",
-                "Eating a relic or awakening fills the pool to it once.")
-            .defineInRange("reserve", 30.0, 0.0, 100000.0));
+        regenToReserveShare = file.track(builder
+            .comment("The share of the full bar that regenerates per second out of combat below the reserve: the fast part.",
+                "0.015 = 20 seconds from empty to a reserve of 0.3, whatever the size of the bar. Never slower than the slow part.")
+            .defineInRange("regenToReserveShare", 0.015, 0.0, 1.0));
+        reserveShare = file.track(builder
+            .comment("The reserve a Cursed Relic gives for good, and every Sorcerer has, as a share of the full bar: out of combat, cursed energy",
+                "below it comes back fast (ce.regenToReserveShare); above it only slowly (ce.regenOutOfCombat).",
+                "Eating a relic or awakening fills the pool to it once. How big a full bar is stands in the profile (economy.ceCapacity).")
+            .defineInRange("reserveShare", 0.3, 0.0, 1.0));
         builder.pop();
 
         builder.comment("The Focus holds energy for a blow. It is measured from 0 (empty) to 1 (full). Since Dec 25 it is earned",

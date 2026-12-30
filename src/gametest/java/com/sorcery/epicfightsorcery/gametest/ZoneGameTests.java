@@ -11,6 +11,7 @@ import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneLookPayload;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneTuning;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -211,6 +212,27 @@ public final class ZoneGameTests {
 
     private static boolean near(float seconds, float wanted) {
         return Math.abs(seconds - wanted) < 0.06F;
+    }
+
+    /** The Black Flash that opens the Zone gives a share of the full bar back. One that only lengthens it gives nothing, and neither does one while the Zone is switched off. */
+    @GameTest(template = "empty")
+    public static void aNewZoneGivesEnergyBackOnce(GameTestHelper helper) {
+        ServerPlayer player = fighter(helper, "sorcery_test_zone_refill");
+        SorceryData data = SorceryPlayers.get(player);
+        float back = SorceryConfig.ceTuning().capacity() * SorceryConfig.BALANCE.number(ProfileNumber.ZONE_ENTRY_SHARE);
+        TestSwitch.ZONE.flip(player);
+        data.setCursedEnergy(10.0F);
+        Zone.flashLanded(player, Optional.empty(), 0.0F);
+        float without = data.getCursedEnergy();
+        TestSwitch.ZONE.flip(player);
+        opens(helper, player, Optional.empty());
+        float opened = data.getCursedEnergy();
+        adds(player, Optional.of(FlashMove.FINAL_BLOW));
+        float further = data.getCursedEnergy();
+        leave(helper, player);
+        helper.assertTrue(back > 0.0F && without == 10.0F && Math.abs(opened - 10.0F - back) < 0.01F && further == opened,
+            "switched off " + without + ", opened " + opened + ", lengthened " + further + "; a new Zone gives " + back);
+        helper.succeed();
     }
 
     /** Leaving battle mode ends it, and so does the switch of the test menu, which then lets none begin. */

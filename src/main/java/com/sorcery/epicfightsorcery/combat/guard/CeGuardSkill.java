@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.Pushes;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -13,6 +14,8 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
@@ -223,6 +226,7 @@ public final class CeGuardSkill extends ParryingSkill {
         Runnable guard = () -> broke[0] = BlockSound.mayBreak(patch.getOriginal(), () -> super.guard(container, item, patch, event, knockback, impact, advanced));
         if (!BareHandGuard.blocksWithArms(item)) {
             guard.run();
+            losesEnergy(patch.getOriginal(), broke[0]);
             return;
         }
         // CeGuard takes the price out of the energy while the guard runs, so energy that shrank has paid.
@@ -230,6 +234,7 @@ public final class CeGuardSkill extends ParryingSkill {
         float before = data.getCursedEnergy();
         BooleanSupplier energyPaid = () -> data.getCursedEnergy() < before;
         BlockSound.during(patch.getOriginal(), guard, energyPaid);
+        losesEnergy(patch.getOriginal(), broke[0]);
         Entity offender = getOffender(event.getDamageSource());
         if (offender != null && event.isCanceled()) {
             if (broke[0]) {
@@ -239,6 +244,14 @@ public final class CeGuardSkill extends ParryingSkill {
             } else if (!(offender instanceof Projectile)) {
                 SpecialFx.blowBlocked(patch.getOriginal(), offender, energyPaid.getAsBoolean());
             }
+        }
+    }
+
+    /** What a broken guard costs a Sorcerer beside the stagger, in a balance profile that says so. On borrowed time the bar is his clock, and nothing is taken. */
+    private static void losesEnergy(ServerPlayer player, boolean broke) {
+        float share = broke && SorceryPlayers.isSorcerer(player) && !CursedEnergy.isRunningDown(player) ? SorceryConfig.BALANCE.number(ProfileNumber.GUARD_BREAK_LOSS) : 0.0F;
+        if (share > 0.0F) {
+            CursedEnergy.take(player, CeModel.shareOf(share, SorceryConfig.ceTuning()));
         }
     }
 

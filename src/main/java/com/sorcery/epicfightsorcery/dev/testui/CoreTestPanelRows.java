@@ -5,9 +5,11 @@ import static com.sorcery.epicfightsorcery.core.text.NumberText.inSeconds;
 import static com.sorcery.epicfightsorcery.core.text.NumberText.oneDecimal;
 import static com.sorcery.epicfightsorcery.core.text.NumberText.twoDecimals;
 
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.rules.FightVerdict;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -16,7 +18,6 @@ import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
-import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.energy.focus.HitReport;
 import com.sorcery.epicfightsorcery.progress.awakening.Reinforcement;
 import java.util.ArrayList;
@@ -98,7 +99,7 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + oneDecimal(inSeconds(CombatTracker.lingerTicksLeft(player))) + " s left";
         }
         panel.section("Cursed energy")
-            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.ENERGY.capacity.get().floatValue()))
+            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY)))
             .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))

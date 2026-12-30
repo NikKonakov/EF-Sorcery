@@ -13,10 +13,8 @@ import org.junit.jupiter.api.Test;
  */
 class CeGuardRulesTest {
 
-    /** A player's full stamina bar in these tests. */
-    private static final float MAX_STAMINA = 15.0F;
-    /** Both bars are worth the same, as the config has it. */
-    private static final float SAME_WORTH = 1.0F;
+    /** The cursed energy for a point of stamina, as the config has it. */
+    private static final float PER_STAMINA = 6.5F;
     /** Floats are not exact: 0.3 minus 0.1 is 0.20000001. Results may differ by this much. */
     private static final float TOLERANCE = 0.0001F;
 
@@ -25,42 +23,42 @@ class CeGuardRulesTest {
     // ---------------------------------------------------------------
 
     private static void assertPays(float energy, float stamina, CeGuardRules.Payment payment) {
-        assertEquals(energy, payment.energyPaid(), TOLERANCE, "energy, as a share of the full bar");
+        assertEquals(energy, payment.energyPaid(), TOLERANCE, "energy");
         assertEquals(stamina, payment.staminaCost(), TOLERANCE, "stamina");
     }
 
     @Test
     void enoughEnergyPaysTheBlockAlone() {
-        // 3 of 15 stamina is a fifth of that bar, so a fifth of the energy bar goes.
-        assertPays(0.2F, 0.0F, CeGuardRules.pay(3.0F, 1.0F, MAX_STAMINA, SAME_WORTH));
-        assertPays(0.2F, 0.0F, CeGuardRules.pay(3.0F, 0.2F, MAX_STAMINA, SAME_WORTH));
+        // 6.5 for a point of stamina: a plain blow of 2 stamina takes 13.
+        assertPays(13.0F, 0.0F, CeGuardRules.pay(2.0F, 100.0F, PER_STAMINA));
+        assertPays(13.0F, 0.0F, CeGuardRules.pay(2.0F, 13.0F, PER_STAMINA));
     }
 
     @Test
     void whatTheEnergyCannotPayStaysOnTheStaminaBar() {
-        // A tenth of the energy bar is worth 1.5 stamina; the block costs 4.
-        assertPays(0.1F, 2.5F, CeGuardRules.pay(4.0F, 0.1F, MAX_STAMINA, SAME_WORTH));
-        assertPays(0.0F, 2.0F, CeGuardRules.pay(2.0F, 0.0F, MAX_STAMINA, SAME_WORTH));
+        // 9.75 is worth 1.5 stamina; the block costs 4.
+        assertPays(9.75F, 2.5F, CeGuardRules.pay(4.0F, 9.75F, PER_STAMINA));
+        assertPays(0.0F, 2.0F, CeGuardRules.pay(2.0F, 0.0F, PER_STAMINA));
     }
 
     @Test
     void theConfigSaysHowLongTheEnergyLasts() {
-        assertPays(0.1F, 0.0F, CeGuardRules.pay(3.0F, 1.0F, MAX_STAMINA, 0.5F));
-        assertPays(0.4F, 0.0F, CeGuardRules.pay(3.0F, 1.0F, MAX_STAMINA, 2.0F));
+        assertPays(9.75F, 0.0F, CeGuardRules.pay(3.0F, 100.0F, PER_STAMINA / 2.0F));
+        assertPays(39.0F, 0.0F, CeGuardRules.pay(3.0F, 100.0F, PER_STAMINA * 2.0F));
     }
 
     @Test
     void aBlockThatCostsNothingLeavesTheEnergyAlone() {
         // Raising the guard asks for 0 stamina.
-        assertPays(0.0F, 0.0F, CeGuardRules.pay(0.0F, 0.7F, MAX_STAMINA, SAME_WORTH));
+        assertPays(0.0F, 0.0F, CeGuardRules.pay(0.0F, 70.0F, PER_STAMINA));
     }
 
     @Test
     void brokenNumbersNeverTakeOrGiveEnergy() {
-        assertPays(0.0F, 0.0F, CeGuardRules.pay(Float.NaN, 0.5F, MAX_STAMINA, SAME_WORTH));
-        assertPays(0.0F, 0.0F, CeGuardRules.pay(-2.0F, 0.5F, MAX_STAMINA, SAME_WORTH));
-        assertPays(0.0F, 2.0F, CeGuardRules.pay(2.0F, 0.5F, 0.0F, SAME_WORTH));
-        assertPays(0.0F, 2.0F, CeGuardRules.pay(2.0F, 0.5F, MAX_STAMINA, 0.0F));
+        assertPays(0.0F, 0.0F, CeGuardRules.pay(Float.NaN, 50.0F, PER_STAMINA));
+        assertPays(0.0F, 0.0F, CeGuardRules.pay(-2.0F, 50.0F, PER_STAMINA));
+        assertPays(0.0F, 2.0F, CeGuardRules.pay(2.0F, 50.0F, 0.0F));
+        assertPays(0.0F, 2.0F, CeGuardRules.pay(2.0F, Float.NaN, PER_STAMINA));
     }
 
     // ---------------------------------------------------------------

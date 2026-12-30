@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.energy.skills;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.energy.focus.CeCost;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
@@ -11,8 +12,8 @@ import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -46,8 +47,7 @@ public enum EnergySkill {
     /** He tears a stone out of the ground and throws it, from standing in place of the special ({@link Rubble}). The price is for one block. */
     RUBBLE("Rubble", SkillNode.RUBBLE, SorceryConfig.ENERGY_SKILLS.rubbleOn, SorceryConfig.ENERGY_SKILLS.rubblePrice),
     /** The stone is a chunk of two by two blocks ({@link Rubble#formOf}). The price is for one chunk, in place of that of a block. */
-    RUBBLE_CHUNK("The big chunk", SkillNode.RUBBLE_CHUNK, SorceryConfig.ENERGY_SKILLS.rubbleOn,
-        () -> SorceryConfig.ENERGY_SKILLS.rubblePrice.get() * SorceryConfig.ENERGY_SKILLS.rubbleChunkPriceTimes.get()),
+    RUBBLE_CHUNK("The big chunk", SkillNode.RUBBLE_CHUNK, SorceryConfig.ENERGY_SKILLS.rubbleOn, SorceryConfig.ENERGY_SKILLS.rubbleChunkPrice),
     /** A wall sends a thrown enemy back to his fists ({@link Rebound}). The price is for one bounce. */
     REBOUND("Rebound", SkillNode.REBOUND, SorceryConfig.ENERGY_SKILLS.reboundOn, SorceryConfig.ENERGY_SKILLS.reboundPrice),
     /** A blow that would kill gives him time to earn his life back ({@link BorrowedTime}). The price is for one second of that time: the bar is its clock. */
@@ -91,32 +91,32 @@ public enum EnergySkill {
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
-    private final DoubleSupplier price;
+    private final Supplier<CeCost> cost;
     /** What a player has to have in his skill tree for it. */
     private final Predicate<SkillTree> chosen;
     private final Optional<SkillNode> node;
     private final Optional<SkillVariation> variation;
 
     /** A skill that is free for every Sorcerer. */
-    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
-        this(shownName, on, price, tree -> true, Optional.empty(), Optional.empty());
+    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, Supplier<CeCost> cost) {
+        this(shownName, on, cost, tree -> true, Optional.empty(), Optional.empty());
     }
 
     /** A skill that costs a point of the skill tree. */
-    EnergySkill(String shownName, SkillNode node, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
-        this(shownName, on, price, tree -> tree.has(node), Optional.of(node), Optional.empty());
+    EnergySkill(String shownName, SkillNode node, ModConfigSpec.BooleanValue on, Supplier<CeCost> cost) {
+        this(shownName, on, cost, tree -> tree.has(node), Optional.of(node), Optional.empty());
     }
 
     /** Another way a skill of the tree can work. */
-    EnergySkill(String shownName, SkillVariation variation, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
-        this(shownName, on, price, tree -> tree.has(variation), Optional.empty(), Optional.of(variation));
+    EnergySkill(String shownName, SkillVariation variation, ModConfigSpec.BooleanValue on, Supplier<CeCost> cost) {
+        this(shownName, on, cost, tree -> tree.has(variation), Optional.empty(), Optional.of(variation));
     }
 
-    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price, Predicate<SkillTree> chosen, Optional<SkillNode> node,
+    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, Supplier<CeCost> cost, Predicate<SkillTree> chosen, Optional<SkillNode> node,
         Optional<SkillVariation> variation) {
         this.shownName = shownName;
         this.on = on;
-        this.price = price;
+        this.cost = cost;
         this.chosen = chosen;
         this.node = node;
         this.variation = variation;
@@ -203,9 +203,9 @@ public enum EnergySkill {
         return SkillTrials.isTurned(player, this);
     }
 
-    /** Its price as a share of the full bar. */
+    /** Its price in cursed energy, with this bar and in this balance profile. */
     public float price() {
-        return (float) this.price.getAsDouble();
+        return CeModel.priceOf(this.cost.get(), SorceryConfig.ceTuning());
     }
 
     /** Server. Does his bar hold the price? Asks only. */
@@ -225,7 +225,7 @@ public enum EnergySkill {
 
     /** The same for a part of the price or for more than one. */
     public boolean seemsPayable(Player player, float times) {
-        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), CeModel.priceOf(this.price() * times, SorceryConfig.ceTuning()));
+        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), this.price() * times);
     }
 
     /**

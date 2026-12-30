@@ -104,7 +104,7 @@ class FocusBlowsTest {
 
     @Test
     void aWeaponTakesTheTwoTopmostFullCells() {
-        CeTuning ce = new CeTuning(7, 20, 0.7F, 0.5F, 0.25F, 1.0F, 3.0F, 100.0F, 30.0F, 0.02F, 6.0F);
+        CeTuning ce = new CeTuning(7, 20, 0.7F, 0.5F, 0.25F, 1.0F, 0.03F, 100.0F, 0.3F, 0.02F, 6.0F, 1.0F);
         WeaponTuning weapon = new WeaponTuning(0.5F, 2);
         FocusBlows full = FocusBlows.ofWeapon(StyleStep.ECHO, 1.0F, 1.0F, CeModel.Carrier.WEAPON, ce, weapon, TUNING);
         assertEquals(4, full.parts());

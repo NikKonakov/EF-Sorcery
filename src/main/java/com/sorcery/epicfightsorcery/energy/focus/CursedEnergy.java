@@ -186,13 +186,12 @@ public final class CursedEnergy {
      * refilling by itself for {@code energySkills.refillPauseSeconds}. It costs the same in creative, so that a
      * tester sees the bar move.
      *
-     * @param share the price as a share of the full pool, 0 to 1
+     * @param price the price in points of cursed energy
      * @param what  what it is for, for the fight log
      * @return false for a Human and for a Sorcerer with too little, who keeps what he has
      */
-    public static boolean spend(ServerPlayer player, float share, String what) {
+    public static boolean spend(ServerPlayer player, float price, String what) {
         SorceryData data = SorceryPlayers.get(player);
-        float price = CeModel.priceOf(share, SorceryConfig.ceTuning());
         float before = data.getCursedEnergy();
         if (!data.isSorcerer() || !CeModel.canPay(before, price)) {
             return false;
@@ -205,11 +204,26 @@ public final class CursedEnergy {
     }
 
     /**
-     * Takes a share of the full pool that the caller has found in it ({@link #shareLeft}), as the block does, which takes what there is
-     * and leaves the rest to stamina. The refill waits as after every payment. The caller writes the fight log.
+     * Takes so much out of the pool, or what there is of it, as the block does, which leaves the rest to stamina, and a broken guard. The refill waits as after every payment. The caller writes the fight log.
      */
-    public static void take(ServerPlayer player, float share) {
-        take(player, SorceryPlayers.get(player), CeModel.priceOf(share, SorceryConfig.ceTuning()));
+    public static void take(ServerPlayer player, float points) {
+        take(player, SorceryPlayers.get(player), points);
+    }
+
+    /**
+     * Gives a Sorcerer a share of the full pool at once, up to a full one. Nothing while the pool runs down as a clock.
+     *
+     * @return the cursed energy that came
+     */
+    public static float refill(ServerPlayer player, float share) {
+        SorceryData data = SorceryPlayers.get(player);
+        if (!data.isSorcerer() || isRunningDown(player)) {
+            return 0.0F;
+        }
+        CeTuning tuning = SorceryConfig.ceTuning();
+        float before = data.getCursedEnergy();
+        data.setCursedEnergy(CeModel.add(before, CeModel.shareOf(share, tuning), tuning));
+        return data.getCursedEnergy() - before;
     }
 
     private static void take(ServerPlayer player, SorceryData data, float price) {
@@ -227,16 +241,16 @@ public final class CursedEnergy {
     }
 
     /**
-     * One tick of a pool that runs down as a clock (borrowed time): it loses the same share of the full pool for everybody,
+     * One tick of a pool that runs down as a clock (borrowed time): it loses the same for everybody,
      * and while it runs nothing fills it, neither a hit nor time, so that whoever has more in the bar has more time and
      * nobody can stretch it.
      *
-     * @param sharePerSecond the share of the full pool it loses in a second, 0 to 1
+     * @param perSecond the cursed energy it loses in a second
      * @return what is left; 0 means the clock has run out
      */
-    public static float runDown(ServerPlayer player, float sharePerSecond) {
+    public static float runDown(ServerPlayer player, float perSecond) {
         SorceryData data = SorceryPlayers.get(player);
-        data.setCursedEnergy(CeModel.afterRunningDown(data.getCursedEnergy(), sharePerSecond, 1, SorceryConfig.ceTuning()));
+        data.setCursedEnergy(CeModel.afterRunningDown(data.getCursedEnergy(), perSecond, 1));
         long now = player.level().getGameTime();
         player.setData(SorceryAttachments.ENERGY_RAN_DOWN_AT, now);
         // And the refill by itself waits as after every payment.
@@ -251,10 +265,10 @@ public final class CursedEnergy {
         return at != CeModel.NEVER_PAID && now >= at && now - at <= 1L;
     }
 
-    /** Could this player pay that share of the full pool right now? Asks only; {@link #spend} takes it. */
-    public static boolean canPay(ServerPlayer player, float share) {
+    /** Could this player pay so much cursed energy right now? Asks only; {@link #spend} takes it. */
+    public static boolean canPay(ServerPlayer player, float price) {
         SorceryData data = SorceryPlayers.get(player);
-        return data.isSorcerer() && CeModel.canPay(data.getCursedEnergy(), CeModel.priceOf(share, SorceryConfig.ceTuning()));
+        return data.isSorcerer() && CeModel.canPay(data.getCursedEnergy(), price);
     }
 
     /** Does the pool stand still because something was paid a moment ago? */

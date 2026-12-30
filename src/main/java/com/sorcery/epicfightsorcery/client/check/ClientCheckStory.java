@@ -1165,7 +1165,7 @@ final class ClientCheckStory {
         check.until("a quick dash comes while he runs", SECOND, () -> isInAQuick(DefenseMove.DASH));
         check.pause(SECOND);
         check.until("the skill key and the dash cost one price, and no cursed sprint came with them", 1, () -> !CursedRun.isRunning(GAME.player)
-            && SorceryPlayers.view(GAME.player).cursedEnergy() > (1.0F - 1.5F * EnergySkill.CURSED_DASH_FORWARD.price()) * SorceryConfig.ceTuning().capacity());
+            && SorceryPlayers.view(GAME.player).cursedEnergy() > SorceryConfig.ceTuning().capacity() - 1.5F * EnergySkill.CURSED_DASH_FORWARD.price());
         check.letGo(GAME.options.keySprint);
         check.letGo(GAME.options.keyUp);
         check.letGo(SkillKeyClient.KEY);

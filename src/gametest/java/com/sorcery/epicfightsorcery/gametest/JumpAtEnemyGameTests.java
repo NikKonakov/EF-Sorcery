@@ -118,7 +118,7 @@ public final class JumpAtEnemyGameTests {
             ticks(patch, A_FLIGHT);
             float again = health - hurt - enemy.getHealth();
             float punch = SorceryConfig.BALANCE.plainPunch(style);
-            if (!means || Math.abs(paid - EnergySkill.CURSED_JUMP.price() * SorceryConfig.ceTuning().capacity()) > CLOSE || !flies || pushes != 0 || !strikes || !(hurt > 0.5F * punch)
+            if (!means || Math.abs(paid - EnergySkill.CURSED_JUMP.price()) > CLOSE || !flies || pushes != 0 || !strikes || !(hurt > 0.5F * punch)
                     || hurt > punch + CLOSE || again != 0.0F || SorceryPlayers.get(player).getFocus() != 0.5F || aimsAt(player) != JumpShown.NOBODY) {
                 wrong.add(style.id() + ": means him " + means + ", paid " + paid + ", flies " + flies + " with " + goes + ", pushes " + pushes + ", strikes " + strikes + ", hurt " + hurt + " of " + punch
                     + ", again " + again + ", Focus " + SorceryPlayers.get(player).getFocus() + ", still aims at " + aimsAt(player));

@@ -93,9 +93,9 @@ public final class Rubble {
         return EnergySkill.RUBBLE_CHUNK.has(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
     }
 
-    /** How many times the skill's price this form costs. */
-    private static float times(RubbleForm form) {
-        return form == RubbleForm.CHUNK ? SorceryConfig.ENERGY_SKILLS.rubbleChunkPriceTimes.get().floatValue() : 1.0F;
+    /** Whose price this form has. */
+    private static EnergySkill priced(RubbleForm form) {
+        return form == RubbleForm.CHUNK ? EnergySkill.RUBBLE_CHUNK : EnergySkill.RUBBLE;
     }
 
     // =====================================================================
@@ -105,7 +105,7 @@ public final class Rubble {
     /** Server. The special key is pressed: does the Rubble come in place of the special? Takes nothing yet. */
     public static boolean comes(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
-        return EnergyRules.comes(EnergySkill.RUBBLE.has(player), SkillKey.isOn(player), EnergySkill.RUBBLE.canPay(player, times(formOf(player))))
+        return EnergyRules.comes(EnergySkill.RUBBLE.has(player), SkillKey.isOn(player), priced(formOf(player)).canPay(player))
             && SpecialPress.styleInHand(patch).filter(EnergySkill.RUBBLE::suits).isPresent() && SpecialPress.standsFree(patch);
     }
 
@@ -154,7 +154,7 @@ public final class Rubble {
     static void charges(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         RubbleStone stone = inHisHands(player);
-        if (stone == null || !EnergySkill.RUBBLE.pay(player, times(stone.form()))) {
+        if (stone == null || !priced(stone.form()).pay(player)) {
             breaksOff(patch, "nothing left to pay with");
             return;
         }
@@ -400,7 +400,7 @@ public final class Rubble {
     static String panelWords(ServerPlayer player) {
         RubbleForm form = formOf(player);
         return form.shownName() + (inHisHands(player) != null ? ": in his hands"
-            : !EnergySkill.RUBBLE.canPay(player, times(form)) ? ": too little energy, the plain special comes"
+            : !priced(form).canPay(player) ? ": too little energy, the plain special comes"
             : SkillKey.isOn(player) ? ": the next special from standing is one" : ": ready; needs the skill key");
     }
 }

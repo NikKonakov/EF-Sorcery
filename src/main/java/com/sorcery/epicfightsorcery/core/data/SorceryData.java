@@ -580,7 +580,7 @@ public final class SorceryData {
 
     /**
      * Sets the cursed energy. A negative value becomes 0. There is no upper limit here on
-     * purpose: the capacity ({@code ce.capacity}) is applied where cursed energy is gained
+     * purpose: the capacity ({@code ceCapacity} of the balance profile) is applied where cursed energy is gained
      * ({@code CeModel.add}), so an admin can still set any amount with {@code /sorcery energy}.
      */
     public void setCursedEnergy(float amount) {

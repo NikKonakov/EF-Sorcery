@@ -16,16 +16,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class BalanceConfig {
     // ---- balance ----
     public final ModConfigSpec.EnumValue<BalanceProfile> inUse;
-    /**
-     * The numbers of every profile, in the order of {@link BalanceProfile#values()}: one config
-     * section each. Read them through {@link #profileNumbers}.
-     */
-    private final Map<BalanceProfile, ProfileKeys> profileKeys = new EnumMap<>(BalanceProfile.class);
-
-    /** The config values of one profile that are no damage of a blow. */
-    private record ProfileKeys(ModConfigSpec.DoubleValue secondImpactPunchFactor, ModConfigSpec.DoubleValue timedHitEnergyFactor,
-                               ModConfigSpec.IntValue extraFocusCells, ModConfigSpec.DoubleValue focusGainFactor,
-                               ModConfigSpec.DoubleValue ceGainOnHitDealt, ModConfigSpec.DoubleValue ceGainOnHitTaken) {}
+    /** The numbers of every profile that are no damage. The list of them is {@link ProfileNumber}; read one through {@link #number}. */
+    private final Map<BalanceProfile, Map<ProfileNumber, ModConfigSpec.ConfigValue<? extends Number>>> numbers = new EnumMap<>(BalanceProfile.class);
 
     /**
      * The damage of every blow, for each profile on its own. The list of them is {@link DamageKey};
@@ -46,34 +38,14 @@ public final class BalanceConfig {
         builder.pop();
 
         builder.comment("The numbers of each balance profile. Only the profile named by balance.profile is used.",
-            "steps: what a cell of the Focus is worth. economy: how many cells there are and how fast they fill.",
+            "steps: what a cell of the Focus is worth. economy: how much energy there is, how fast it comes and what it buys.",
+            "combat: what the rules of a fight are.",
             "How many cells each step has by itself is in the section steps of this file, beside the profiles.",
             "damage: the damage of every blow, for each fighting style. A change counts from the next hit.",
             "All of these are calculated first guesses; nobody has measured them in game.").translation(ConfigFile.MENU_NAME + "profiles").push("profile");
         for (BalanceProfile profile : BalanceProfile.values()) {
-            BalanceProfile.Numbers defaults = profile.defaults();
             builder.push(profile.id());
-            builder.comment("What the energy of one cell of the Focus is worth, counted in plain punches.").push("steps");
-            ModConfigSpec.DoubleValue secondImpact = file.track(builder
-                .comment("The second impact of one cell: 1.0 = as much as the punch itself, before armor and the fighting style.")
-                .defineInRange("secondImpactPunchFactor", asWritten(defaults.secondImpactPunchFactor()), 0.0, 20.0));
-            ModConfigSpec.DoubleValue timedHit = file.track(builder
-                .comment("The same cell in a timed hit, where the energy comes at once.")
-                .defineInRange("timedHitEnergyFactor", asWritten(defaults.timedHitEnergyFactor()), 0.0, 20.0));
-            builder.pop();
-            builder.comment("How much the Focus holds and how fast fighting fills it.").push("economy");
-            ModConfigSpec.IntValue extraCells = file.track(builder
-                .comment("Cells the Focus has on top of steps.focusCells<Step>. The sum is kept between 1 and 8.")
-                .defineInRange("extraFocusCells", defaults.extraFocusCells(), -8, 8));
-            ModConfigSpec.DoubleValue gain = file.track(builder
-                .comment("What every gain of the section focus.gain is multiplied by. 1.0 = as written there.")
-                .defineInRange("focusGainFactor", asWritten(defaults.focusGainFactor()), 0.0, 20.0));
-            builder.pop();
-            profileKeys.put(profile, new ProfileKeys(secondImpact, timedHit, extraCells, gain,
-                file.track(builder.comment("Cursed energy gained per point of damage a melee hit deals.")
-                    .defineInRange("ceGainOnHitDealt", asWritten(defaults.ceGainOnHitDealt()), 0.0, 1000.0)),
-                file.track(builder.comment("Cursed energy gained per point of damage taken. Keep it below ceGainOnHitDealt.")
-                    .defineInRange("ceGainOnHitTaken", asWritten(defaults.ceGainOnHitTaken()), 0.0, 1000.0))));
+            numbers(file, profile);
             damage(file, profile);
             builder.pop();
         }
@@ -86,18 +58,23 @@ public final class BalanceConfig {
     }
 
     /**
-     * The numbers of one profile as the config has them right now. Call it only while a world
-     * is running.
+     * One number of the profile in use, as the config has it right now: a change in the menu or another profile counts at
+     * once. Call it only while a world is running.
+     */
+    public float number(ProfileNumber number) {
+        return number(profile(), number).floatValue();
+    }
+
+    private Number number(BalanceProfile profile, ProfileNumber number) {
+        return numbers.get(profile).get(number).get();
+    }
+
+    /**
+     * The numbers of one profile the rules of the Focus take together, as the config has them right now. Call it only while a
+     * world is running.
      */
     public BalanceProfile.Numbers profileNumbers(BalanceProfile profile) {
-        ProfileKeys keys = profileKeys.get(profile);
-        return new BalanceProfile.Numbers(
-            keys.secondImpactPunchFactor().get().floatValue(),
-            keys.timedHitEnergyFactor().get().floatValue(),
-            keys.extraFocusCells().get(),
-            keys.focusGainFactor().get().floatValue(),
-            keys.ceGainOnHitDealt().get().floatValue(),
-            keys.ceGainOnHitTaken().get().floatValue());
+        return BalanceProfile.Numbers.of(number -> number(profile, number).doubleValue());
     }
 
     /** The numbers of the profile in use. Call it only while a world is running. */
@@ -142,6 +119,32 @@ public final class BalanceConfig {
         return (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER);
     }
 
+    /** Defines what one profile has beside its damage: a section for each {@link ProfileNumber.Section}, and the numbers beside them. */
+    private void numbers(ConfigFile file, BalanceProfile profile) {
+        ModConfigSpec.Builder builder = file.builder();
+        Map<ProfileNumber, ModConfigSpec.ConfigValue<? extends Number>> values = new EnumMap<>(ProfileNumber.class);
+        for (ProfileNumber.Section section : ProfileNumber.Section.values()) {
+            boolean ownSection = !section.path().isEmpty();
+            if (ownSection) {
+                builder.comment(section.comment());
+                section.menuName().ifPresent(name -> builder.translation(ConfigFile.MENU_NAME + name));
+                builder.push(section.path());
+            }
+            for (ProfileNumber number : section.numbers()) {
+                double start = profile.number(number);
+                builder.comment(number.comment());
+                // A value with a decimal point and one without are two kinds for NeoForge, and an old file has the cells as a whole number.
+                values.put(number, number.isWhole()
+                    ? file.track(builder.defineInRange(number.key(), (int) start, (int) number.least(), (int) number.most()))
+                    : file.track(builder.defineInRange(number.key(), start, number.least(), number.most())));
+            }
+            if (ownSection) {
+                builder.pop();
+            }
+        }
+        numbers.put(profile, values);
+    }
+
     /**
      * Defines the section "damage" of one profile: what all styles share, then a part for each style. Only the static
      * block above calls it. The start values come from {@link BalanceProfile#damage}.
@@ -173,10 +176,5 @@ public final class BalanceConfig {
             values.put(key, file.track(builder.comment(key.comment(profile)).defineInRange(key.name(), profile.damage(key), key.least(), key.most())));
         }
         builder.pop();
-    }
-
-    /** 1.65F widened to a double is 1.649999976. The file shall say 1.65, as the profile does. */
-    private static double asWritten(float number) {
-        return Double.parseDouble(Float.toString(number));
     }
 }

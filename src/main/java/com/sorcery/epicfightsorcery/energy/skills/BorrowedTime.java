@@ -81,7 +81,7 @@ public final class BorrowedTime {
         EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(BorrowedTime::beforeHitDealt);
     }
 
-    /** The share of the full bar the debt takes in a second: the price of this skill, or of its variation with the faster clock. A full bar is the longest a debt can hang. */
+    /** The cursed energy the debt takes in a second: the price of this skill, or of its variation with the faster clock. A full bar is the longest a debt can hang. */
     private static float aSecond(ServerPlayer player) {
         return clockOf(player).price();
     }
@@ -92,7 +92,7 @@ public final class BorrowedTime {
 
     /** Server: ticks until the bar of this player is empty at the speed of a debt. */
     public static int ticksLeft(ServerPlayer player) {
-        return CeModel.ticksUntilEmpty(SorceryPlayers.get(player).getCursedEnergy(), aSecond(player), SorceryConfig.ceTuning());
+        return CeModel.ticksUntilEmpty(SorceryPlayers.get(player).getCursedEnergy(), aSecond(player));
     }
 
     /** Server: the debt of this player, or {@link Debt#NONE}. */

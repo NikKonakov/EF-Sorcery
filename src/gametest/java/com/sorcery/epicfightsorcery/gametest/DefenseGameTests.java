@@ -613,7 +613,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheZoneIsAnOutburst(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.OUTBURST.price() * full;
+        float price = EnergySkill.OUTBURST.price();
         int plainRest = Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
         // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
         boolean[][] cases = {{true, true}, {true, false}, {false, true}};
@@ -726,7 +726,7 @@ public final class DefenseGameTests {
     public static void theRaisedGuardHasThorns(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.THORNS.price() * full;
+        float price = EnergySkill.THORNS.price();
         float back = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue();
         // The key up with a full bar, which is the plain block; then the key on with a full bar and with an empty one.
         boolean[][] cases = {{false, true}, {true, true}, {true, false}};
@@ -1537,9 +1537,9 @@ public final class DefenseGameTests {
     public static void aParryWithEnergyLeadsTheBlowIntoTheEnemyBeside(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.REDIRECT.price() * full;
+        float price = EnergySkill.REDIRECT.price();
         int lasts = Math.round(SorceryConfig.ENERGY_SKILLS.redirectSeconds.get().floatValue() * 20.0F);
-        float thornsPrice = EnergySkill.THORNS.price() * full;
+        float thornsPrice = EnergySkill.THORNS.price();
         float thornsBack = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue() * SorceryConfig.ENERGY_SKILLS.thornsParryFactor.get().floatValue();
         // The key, the bar, somebody beside the attacker.
         boolean[][] cases = {{true, true, true}, {false, true, true}, {true, false, true}, {true, true, false}};
@@ -1639,7 +1639,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheDashIsQuick(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.CURSED_DASH_FORWARD.price() * full;
+        float price = EnergySkill.CURSED_DASH_FORWARD.price();
         // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
         boolean[][] cases = {{true, true}, {true, false}, {false, true}};
         for (FightingStyle style : FightingStyle.values()) {
@@ -1687,7 +1687,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheDodgeAsideIsOverSoonerAndProtectsAsLong(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.CURSED_SIDE_DODGES.price() * full;
+        float price = EnergySkill.CURSED_SIDE_DODGES.price();
         for (FightingStyle style : FightingStyle.values()) {
             for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
                 int[] freeAfter = new int[2];

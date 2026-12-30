@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.core.config;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 
 /**
  * The balance profiles: sets of numbers that decide how hard cursed energy hits and how fast it
@@ -11,14 +12,13 @@ import java.util.Optional;
  * The author's reason: the mod dealt too much damage, and one set of numbers cannot be
  * both close to the anime and fair. So there are moods to choose from:
  * <ul>
- *   <li><b>Balanced</b>, the default: one cell of the Focus is worth exactly one more punch, and a hit gives back half a
- *       point of cursed energy per point of damage.</li>
+ *   <li><b>Balanced</b>, the default: one cell of the Focus is worth exactly one more punch.</li>
  *   <li><b>Canon</b>, close to the anime: a cell is worth more than a punch, the Focus has two cells more and fills faster,
- *       and the energy comes back twice as fast.</li>
+ *       the bar is bigger, comes back faster and its skills cost about half.</li>
  * </ul>
  * A third profile, Hardcore (stamina and precise hits), is planned and is not in this list
- * until it is built, so that nobody can pick an unfinished one. It costs one line below: its numbers of the energy, and
- * the damage numbers in which it differs from {@link DamageKey#usual}. The config, the menu and the rules follow by themselves.
+ * until it is built, so that nobody can pick an unfinished one. It costs one line below: the numbers in which it
+ * differs from {@link ProfileNumber#usual} and {@link DamageKey#usual}. The config, the menu and the rules follow by themselves.
  * <p>
  * This class has no Minecraft import: {@link #defaults()} holds the numbers a new config file
  * starts with, and {@code BalanceProfileTest} proves the relations between them without a game.
@@ -26,11 +26,22 @@ import java.util.Optional;
  * takes its defaults from here, so each number is written down once.
  */
 public enum BalanceProfile {
-    BALANCED("balanced", new Numbers(1.0F, 1.75F, 0, 1.0F, 0.5F, 0.25F), Map.of()),
-    CANON("canon", new Numbers(1.25F, 2.0F, 2, 1.65F, 1.0F, 0.5F), Map.of());
+    BALANCED("balanced", Map.of(), Map.of()),
+    CANON("canon", Map.ofEntries(
+        Map.entry(ProfileNumber.SECOND_IMPACT, 1.25),
+        Map.entry(ProfileNumber.TIMED_HIT, 2.0),
+        Map.entry(ProfileNumber.EXTRA_FOCUS_CELLS, 2.0),
+        Map.entry(ProfileNumber.FOCUS_GAIN_FACTOR, 1.65),
+        Map.entry(ProfileNumber.CE_CAPACITY, 140.0),
+        Map.entry(ProfileNumber.CE_REGEN_FACTOR, 2.0),
+        Map.entry(ProfileNumber.SKILL_PRICE_FACTOR, 0.55),
+        Map.entry(ProfileNumber.ZONE_ENTRY_SHARE, 0.5),
+        Map.entry(ProfileNumber.CE_GAIN_DEALT, 1.0),
+        Map.entry(ProfileNumber.CE_GAIN_TAKEN, 0.5)), Map.of());
 
     /**
-     * The numbers of one profile.
+     * The numbers of one profile that the plain-Java rules of the Focus and of the second impact need together. The others are
+     * asked for one by one ({@link ProfileNumber}).
      *
      * @param secondImpactPunchFactor what the second impact of one cell is worth, in plain punches, before armor and style
      * @param timedHitEnergyFactor    what the same cell is worth when the player hit the moment for a timed hit
@@ -40,16 +51,30 @@ public enum BalanceProfile {
      * @param ceGainOnHitTaken        cursed energy gained per point of damage taken; below the one above
      */
     public record Numbers(float secondImpactPunchFactor, float timedHitEnergyFactor, int extraFocusCells, float focusGainFactor,
-                          float ceGainOnHitDealt, float ceGainOnHitTaken) {}
+                          float ceGainOnHitDealt, float ceGainOnHitTaken) {
+        /** @param source where a number comes from: the start values, or the config */
+        static Numbers of(ToDoubleFunction<ProfileNumber> source) {
+            return new Numbers(
+                (float) source.applyAsDouble(ProfileNumber.SECOND_IMPACT),
+                (float) source.applyAsDouble(ProfileNumber.TIMED_HIT),
+                (int) source.applyAsDouble(ProfileNumber.EXTRA_FOCUS_CELLS),
+                (float) source.applyAsDouble(ProfileNumber.FOCUS_GAIN_FACTOR),
+                (float) source.applyAsDouble(ProfileNumber.CE_GAIN_DEALT),
+                (float) source.applyAsDouble(ProfileNumber.CE_GAIN_TAKEN));
+        }
+    }
 
     private final String id;
-    private final Numbers defaults;
+    private final Map<ProfileNumber, Double> numbers;
     private final Map<DamageKey, Double> damage;
 
-    /** @param damage the damage numbers that differ from the usual ones */
-    BalanceProfile(String id, Numbers defaults, Map<DamageKey, Double> damage) {
+    /**
+     * @param numbers the numbers that differ from {@link ProfileNumber#usual}
+     * @param damage  the damage numbers that differ from {@link DamageKey#usual}
+     */
+    BalanceProfile(String id, Map<ProfileNumber, Double> numbers, Map<DamageKey, Double> damage) {
         this.id = id;
-        this.defaults = defaults;
+        this.numbers = numbers;
         this.damage = damage;
     }
 
@@ -58,9 +83,14 @@ public enum BalanceProfile {
         return id;
     }
 
-    /** The numbers a new config file starts with for this profile. */
+    /** The number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.BALANCE.number}. */
+    public double number(ProfileNumber number) {
+        return numbers.getOrDefault(number, number.usual());
+    }
+
+    /** The numbers a new config file starts with for this profile, as the rules of the Focus take them. */
     public Numbers defaults() {
-        return defaults;
+        return Numbers.of(this::number);
     }
 
     /** The damage number a new config file starts with for this profile. The one in use comes from {@code SorceryConfig.BALANCE.damage}. */

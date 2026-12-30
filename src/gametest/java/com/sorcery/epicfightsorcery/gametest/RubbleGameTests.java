@@ -132,7 +132,7 @@ public final class RubbleGameTests {
                 patch.preTick();
             }
             float paid = full - energy(player);
-            float price = EnergySkill.RUBBLE.price() * full * (form == RubbleForm.CHUNK ? SorceryConfig.ENERGY_SKILLS.rubbleChunkPriceTimes.get().floatValue() : 1.0F);
+            float price = (form == RubbleForm.CHUNK ? EnergySkill.RUBBLE_CHUNK : EnergySkill.RUBBLE).price();
             boolean flies = stone.stage() == RubbleStone.Stage.FLYING && Rubble.inHisHands(player) == null;
             float before = husk.getHealth();
             for (int tick = 0; tick < MORE_TICKS_THAN_THE_MOVE && !stone.isRemoved(); tick++) {

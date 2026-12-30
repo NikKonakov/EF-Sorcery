@@ -148,7 +148,7 @@ public final class RicochetGameTests {
     }
 
     private static float price() {
-        return EnergySkill.RICOCHET.price() * SorceryConfig.ceTuning().capacity();
+        return EnergySkill.RICOCHET.price();
     }
 
     /**

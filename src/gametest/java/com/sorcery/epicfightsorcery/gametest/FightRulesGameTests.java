@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.rules.ThroughProtection;
 import com.sorcery.epicfightsorcery.core.config.DamageKey;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -123,8 +124,8 @@ public final class FightRulesGameTests {
             "cursed energy strength at armor.fullPenaltyPoints is " + weakest + ", expected " + expected);
         helper.assertTrue(CeModel.armorStrength(0, tuning) == 1.0F, "cursed energy is not at full strength without armor");
 
-        helper.assertTrue(tuning.capacity() == SorceryConfig.ENERGY.capacity.get().floatValue(), "ce.capacity did not reach the CE numbers");
-        helper.assertTrue(tuning.reserve() == SorceryConfig.ENERGY.reserve.get().floatValue(), "ce.reserve did not reach the CE numbers");
+        helper.assertTrue(tuning.capacity() == SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY), "economy.ceCapacity did not reach the CE numbers");
+        helper.assertTrue(tuning.reserveShare() == SorceryConfig.ENERGY.reserveShare.get().floatValue(), "ce.reserveShare did not reach the CE numbers");
         helper.assertTrue(tuning.focusLeakCellsPerSecond() == SorceryConfig.ENERGY.focusLeakCellsPerSecond.get().floatValue(),
             "focus.leakCellsPerSecond did not reach the CE numbers");
         helper.succeed();
@@ -252,7 +253,7 @@ public final class FightRulesGameTests {
         // A new Sorcerer starts with the reserve. The stand-in player wears no armor.
         data.awaken();
         CursedEnergy.fillToReserve(player);
-        float reserve = tuning.reserve();
+        float reserve = CeModel.reserveOf(true, false, tuning);
         helper.assertTrue(data.getCursedEnergy() == reserve, "a new Sorcerer has " + data.getCursedEnergy() + " cursed energy, expected the reserve " + reserve);
 
         // 6 damage on a zombie.
@@ -273,7 +274,7 @@ public final class FightRulesGameTests {
         // Out of combat an emptied pool comes back fast up to the reserve...
         data.setCursedEnergy(0.0F);
         CursedEnergy.regenerate(player, 20);
-        float fast = Math.max(tuning.regenPerSecond(), tuning.fastRegenPerSecond());
+        float fast = Math.max(tuning.regenPerSecond(), CeModel.shareOf(tuning.fastRegenShare(), tuning));
         float afterOneSecond = Math.min(reserve, fast);
         helper.assertTrue(Math.abs(data.getCursedEnergy() - afterOneSecond) < 0.001F,
             "one second of regeneration from empty gave " + data.getCursedEnergy() + ", expected " + afterOneSecond);
@@ -284,8 +285,8 @@ public final class FightRulesGameTests {
         float slowlyMore = Math.min(tuning.capacity(), above + tuning.regenPerSecond());
         helper.assertTrue(Math.abs(data.getCursedEnergy() - slowlyMore) < 0.001F,
             "one second of regeneration above the reserve gave " + data.getCursedEnergy() + ", expected " + slowlyMore);
-        helper.assertTrue(tuning.fastRegenPerSecond() == SorceryConfig.ENERGY.regenToReserve.get().floatValue(),
-            "ce.regenToReserve did not reach the CE numbers");
+        helper.assertTrue(tuning.fastRegenShare() == SorceryConfig.ENERGY.regenToReserveShare.get().floatValue(),
+            "ce.regenToReserveShare did not reach the CE numbers");
 
         zombie.discard();
         cow.discard();

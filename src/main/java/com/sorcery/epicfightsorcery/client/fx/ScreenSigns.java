@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
@@ -114,7 +115,7 @@ public final class ScreenSigns {
         HEART.update(hurts ? player.getHealth() / Math.max(1.0F, player.getMaxHealth()) : 1.0F, TICK);
 
         SorceryView view = SorceryPlayers.view(player);
-        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F;
+        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY) : 0.0F;
         float energy = view.isSorcerer() && capacity > 0.0F ? view.cursedEnergy() / capacity : 1.0F;
         if (known == player) {
             if (knownNumbers && energy < lastEnergy && energy < RUNS_OUT) {
