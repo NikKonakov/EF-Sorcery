@@ -5,8 +5,11 @@ import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
+import com.sorcery.epicfightsorcery.energy.skills.CursedPresence;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.CursedShroud;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySurge;
 import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -34,7 +37,11 @@ public enum Cooldown {
     BREAK_FREE("Break free", true, BreakFree::rest, BreakFree::endRest),
     CURSED_SPRINT("Cursed sprint", true, CursedRun::rest, CursedRun::endRest),
     BORROWED_TIME("Borrowed time", true, BorrowedTime::rest, BorrowedTime::endRest),
-    WARDING_RING("Warding ring", true, WardingRing::rest, WardingRing::endRest);
+    WARDING_RING("Warding ring", true, WardingRing::rest, WardingRing::endRest),
+    /** Both directions share it. */
+    ENERGY_SURGE("Energy surge", true, EnergySurge::rest, EnergySurge::endRest),
+    CURSED_PRESENCE("Cursed presence", true, CursedPresence::rest, CursedPresence::endRest),
+    CURSED_SHROUD("Cursed shroud", true, CursedShroud::rest, CursedShroud::endRest);
 
     private final String shownName;
     private final boolean told;
@@ -85,6 +92,9 @@ public enum Cooldown {
             case CURSED_SPRINT -> CURSED_SPRINT;
             case BORROWED_TIME -> BORROWED_TIME;
             case WARDING_RING -> WARDING_RING;
+            case ENERGY_SURGE, SURGE_BACK -> ENERGY_SURGE;
+            case CURSED_PRESENCE -> CURSED_PRESENCE;
+            case CURSED_SHROUD -> CURSED_SHROUD;
             default -> null;
         });
     }

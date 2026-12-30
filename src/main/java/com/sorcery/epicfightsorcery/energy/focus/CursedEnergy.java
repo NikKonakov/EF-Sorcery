@@ -216,13 +216,17 @@ public final class CursedEnergy {
      * @return the cursed energy that came
      */
     public static float refill(ServerPlayer player, float share) {
+        return give(player, CeModel.shareOf(share, SorceryConfig.ceTuning()));
+    }
+
+    /** The same in points, for a skill that gives cursed energy or takes nothing after all. */
+    public static float give(ServerPlayer player, float points) {
         SorceryData data = SorceryPlayers.get(player);
         if (!data.isSorcerer() || isRunningDown(player)) {
             return 0.0F;
         }
-        CeTuning tuning = SorceryConfig.ceTuning();
         float before = data.getCursedEnergy();
-        data.setCursedEnergy(CeModel.add(before, CeModel.shareOf(share, tuning), tuning));
+        data.setCursedEnergy(CeModel.add(before, points, SorceryConfig.ceTuning()));
         return data.getCursedEnergy() - before;
     }
 

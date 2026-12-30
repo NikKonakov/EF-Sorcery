@@ -460,6 +460,71 @@ final class EffectSigns {
         "..vvvvvvvv..",
         "............",
         "............");
+    static final UiSign CURSED_SHROUD = sign(
+        "............",
+        "....www.....",
+        "...wwwww....",
+        "vv..www..vv.",
+        "..vvvvvvv...",
+        "....www.....",
+        "vv.wwwww.vv.",
+        "..vvvvvvv...",
+        "....w.w.....",
+        "vv..w.w..vv.",
+        "..vvvvvvv...",
+        "............");
+    static final UiSign CURSED_SENSE = sign(
+        "............",
+        "....vvvv....",
+        "..vv....vv..",
+        ".v...ww...v.",
+        "v...wwww...v",
+        "v...wwww...v",
+        ".v...ww...v.",
+        "..vv....vv..",
+        "....vvvv....",
+        "............",
+        "............",
+        "............");
+    static final UiSign ENERGY_SURGE = sign(
+        "............",
+        ".....vv.....",
+        "....vvvv....",
+        "...vvvvvv...",
+        ".....vv.....",
+        ".....vv.....",
+        "............",
+        "..wwwwwwww..",
+        "..w..w..ww..",
+        "..w..w..ww..",
+        "..wwwwwwww..",
+        "............");
+    static final UiSign SURGE_BACK = sign(
+        "............",
+        "..wwwwwwww..",
+        "..w..w..ww..",
+        "..w..w..ww..",
+        "..wwwwwwww..",
+        "............",
+        ".....vv.....",
+        ".....vv.....",
+        "...vvvvvv...",
+        "....vvvv....",
+        ".....vv.....",
+        "............");
+    static final UiSign CURSED_PRESENCE = sign(
+        "............",
+        ".....ww.....",
+        ".....ww.....",
+        "v..wwwwww..v",
+        ".v...ww...v.",
+        "v....ww....v",
+        ".v..w..w..v.",
+        "v...w..w...v",
+        "............",
+        "..vvvvvvvv..",
+        ".v........v.",
+        "............");
     static final UiSign BORROWED_TIME = sign(
         "....vvvv....",
         "..vvwwwwvv..",
@@ -1406,6 +1471,8 @@ final class EffectSigns {
         signs.put(EffectSwitches.REBOUND.shownName(), REBOUND);
         signs.put(EffectSwitches.BORROWED_TIME.shownName(), BORROWED_TIME);
         signs.put(EffectSwitches.WARDING_RING.shownName(), WARDING_RING);
+        signs.put(EffectSwitches.CURSED_SHROUD.shownName(), CURSED_SHROUD);
+        signs.put(EffectSwitches.CURSED_SENSE.shownName(), CURSED_SENSE);
         signs.put(EffectSwitches.PIERCE.shownName(), PIERCE);
         signs.put(EffectSwitches.RICOCHET.shownName(), RICOCHET);
         signs.put(EffectSwitches.RUBBLE.shownName(), RUBBLE);
@@ -1475,6 +1542,11 @@ final class EffectSigns {
         signs.put("Rebound", REBOUND);
         signs.put("Borrowed time", BORROWED_TIME);
         signs.put("Warding ring", WARDING_RING);
+        signs.put("Cursed shroud", CURSED_SHROUD);
+        signs.put("Cursed sense", CURSED_SENSE);
+        signs.put("Energy surge", ENERGY_SURGE);
+        signs.put("Surge back", SURGE_BACK);
+        signs.put("Cursed presence", CURSED_PRESENCE);
         signs.put("Perfect dodge", DODGE);
         signs.put("Black Flash", FLASH);
         return signs;

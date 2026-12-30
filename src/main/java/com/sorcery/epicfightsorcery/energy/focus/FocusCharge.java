@@ -19,6 +19,7 @@ import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySurge;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
@@ -127,7 +128,9 @@ public final class FocusCharge {
             return;
         }
         if (!held) {
+            long ticksDown = key.ticksSinceDown(player.level().getGameTime());
             key.up();
+            EnergySurge.onTheKeyUp(player, ticksDown);
             return;
         }
         if (TimedHit.tapped(player)) {

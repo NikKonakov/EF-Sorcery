@@ -104,7 +104,7 @@ public final class SkillTreeGameTests {
         SkillTree his = SkillTree.of(SkillNode.CURSED_SPRINT, SkillNode.THORNS);
         data.setSkillTree(his);
         expect(wrong, "a node of a later step", Answer.NOT_ALLOWED, SkillTreeChanges.confirm(player, his.with(SkillNode.REBOUND)));
-        expect(wrong, "a node without code", Answer.NOT_ALLOWED, SkillTreeChanges.confirm(player, his.with(SkillNode.CURSED_SENSE)));
+        expect(wrong, "a node without code", Answer.NOT_ALLOWED, SkillTreeChanges.confirm(player, his.with(SkillNode.CURSED_BOLT)));
         // The tree itself drops a variation whose skill it does not have, so such a draft asks for nothing.
         expect(wrong, "a variation without its skill", Answer.NOTHING_NEW,
             SkillTreeChanges.confirm(player, new SkillTree(his.nodes(), Set.of(SkillVariation.REDIRECT), "", false)));

@@ -572,6 +572,43 @@ public final class SorceryAttachments {
             .copyOnDeath()
             .build());
 
+    /** {@code epicfight_sorcery:surged_at}: the game time of the last Energy surge ({@code energy/skills/EnergySurge}), from which it rests. Saved, and kept after death: neither a relog nor a death ends the rest. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SURGED_AT =
+        REGISTRY.register("surged_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:presence_at}: the game time of the last Cursed presence ({@code energy/skills/CursedPresence}), from which it rests. Saved, and kept after death: neither a relog nor a death ends the rest. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> PRESENCE_AT =
+        REGISTRY.register("presence_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:hushed_until}: on the server, on a creeper: until this game time its fuse burns backwards. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> HUSHED_UNTIL =
+        REGISTRY.register("hushed_until", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
+    /** {@code epicfight_sorcery:shrouded_at}: the game time of the last Cursed shroud ({@code energy/skills/CursedShroud}), from which it rests. Saved, and kept after death: neither a relog nor a death ends the rest. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SHROUDED_AT =
+        REGISTRY.register("shrouded_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:shrouded_until}: on the server, the game time at which the shroud round this player ends. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SHROUDED_UNTIL =
+        REGISTRY.register("shrouded_until", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
+    /** {@code epicfight_sorcery:sneaked}: on the server, there while the sneak key was down in the tick before. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SNEAKED =
+        REGISTRY.register("sneaked", () -> AttachmentType.<Boolean>builder(() -> false).build());
+
+    /** {@code epicfight_sorcery:skill_key_down_at}: on the server, the game time of the first of two taps of the skill key ({@code energy/skills/CursedSense}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SKILL_KEY_DOWN_AT =
+        REGISTRY.register("skill_key_down_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
     /**
      * {@code epicfight_sorcery:endless}: on the server, which meters of this player never run out
      * ({@code dev/testui/Endless}, a test tool). Unsaved: {@code dev/testui/KeptSwitches} presses the switches again after a relog; after a death it is carried over there.

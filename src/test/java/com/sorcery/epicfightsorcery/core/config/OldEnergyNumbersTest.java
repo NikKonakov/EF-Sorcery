@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.Config;
 import java.util.List;
-import java.util.TreeSet;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.junit.jupiter.api.Test;
 
@@ -54,12 +53,12 @@ class OldEnergyNumbersTest {
         assertEquals(6.5, number(file, "guard.energy.pointsPerStamina"), CLOSE);
     }
 
-    /** Every price that has its own key now had one before, but for the big chunk, which was so many times a block. */
+    /** Every price that was a share once is still a price with a key of its own. A skill that came later never had one, and the big chunk was so many times a block. */
     @Test
-    void everyPriceIsKnown() {
+    void everyOldPriceHasItsKeyStill() {
         List<String> prices = SorceryConfig.all().stream().map(SorceryConfig::keyOf).filter(key -> key.endsWith("PricePoints"))
-            .map(key -> key.substring(key.lastIndexOf('.') + 1).replaceAll("Points$", "")).filter(word -> !word.equals("rubbleChunkPrice")).toList();
-        assertEquals(new TreeSet<>(OldEnergyNumbers.PRICES_BEFORE.keySet()), new TreeSet<>(prices));
+            .map(key -> key.substring(key.lastIndexOf('.') + 1).replaceAll("Points$", "")).toList();
+        assertEquals(List.of(), OldEnergyNumbers.PRICES_BEFORE.keySet().stream().filter(price -> !prices.contains(price)).toList());
     }
 
     @Test

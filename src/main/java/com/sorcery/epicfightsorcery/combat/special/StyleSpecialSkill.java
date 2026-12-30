@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat.special;
 import com.sorcery.epicfightsorcery.client.HeldKeys;
 import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
+import com.sorcery.epicfightsorcery.energy.skills.CursedShroud;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
 import java.util.Arrays;
@@ -104,6 +105,9 @@ public class StyleSpecialSkill extends WeaponInnateSkill {
         }
         // A press without the value, as in the GameTests, reads as 0: no movement key.
         ChaseRules.Held held = ChaseRules.Held.read(arguments.getInt(HELD));
+        if (held == ChaseRules.Held.SNEAK) {
+            CursedShroud.givesWay(container.getServerExecutor().getOriginal());
+        }
         if (held == ChaseRules.Held.SNEAK && WardingRing.comes(container.getServerExecutor())) {
             super.executeOnServer(container, arguments);
             WardingRing.begins(container.getServerExecutor());

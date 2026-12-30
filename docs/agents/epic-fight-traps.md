@@ -36,6 +36,8 @@ Where Epic Fight 21.17.3 or Minecraft behaves in a way its names do not suggest,
 - Epic Fight's long stagger (`BIPED_HIT_LONG`) moves the target by itself and takes every push away, like its knockdown. A push meant to move a staggering target needs `combat/rules/Stuns.stagger`, which plays the mod's own registration of that clip. And an ordinary hit on somebody who lies knocked down counts as blocked: a move that others should follow must leave the enemy on his feet.
 - Epic Fight's knockdown clip takes every push away, in each tick. A blow that shall throw somebody plays `SorcerySpecials.THROWN`, the same file with that rule off (`Stuns.knockDown`).
 - An effect meant to be seen as "after the hit" needs a delay well above the time between two punches: Divergent Fist's second impact at 0.3 seconds read as part of the punch in the author's play-test.
+- `LivingKnockBackEvent` does not hear of a blast: that push is `ExplosionKnockbackEvent`, and Epic Fight adds a stun of its own to it. Whoever is not to be moved needs both events and `STUN_IMMUNITY`.
+- A creeper's goal sets its swell direction again in every tick. To silence it, turn it round in `EntityTickEvent.Pre`, each tick; one call is lost.
 
 ## Guard, parry and dodge
 

@@ -30,6 +30,9 @@ class CooldownTest {
         Map.entry("cursedRunRestSeconds", Cooldown.CURSED_SPRINT),
         Map.entry("borrowedTimeRestSeconds", Cooldown.BORROWED_TIME),
         Map.entry("wardingRingRestSeconds", Cooldown.WARDING_RING),
+        Map.entry("energySurgeRestSeconds", Cooldown.ENERGY_SURGE),
+        Map.entry("cursedPresenceRestSeconds", Cooldown.CURSED_PRESENCE),
+        Map.entry("cursedShroudRestSeconds", Cooldown.CURSED_SHROUD),
         Map.entry("dashBackAfterSeconds", Cooldown.DASH),
         Map.entry("dodgeBackAfterSeconds", Cooldown.DODGES),
         Map.entry("dodgeRestTimes", Cooldown.DODGES));

@@ -30,8 +30,8 @@ public enum SkillNode {
     THORNS(TreeBranch.DEFENSE, 1, State.BUILT),
     BREAK_FREE(TreeBranch.DEFENSE, 1, State.BUILT),
     RICOCHET(TreeBranch.DEFENSE, 2, State.BUILT),
-    CURSED_SHROUD(TreeBranch.DEFENSE, 2, State.PLANNED),
-    CURSED_PRESENCE(TreeBranch.DEFENSE, 2, State.PLANNED),
+    CURSED_SHROUD(TreeBranch.DEFENSE, 2, State.BUILT),
+    CURSED_PRESENCE(TreeBranch.DEFENSE, 2, State.BUILT),
     OUTBURST(TreeBranch.DEFENSE, 3, State.BUILT),
     WARDING_RING(TreeBranch.DEFENSE, 3, State.BUILT),
     AFTERIMAGE_FEINT(TreeBranch.DEFENSE, 3, State.PLANNED),
@@ -39,13 +39,13 @@ public enum SkillNode {
     BORROWED_TIME(TreeBranch.DEFENSE, 5, State.BUILT),
     // Mobility
     CURSED_SPRINT(TreeBranch.MOBILITY, 1, State.BUILT),
-    CURSED_SENSE(TreeBranch.MOBILITY, 1, State.PLANNED),
+    CURSED_SENSE(TreeBranch.MOBILITY, 1, State.BUILT),
     CURSED_DASH_FORWARD(TreeBranch.MOBILITY, 2, State.BUILT),
     SURFACE_STRIDE(TreeBranch.MOBILITY, 2, State.PLANNED),
     WALL_VAULT(TreeBranch.MOBILITY, 2, State.PLANNED),
     CURSED_SIDE_DODGES(TreeBranch.MOBILITY, 3, State.BUILT),
     AIR_PUSHES(TreeBranch.MOBILITY, 3, State.BUILT),
-    ENERGY_SURGE(TreeBranch.MOBILITY, 3, State.PLANNED),
+    ENERGY_SURGE(TreeBranch.MOBILITY, 3, State.BUILT),
     AIR_MASTER(TreeBranch.MOBILITY, 4, State.PLANNED, AIR_PUSHES),
     RISK_VOW(TreeBranch.MOBILITY, 4, State.PLANNED);
 

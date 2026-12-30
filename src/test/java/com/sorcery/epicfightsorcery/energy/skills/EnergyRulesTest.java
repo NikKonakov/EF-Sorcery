@@ -148,4 +148,28 @@ class EnergyRulesTest {
         assertEquals(Rest.OVER, EnergyRules.rest(1600L, 1000L, 600));
         assertEquals(Rest.OVER, EnergyRules.rest(1000L, EnergyRules.NEVER_USED, 600));
     }
+
+    @Test
+    void aTapIsShortAndAUsedUpPressIsNone() {
+        assertTrue(EnergyRules.isQuickTap(0));
+        assertTrue(EnergyRules.isQuickTap(5));
+        assertFalse(EnergyRules.isQuickTap(6));
+        assertFalse(EnergyRules.isQuickTap(-1));
+    }
+
+    @Test
+    void twoTapsBelongTogetherWhenTheyAreClose() {
+        assertTrue(EnergyRules.isSecondTap(1008L, 1000L));
+        assertFalse(EnergyRules.isSecondTap(1009L, 1000L));
+        assertFalse(EnergyRules.isSecondTap(1000L, EnergyRules.NEVER_USED));
+        // The clock of another world may be behind.
+        assertFalse(EnergyRules.isSecondTap(900L, 1000L));
+    }
+
+    @Test
+    void theShroudTurnsDamageIntoCells() {
+        assertEquals(1.5F, EnergyRules.cellsOf(7.5F, 5.0F), 1.0E-6F);
+        assertEquals(0.0F, EnergyRules.cellsOf(7.5F, 0.0F));
+        assertEquals(0.0F, EnergyRules.cellsOf(-3.0F, 5.0F));
+    }
 }

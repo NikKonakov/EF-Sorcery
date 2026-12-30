@@ -25,7 +25,8 @@ Related: [Progression](progression.md) · [Balance overhaul](balance.md)
 | Written in #117, not played (row 474) | `Phantom Wall`, `Wall Crush`, `Any Blood Pays` and `Debtor's Fury` |
 | Written in #117, not played (row 475) | `Arrow Catch`, `Scatter` and the hyper-armor of `Big Chunk` |
 | Written in #117, not played (row 476) | `Reflex Circle` / `Warding Ring` |
-| Designed (rows 454, 457, 458) | Hybrid `CeCost` prices, `Cursed Mend` (4 forms), `Cursed Bolt` (3 forms incl. `Binding Chains`), variations for all existing skills, 11 new skills |
+| Written in #117, not played (row 480) | `Energy Surge` with `Surge back`, `Cursed Presence`, `Cursed Shroud` and `Cursed Sense` |
+| Designed (rows 454, 457, 458) | Hybrid `CeCost` prices, `Cursed Mend` (4 forms), `Cursed Bolt` (3 forms incl. `Binding Chains`), the variations of `Rubble`, the other 7 new skills |
 
 ## 2. In main today
 

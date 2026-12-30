@@ -19,7 +19,9 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedPresence;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.CursedShroud;
 import com.sorcery.epicfightsorcery.energy.skills.EnergyPanel;
 import com.sorcery.epicfightsorcery.energy.skills.CrushingTouch;
 import com.sorcery.epicfightsorcery.energy.skills.KeptShot;
@@ -92,6 +94,8 @@ final class SorceryFightSetup {
         DamageTaken.register();
         BorrowedTime.register();
         WardingRing.register();
+        CursedPresence.register();
+        CursedShroud.register();
         EnergyPanel.register();
         SkillTreeChanges.register();
         // Everything that has to wait, in one list: told to the player's client, for the icons, the test panel and "No cooldowns".

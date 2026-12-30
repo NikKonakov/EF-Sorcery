@@ -174,6 +174,13 @@ final class TestTools {
                 forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
                 forSorcerers(serverSwitch("Off the wall", TestSwitch.REBOUND_OFF_WALL)),
                 forSorcerers(serverSwitch("Warding ring", TestSwitch.WARDING_RING))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Energy surge", TestSwitch.ENERGY_SURGE)),
+                forSorcerers(serverSwitch("Surge back", TestSwitch.SURGE_BACK)),
+                forSorcerers(serverSwitch("Cursed presence", TestSwitch.CURSED_PRESENCE))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Cursed shroud", TestSwitch.CURSED_SHROUD)),
+                forSorcerers(serverSwitch("Cursed sense", TestSwitch.CURSED_SENSE))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
@@ -265,7 +272,7 @@ final class TestTools {
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
-            .row("", List.of(EffectSwitches.WARDING_RING.button()))
+            .row("", List.of(EffectSwitches.WARDING_RING.button(), EffectSwitches.CURSED_SHROUD.button(), EffectSwitches.CURSED_SENSE.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
             .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
@@ -290,7 +297,7 @@ final class TestTools {
             .tab("more", "More")
             .row("All", List.of(
                 button("Reset all", withCommand("Every switch the server keeps is as a player has it: the tabs Skills and Fight, the endless meters and the cooldowns. Otherwise they are kept when you leave the world", "test reset"),
-                    () -> TestPanelHud.received().changed() == 0 ? "Every switch is as usual" : noCommands(), () -> false, () -> run("test reset"))))
+                    () -> TestPanelHud.received().changed().isEmpty() ? "Every switch is as usual" : noCommands(), () -> false, () -> run("test reset"))))
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
                 window("Fight log", "The last hits, blocks and stuns", HudSpots.LOG),

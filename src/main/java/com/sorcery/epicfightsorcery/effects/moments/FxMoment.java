@@ -113,5 +113,12 @@ public enum FxMoment {
     /** The player has drawn a ring on the ground: the place is its middle, the reach its edge, and it lies there for the whole moment. */
     RING_DRAWN,
     /** That ring has parried something, at the place on its edge; the direction is the way out. From here on it only keeps effects off. */
-    RING_PARRIES
+    RING_PARRIES,
+    /** A shroud of cursed energy lies round the player for the ticks of the moment; 0 = it is taken back. */
+    SHROUDED,
+    /**
+     * Only for his own game: he senses the targets through walls for the ticks of the moment. The place is the nearest Cursed mob and the reach how far
+     * away it is, 0 when there is none.
+     */
+    SENSES
 }

@@ -250,4 +250,19 @@ public final class FocusGain {
         FocusSignals.gained(player, share, gain.isDoubled());
         return after - before;
     }
+
+    /**
+     * Cells that a skill of cursed energy gives him, outside of the rules for good actions: nothing doubles or shortens them. The caller writes the fight log.
+     *
+     * @return how much the Focus grew, as a share of the full one
+     */
+    public static float fill(ServerPlayer player, float cells) {
+        SorceryData data = SorceryPlayers.get(player);
+        float before = data.getFocus();
+        float share = FocusCharge.shareOf(player, cells);
+        data.setFocus(FocusGainRules.after(before, share));
+        FocusCharge.heldFromNow(player);
+        FocusSignals.gained(player, share, false);
+        return data.getFocus() - before;
+    }
 }

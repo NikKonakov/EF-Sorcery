@@ -103,6 +103,26 @@ public final class EnergyRules {
         return blocksATick > 0.0 && blocksATick * 20.0 >= blocksASecondMin;
     }
 
+    /** A press of the energy key that is over sooner is a quick tap: shorter than what counts as holding it. */
+    private static final int QUICK_TAP_TICKS = 6;
+    /** Two presses of the skill key so close together are one double tap. */
+    private static final int DOUBLE_TAP_TICKS = 8;
+
+    /** The Energy Surge: was it only a tap? Below 0 means that the press was used up already. */
+    public static boolean isQuickTap(long ticksDown) {
+        return ticksDown >= 0 && ticksDown < QUICK_TAP_TICKS;
+    }
+
+    /** The Cursed Sense: is this press the second one of a double tap? @param before the game time of the press before, or {@link #NEVER_USED} */
+    public static boolean isSecondTap(long now, long before) {
+        return before != NEVER_USED && now >= before && now - before <= DOUBLE_TAP_TICKS;
+    }
+
+    /** The Cursed Shroud: cells of Focus for the damage it kept off. @param damagePerCell {@code cursedShroudDamagePerCell}; 0 = none */
+    public static float cellsOf(float damage, float damagePerCell) {
+        return damagePerCell > 0.0F ? atLeastZero(damage) / damagePerCell : 0.0F;
+    }
+
     /** {@link #rested}: this skill was never used. */
     public static final long NEVER_USED = Long.MIN_VALUE;
 

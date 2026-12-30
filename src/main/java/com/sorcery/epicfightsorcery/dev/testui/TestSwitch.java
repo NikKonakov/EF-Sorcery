@@ -24,10 +24,14 @@ import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.progress.hint.LastWords;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
+import java.util.stream.Collectors;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -38,8 +42,7 @@ import net.minecraft.server.level.ServerPlayer;
  * <b>A new switch is one value here and one button there</b> (everything in the
  * menu can be typed too). The feature keeps the switch itself and does not ask this
  * class. A tool of the tester starts off. A part of the game starts as every player has it, and a tester takes it away or tries it;
- * {@link #isChanged} knows the difference, and with test mode off everything is as usual again. The values travel as their place in
- * the list, so a new one goes to the end.
+ * {@link #isChanged} knows the difference, and with test mode off everything is as usual again.
  */
 public enum TestSwitch {
 
@@ -112,6 +115,11 @@ public enum TestSwitch {
     ARROW_CATCH("catch", EnergySkill.ARROW_CATCH, "A variation of Ricochet, which has to be on: a parried shot waits at your shoulder, and your next blow sends it through any guard"),
     SCATTER("scatter", EnergySkill.SCATTER, "A variation of Ricochet, which has to be on: a parried shot flies back as three needles"),
     WARDING_RING("ring", EnergySkill.WARDING_RING, "With the skill key sneak and press the special: a ring on the ground parries the first blow or shot from any side and keeps poison off you"),
+    ENERGY_SURGE("surge", EnergySkill.ENERGY_SURGE, "With the skill key tap the energy key: 25 cursed energy become a cell of Focus"),
+    SURGE_BACK("surgeback", EnergySkill.SURGE_BACK, "The tap of the Energy surge burns the whole Focus and gives cursed energy for it"),
+    CURSED_PRESENCE("presence", EnergySkill.CURSED_PRESENCE, "Stand still with the skill key and hold the energy key: creepers near you lose their fuse, weak mobs stumble back"),
+    CURSED_SHROUD("shroud", EnergySkill.CURSED_SHROUD, "Press the sneak key with the skill key on: for a moment blasts and magic do a quarter and nothing moves you"),
+    CURSED_SENSE("sense", EnergySkill.CURSED_SENSE, "Tap the skill key twice: outlines of everybody near through walls, and a thorn that points to the nearest Cursed mob"),
     RUBBLE("rubble", EnergySkill.RUBBLE, "With the skill key the special from standing tears a stone out of the ground and throws it. Not for the Trickster"),
     CURSED_JUMP("jump", EnergySkill.CURSED_JUMP, "With the skill key hold the jump key: you charge, and jump high when you let go. A tap is the plain jump"),
     RUBBLE_CHUNK("chunk", EnergySkill.RUBBLE_CHUNK, "The Rubble is its strengthened form, a chunk of two by two blocks. Off: one block"),
@@ -211,44 +219,27 @@ public enum TestSwitch {
         return this.isOn(player);
     }
 
-    /** All switches of a player in one number, one bit for each: the client lights its buttons by it. */
-    static long allOf(ServerPlayer player) {
-        long bits = 0L;
-        for (TestSwitch each : values()) {
-            if (each.isOn(player)) {
-                bits |= each.bit();
-            }
-        }
-        return bits;
+    /** The switches that are on for a player: the client lights its buttons by it. */
+    static Set<TestSwitch> allOf(ServerPlayer player) {
+        return those(each -> each.isOn(player));
     }
 
-    /** The switches of a player that are not as usual, one bit for each: the client shows by it that something is switched. */
-    static long changedOf(ServerPlayer player) {
-        long bits = 0;
-        for (TestSwitch each : values()) {
-            if (each.isChanged(player)) {
-                bits |= each.bit();
-            }
-        }
-        return bits;
+    /** The switches of a player that are not as usual: the client shows by it that something is switched. */
+    static Set<TestSwitch> changedOf(ServerPlayer player) {
+        return those(each -> each.isChanged(player));
+    }
+
+    private static Set<TestSwitch> those(Predicate<TestSwitch> wanted) {
+        return Arrays.stream(values()).filter(wanted).collect(Collectors.toCollection(() -> EnumSet.noneOf(TestSwitch.class)));
     }
 
     /** Whether it is not as usual in what the server sent last. */
     public boolean isChangedIn(TestPanel.Snapshot snapshot) {
-        return (snapshot.changed() & this.bit()) != 0;
+        return snapshot.changed().contains(this);
     }
 
     /** Whether it is on in what the server sent last. */
     public boolean isOnIn(TestPanel.Snapshot snapshot) {
-        return (snapshot.switches() & this.bit()) != 0;
-    }
-
-    /** There are more than 32 of them, so an int is too small. */
-    private long bit() {
-        if (this.ordinal() >= Long.SIZE) {
-            // One number carries a bit for each switch. A further one would silently share the bit of the first.
-            throw new IllegalStateException("There are more test switches than one number has bits: " + this);
-        }
-        return 1L << this.ordinal();
+        return snapshot.switches().contains(this);
     }
 }

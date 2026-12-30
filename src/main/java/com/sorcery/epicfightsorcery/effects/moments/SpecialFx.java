@@ -383,6 +383,21 @@ public final class SpecialFx {
         }
     }
 
+    /** Server. The Cursed shroud lies round him. @param ticks how long; 0 = it gave way to another skill */
+    public static void shrouded(ServerPlayer player, int ticks) {
+        ofTheBody(player, FxMoment.SHROUDED, ticks);
+    }
+
+    /** Server. He senses these, the nearest first, and which way the nearest Cursed mob is. Only his own game hears of it. */
+    public static void senses(ServerPlayer player, List<? extends Entity> seen, Optional<? extends Entity> cursed, int ticks) {
+        Vec3 place = cursed.map(mob -> mob.getBoundingBox().getCenter()).orElse(player.position());
+        SpecialFxPayload payload = new SpecialFxPayload(FxMoment.SENSES, FxShape.NONE, player.getId(), Optional.empty(), 0, seen.stream().map(Entity::getId).toList(),
+            place.x, place.y, place.z, 0.0F, 0.0F, 0.0F, cursed.map(mob -> Math.max(1.0F, mob.distanceTo(player))).orElse(0.0F), 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt());
+        keep(payload);
+        PacketDistributor.sendToPlayer(player, payload);
+    }
+
     private static void ofShots(ServerPlayer player, List<? extends Entity> shots, FxMoment moment, Vec3 place, Vec3 way, int ticks) {
         if (!ChargeEffects.hidden(player)) {
             send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, shots.stream().map(Entity::getId).toList(),
@@ -495,11 +510,15 @@ public final class SpecialFx {
 
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
     private static void send(ServerPlayer player, SpecialFxPayload payload) {
+        keep(payload);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
+    }
+
+    private static void keep(SpecialFxPayload payload) {
         LAST_SENT.addFirst(payload);
         if (LAST_SENT.size() > KEEPS) {
             LAST_SENT.removeLast();
         }
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
     }
 
     /** For tests. Null when nothing was sent since the game started. */

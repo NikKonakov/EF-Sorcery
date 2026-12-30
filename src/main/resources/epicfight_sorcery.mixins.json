@@ -23,6 +23,7 @@
     "client.CameraInvoker",
     "client.ClientAnimatorMixin",
     "client.ControlEngineMixin",
+    "client.EntityMixin",
     "client.GameRendererMixin",
     "client.GuiMixin",
     "client.InventoryWheelMixin",

@@ -73,9 +73,9 @@ class PointWellTest {
 
     @Test
     void aNodeThatDoesNothingTakesNoPoint() {
-        assertEquals(Optional.of(Refusal.NOT_BUILT), refusal(SkillTree.EMPTY, SkillNode.CURSED_SENSE, StyleStep.BLACK_FLASH));
+        assertEquals(Optional.of(Refusal.NOT_BUILT), refusal(SkillTree.EMPTY, SkillNode.CURSED_BOLT, StyleStep.BLACK_FLASH));
         assertEquals(Optional.of(Refusal.SWITCHED_OFF), PointWell.refusal(SkillTree.EMPTY, SkillNode.PIERCE, StyleStep.LAG, TUNING, one -> false));
-        assertFalse(isAllowed(SkillTree.of(SkillNode.CURSED_SENSE), StyleStep.BLACK_FLASH));
+        assertFalse(isAllowed(SkillTree.of(SkillNode.CURSED_BOLT), StyleStep.BLACK_FLASH));
         assertFalse(isAllowed(SkillTree.of(SkillNode.PIERCE, SkillNode.JUMP_AT_ENEMY, SkillNode.RUBBLE).with(SkillVariation.SHRAPNEL_KICK), StyleStep.BLACK_FLASH), "a variation without code");
         SkillTree has = SkillTree.of(SkillNode.PIERCE);
         assertFalse(PointWell.isAllowed(SkillTree.EMPTY, has, StyleStep.LAG, TUNING, one -> false, one -> true));

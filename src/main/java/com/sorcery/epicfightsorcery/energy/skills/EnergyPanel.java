@@ -56,6 +56,11 @@ public final class EnergyPanel {
             case ANY_BLOOD_PAYS, DEBTORS_FURY -> player -> "part of Borrowed time";
             case ARROW_CATCH -> KeptShot::panelWords;
             case WARDING_RING -> WardingRing::panelWords;
+            case ENERGY_SURGE -> player -> "a quick tap of the energy key";
+            case SURGE_BACK -> player -> "in place of the Energy surge";
+            case CURSED_PRESENCE -> player -> "standing, the energy key held";
+            case CURSED_SHROUD -> CursedShroud::panelWords;
+            case CURSED_SENSE -> player -> "two taps of the skill key";
             case SCATTER -> player -> "part of Ricochet";
         };
     }

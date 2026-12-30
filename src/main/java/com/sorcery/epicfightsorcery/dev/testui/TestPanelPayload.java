@@ -4,7 +4,9 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,8 +32,8 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(snapshot.on());
-        buffer.writeVarLong(snapshot.switches());
-        buffer.writeVarLong(snapshot.changed());
+        writeSwitches(buffer, snapshot.switches());
+        writeSwitches(buffer, snapshot.changed());
         buffer.writeVarInt(snapshot.formsOff().size());
         snapshot.formsOff().forEach(word -> buffer.writeUtf(word, TestPanel.MAX_TEXT));
         buffer.writeVarInt(snapshot.sections().size());
@@ -60,8 +62,8 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
 
     private static TestPanelPayload read(FriendlyByteBuf buffer) {
         boolean on = buffer.readBoolean();
-        long switches = buffer.readVarLong();
-        long changed = buffer.readVarLong();
+        Set<TestSwitch> switches = buffer.readEnumSet(TestSwitch.class);
+        Set<TestSwitch> changed = buffer.readEnumSet(TestSwitch.class);
         int formCount = count(buffer.readVarInt(), SpecialForms.all().size(), "forms");
         List<String> formsOff = new ArrayList<>(formCount);
         for (int f = 0; f < formCount; f++) {
@@ -98,5 +100,11 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
     @Override
     public Type<TestPanelPayload> type() {
         return TYPE;
+    }
+
+    private static void writeSwitches(FriendlyByteBuf buffer, Set<TestSwitch> switches) {
+        EnumSet<TestSwitch> those = EnumSet.noneOf(TestSwitch.class);
+        those.addAll(switches);
+        buffer.writeEnumSet(those, TestSwitch.class);
     }
 }

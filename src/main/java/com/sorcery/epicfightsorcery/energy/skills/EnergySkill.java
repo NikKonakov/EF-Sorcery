@@ -87,7 +87,17 @@ public enum EnergySkill {
     /** A variation of the Ricochet: the shot flies back as three needles. At the price of the Ricochet. */
     SCATTER("Scatter", SkillVariation.SCATTER, SorceryConfig.ENERGY_SKILLS.scatterOn, SorceryConfig.ENERGY_SKILLS.ricochetPrice),
     /** A ring on the ground that parries once for him and keeps harmful effects off him while he stands in it ({@link WardingRing}). */
-    WARDING_RING("Warding ring", SkillNode.WARDING_RING, SorceryConfig.ENERGY_SKILLS.wardingRingOn, SorceryConfig.ENERGY_SKILLS.wardingRingPrice);
+    WARDING_RING("Warding ring", SkillNode.WARDING_RING, SorceryConfig.ENERGY_SKILLS.wardingRingOn, SorceryConfig.ENERGY_SKILLS.wardingRingPrice),
+    /** A quick tap of the energy key melts cursed energy into a cell of Focus ({@link EnergySurge}). */
+    ENERGY_SURGE("Energy surge", SkillNode.ENERGY_SURGE, SorceryConfig.ENERGY_SKILLS.energySurgeOn, SorceryConfig.ENERGY_SKILLS.energySurgePrice),
+    /** A variation of the Energy Surge: the same tap burns the whole Focus for cursed energy. */
+    SURGE_BACK("Surge back", SkillVariation.SURGE_BACK, SorceryConfig.ENERGY_SKILLS.surgeBackOn, SorceryConfig.ENERGY_SKILLS.surgeBackPrice),
+    /** Standing still with both keys held: creepers near him lose their fuse and weak mobs stumble back ({@link CursedPresence}). */
+    CURSED_PRESENCE("Cursed presence", SkillNode.CURSED_PRESENCE, SorceryConfig.ENERGY_SKILLS.cursedPresenceOn, SorceryConfig.ENERGY_SKILLS.cursedPresencePrice),
+    /** A moment in which blasts and magic do little and nothing moves him ({@link CursedShroud}). */
+    CURSED_SHROUD("Cursed shroud", SkillNode.CURSED_SHROUD, SorceryConfig.ENERGY_SKILLS.cursedShroudOn, SorceryConfig.ENERGY_SKILLS.cursedShroudPrice),
+    /** He sees who is near through walls, and which way the nearest Cursed mob is ({@link CursedSense}). */
+    CURSED_SENSE("Cursed sense", SkillNode.CURSED_SENSE, SorceryConfig.ENERGY_SKILLS.cursedSenseOn, SorceryConfig.ENERGY_SKILLS.cursedSensePrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -164,7 +174,7 @@ public enum EnergySkill {
     public boolean isPartOfAnother() {
         return switch (this) {
             case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH, IMPLOSION, INSTANT_PULSE, BLAST_ESCAPE,
-                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY, ARROW_CATCH, SCATTER -> true;
+                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY, ARROW_CATCH, SCATTER, SURGE_BACK -> true;
             default -> false;
         };
     }

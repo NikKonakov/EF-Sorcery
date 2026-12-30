@@ -53,6 +53,7 @@ public final class SkillKey {
         boolean on = key.down(SorceryConfig.ENERGY.keyToggle.get());
         // A tap may be over before the tick is.
         StartedSkills.look(player);
+        CursedSense.onTheKeyDown(player);
         FightLog.note(player, on ? "Skill key: on. The next Zone, dash, dodge aside, block, parry, attack, held jump or special from standing is a skill." : "Skill key: off. Every move is plain.");
     }
 

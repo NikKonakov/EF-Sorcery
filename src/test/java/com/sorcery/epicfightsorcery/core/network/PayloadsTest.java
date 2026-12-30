@@ -34,6 +34,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelPayload;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.FxShape;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
@@ -114,7 +115,7 @@ class PayloadsTest {
         new Sent<>(new FlashLandedPayload(7, 300, Optional.empty(), 800, true, 460), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
-        new Sent<>(new TestPanelPayload(new TestPanel.Snapshot(true, List.of(), 1L, 2L, List.of("form slide focus"), null)),
+        new Sent<>(new TestPanelPayload(new TestPanel.Snapshot(true, List.of(), Set.of(TestSwitch.PIERCE), Set.of(TestSwitch.values()), List.of("form slide focus"), null)),
             TestPanelPayload.STREAM_CODEC),
         new Sent<>(new MenuCommandPayload("test focus"), MenuCommandPayload.STREAM_CODEC),
         new Sent<>(new MenuAnswerPayload("No dummy on Peaceful"), MenuAnswerPayload.STREAM_CODEC),

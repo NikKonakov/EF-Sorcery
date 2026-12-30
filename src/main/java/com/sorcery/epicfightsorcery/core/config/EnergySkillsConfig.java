@@ -180,6 +180,32 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue wardingRingSeconds;
     public final ModConfigSpec.DoubleValue wardingRingReach;
     public final ModConfigSpec.DoubleValue wardingRingRestSeconds;
+    public final ModConfigSpec.BooleanValue energySurgeOn;
+    public final EnergyPrice energySurgePrice;
+    public final ModConfigSpec.DoubleValue energySurgeCells;
+    public final ModConfigSpec.DoubleValue energySurgeRestSeconds;
+    public final ModConfigSpec.BooleanValue surgeBackOn;
+    public final EnergyPrice surgeBackPrice;
+    public final ModConfigSpec.DoubleValue surgeBackPoints;
+    public final ModConfigSpec.BooleanValue cursedPresenceOn;
+    public final EnergyPrice cursedPresencePrice;
+    public final ModConfigSpec.DoubleValue cursedPresenceHoldSeconds;
+    public final ModConfigSpec.DoubleValue cursedPresenceReach;
+    public final ModConfigSpec.DoubleValue cursedPresenceSeconds;
+    public final ModConfigSpec.DoubleValue cursedPresenceBlocks;
+    public final ModConfigSpec.DoubleValue cursedPresenceMostHealth;
+    public final ModConfigSpec.DoubleValue cursedPresenceRestSeconds;
+    public final ModConfigSpec.BooleanValue cursedShroudOn;
+    public final EnergyPrice cursedShroudPrice;
+    public final ModConfigSpec.DoubleValue cursedShroudSeconds;
+    public final ModConfigSpec.DoubleValue cursedShroudDamage;
+    public final ModConfigSpec.DoubleValue cursedShroudDamagePerCell;
+    public final ModConfigSpec.DoubleValue cursedShroudRestSeconds;
+    public final ModConfigSpec.BooleanValue cursedSenseOn;
+    public final EnergyPrice cursedSensePrice;
+    public final ModConfigSpec.DoubleValue cursedSenseSeconds;
+    public final ModConfigSpec.DoubleValue cursedSenseReach;
+    public final ModConfigSpec.DoubleValue cursedSenseTraceReach;
 
     EnergySkillsConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -687,6 +713,91 @@ public final class EnergySkillsConfig {
         wardingRingRestSeconds = file.track(builder
             .comment("Seconds until he can draw the next one, from the moment this one is drawn.")
             .defineInRange("wardingRingRestSeconds", 14.0, 0.0, 600.0));
+        builder.pop();
+
+        builder.comment("The Energy surge: with the skill key a quick tap of the energy key turns cursed energy into Focus.").push("energySurge");
+        energySurgeOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("energySurgeOn", true));
+        energySurgePrice = price(file, "energySurge", 25.0,
+            "Its price in cursed energy.");
+        energySurgeCells = file.track(builder
+            .comment("Cells of Focus it gives.")
+            .defineInRange("energySurgeCells", 1.0, 0.0, 10.0));
+        energySurgeRestSeconds = file.track(builder
+            .comment("Seconds until the next one, in both directions.")
+            .defineInRange("energySurgeRestSeconds", 4.0, 0.0, 600.0));
+        surgeBackOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this variation.")
+            .define("surgeBackOn", true));
+        surgeBackPrice = price(file, "surgeBack", 0.0,
+            "Its price in cursed energy.");
+        surgeBackPoints = file.track(builder
+            .comment("Its variation Surge back: cursed energy for each cell of Focus it burns. It burns the whole Focus.")
+            .defineInRange("surgeBackPoints", 20.0, 0.0, 1000.0));
+        builder.pop();
+
+        builder.comment("The Cursed presence: he stands still with the skill key on and holds the energy key. Creepers near him lose their fuse, weak mobs stumble back. No damage.").push("cursedPresence");
+        cursedPresenceOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("cursedPresenceOn", true));
+        cursedPresencePrice = price(file, "cursedPresence", 20.0,
+            "Its price in cursed energy.");
+        cursedPresenceHoldSeconds = file.track(builder
+            .comment("Seconds he has to hold the energy key.")
+            .defineInRange("cursedPresenceHoldSeconds", 0.5, 0.0, 5.0));
+        cursedPresenceReach = file.track(builder
+            .comment("How far it reaches, in blocks.")
+            .defineInRange("cursedPresenceReach", 5.0, 1.0, 16.0));
+        cursedPresenceSeconds = file.track(builder
+            .comment("Seconds in which they stumble and a creeper cannot swell.")
+            .defineInRange("cursedPresenceSeconds", 1.5, 0.1, 10.0));
+        cursedPresenceBlocks = file.track(builder
+            .comment("How far a weak mob is pushed back, in blocks.")
+            .defineInRange("cursedPresenceBlocks", 2.0, 0.0, 8.0));
+        cursedPresenceMostHealth = file.track(builder
+            .comment("Only a mob with no more health than this when it is unhurt stumbles.")
+            .defineInRange("cursedPresenceMostHealth", 20.0, 1.0, 1000.0));
+        cursedPresenceRestSeconds = file.track(builder
+            .comment("Seconds until the next one.")
+            .defineInRange("cursedPresenceRestSeconds", 20.0, 0.0, 600.0));
+        builder.pop();
+
+        builder.comment("The Cursed shroud: he sneaks with the skill key on. For a moment blasts and magic do little to him and nothing moves him.").push("cursedShroud");
+        cursedShroudOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("cursedShroudOn", true));
+        cursedShroudPrice = price(file, "cursedShroud", 25.0,
+            "Its price in cursed energy.");
+        cursedShroudSeconds = file.track(builder
+            .comment("Seconds it lasts.")
+            .defineInRange("cursedShroudSeconds", 0.8, 0.1, 10.0));
+        cursedShroudDamage = file.track(builder
+            .comment("The share of the damage of a blast or of magic that still reaches him: 0.25 = a quarter.")
+            .defineInRange("cursedShroudDamage", 0.25, 0.0, 1.0));
+        cursedShroudDamagePerCell = file.track(builder
+            .comment("So much damage kept off gives one cell of Focus. 0 = none.")
+            .defineInRange("cursedShroudDamagePerCell", 8.0, 0.0, 1000.0));
+        cursedShroudRestSeconds = file.track(builder
+            .comment("Seconds until the next one.")
+            .defineInRange("cursedShroudRestSeconds", 15.0, 0.0, 600.0));
+        builder.pop();
+
+        builder.comment("The Cursed sense: two quick taps of the skill key show him who is near through walls, and the way to the nearest Cursed mob.").push("cursedSense");
+        cursedSenseOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("cursedSenseOn", true));
+        cursedSensePrice = price(file, "cursedSense", 10.0,
+            "Its price in cursed energy.");
+        cursedSenseSeconds = file.track(builder
+            .comment("Seconds he sees them.")
+            .defineInRange("cursedSenseSeconds", 3.0, 0.5, 60.0));
+        cursedSenseReach = file.track(builder
+            .comment("How far he sees through walls, in blocks. The sixteen nearest are shown.")
+            .defineInRange("cursedSenseReach", 24.0, 1.0, 64.0));
+        cursedSenseTraceReach = file.track(builder
+            .comment("How far away the nearest Cursed mob may be to show him the way, in blocks.")
+            .defineInRange("cursedSenseTraceReach", 64.0, 0.0, 128.0));
         builder.pop();
 
         builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when it is let go. The longer it is held,",

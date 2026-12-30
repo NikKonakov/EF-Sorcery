@@ -70,4 +70,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | Energy prices: a flash inside a running Zone gives no energy back, only the one that opens it. Right so? And are the prices of the variations about right as you play? | [477](decisions/401-500.md) |
 | Balance numbers: a punch at Lag is now worth less than the 3.75 of before and grows to it with the steps. Do specials and second impacts that grow with it feel right, or should only plain punches grow? | [478](decisions/401-500.md) |
 | Stamina: every special without Focus costs some now, and the bar grows from 15 to 20. Is a fight at Lag still quick enough, and is any special in the wrong one of the three price groups? | [479](decisions/401-500.md) |
+| Four new skills: the energy key does two things with the skill key (tap = Energy Surge, hold in place = Cursed Presence), and Cursed Sense is a double tap of the skill key. Do they ever come when you meant something else? | [480](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

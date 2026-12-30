@@ -107,7 +107,8 @@ final class TestPlayers {
     /** A Sorcerer with the skills of the tree. Not with four of them, which come without being asked and would decide tests about something else. */
     static void hasHisSkills(ServerPlayer player) {
         SorceryPlayers.get(player).setSkillTree(SkillTree.whole().without(SkillNode.RUBBLE_CHUNK).without(SkillNode.REBOUND).without(SkillNode.BORROWED_TIME)
-            .without(SkillNode.WARDING_RING));
+            .without(SkillNode.WARDING_RING)
+            .without(SkillNode.ENERGY_SURGE).without(SkillNode.CURSED_PRESENCE).without(SkillNode.CURSED_SHROUD).without(SkillNode.CURSED_SENSE));
     }
 
     /**
