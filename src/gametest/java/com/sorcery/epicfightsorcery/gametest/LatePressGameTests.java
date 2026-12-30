@@ -77,8 +77,8 @@ public final class LatePressGameTests {
     @GameTest(template = "empty")
     public static void everySpecialTakesAPressUntilItsBlow(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (SpecialMove move : new SpecialMove[] {SpecialMove.FLYING_KICK, SpecialMove.SHOULDER_SHOVE}) {
-            FightingStyle style = move == SpecialMove.FLYING_KICK ? FightingStyle.DIVERGENT : FightingStyle.BRACED;
+        for (SpecialMove move : new SpecialMove[] {SpecialMove.FLYING_KICK, SpecialMove.CHASE_LOW}) {
+            FightingStyle style = move == SpecialMove.FLYING_KICK ? FightingStyle.DIVERGENT : FightingStyle.FOLDING;
             FormFight late = fight(helper, style);
             pressesAt(late, move, EARLY);
             late.isOver(move + ", pressed in the middle", late.impacts() == 1 && TestPlayers.paid(late.focus(), 1), wrong);

@@ -699,9 +699,8 @@ class SorceryConfigTest {
         keys.put("strengthened.throwUpBlocks", 2.2);
         keys.put("strengthened.heapBlocks", 1.3);
         keys.put("strengthened.shotCrackBlocks", 12.0);
-        keys.put("strengthened.craterSeconds", 4.0);
+        keys.put("strengthened.geyserSeconds", 0.6);
         keys.put("strengthened.craterBlocks", 2.0);
-        keys.put("strengthened.craterSlowness", 3);
         keys.put("strengthened.topFindsBlocks", 6.0);
         keys.put("strengthened.longLeapBlocks", 12.0);
         keys.put("strengthened.zoneShadowBlocks", 16.0);

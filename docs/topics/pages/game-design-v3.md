@@ -271,9 +271,9 @@ Put aside: Cartwheel Kick.
 | Dropkick | Running | Neutral only | Throws far; breaks a block | Cannonball Kick: the enemy flies into others. Alone: second impact | Yes |
 | Lariat | In the air | Neutral only | Fells all in front | Onto the Head: onto a head, then the elbow straight down | No |
 | Elbow Drop | After a long fall | Neutral only | The higher, the harder | Earthquake Drop: one stays down, the others fly up | No |
-| Shoulder Shove | After a hit | Ends | Throws, they keep standing; at a wall a long stun | Second impact | No |
+| Shoulder Shove | After a hit | Ends | Throws, they keep standing; at a wall a long stun | Battering Shove: the enemy flies into others | Yes |
 | Side Sweep | After a hit, with left or right | Goes on; ends out of a dodge | Throws all to that side; in a series the target stays. Rests | Raking Sweep: rakes them into one heap | No |
-| Hammer | After the last hit | Ends | Into the floor; goes through a block | Crater Hammer: the crater stays and slows | Yes |
+| Hammer | After the last hit | Ends | Into the floor; goes through a block | Crater Hammer: stone shoots up out of the crater | Yes |
 | Brace and Answer | Sneak | Waits | A blow hurts but cannot move him; he answers twice as hard. Rests | Cracking Answer: answers a shot with a crack in the ground | Yes |
 | Zone Roller (Zone special) | Running, in the Zone | Neutral only | Shoulder first through all ahead | | Yes, without Focus |
 

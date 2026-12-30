@@ -206,7 +206,7 @@ public record SpecialCard(SpecialMove move, FightingStyle style, Set<Situation> 
                 .cover(Form.ORDINARY, SpecialHit.ELBOW_DROP, Untouchable.WHEN_THE_PART_BEFORE_HIT).turnsWithFocus(3).done();
             // The author, of the Hammer: "it is in the series".
             case HAMMER -> powerhouse(move).effort(Effort.MEDIUM).after(Held.NONE, Opening.LAST).focus(Focus.FAST).turnsWithFocus(2).done();
-            case SHOULDER_SHOVE -> powerhouse(move).effort(Effort.MEDIUM).after(Held.NONE, Opening.COMBO).focus(Focus.FAST).done();
+            case SHOULDER_SHOVE -> powerhouse(move).effort(Effort.MEDIUM).after(Held.NONE, Opening.COMBO).focus(Focus.FAST).turnsWithFocus(2).done();
             case SIDE_SWEEP -> powerhouse(move).effort(Effort.LIGHT).toASide(Opening.COMBO).extendsAfter(Opening.COMBO).focus(Focus.FAST).rests()
                 .turnsWithFocus(2).done();
             case BRACE_ANSWER -> powerhouse(move).effort(Effort.MEDIUM).after(Held.SNEAK, Opening.COMBO).focus(Focus.WAITS).rests()

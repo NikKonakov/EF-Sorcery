@@ -32,9 +32,8 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue throwUpBlocks;
     public final ModConfigSpec.DoubleValue heapBlocks;
     public final ModConfigSpec.DoubleValue shotCrackBlocks;
-    public final ModConfigSpec.DoubleValue craterSeconds;
+    public final ModConfigSpec.DoubleValue geyserSeconds;
     public final ModConfigSpec.DoubleValue craterBlocks;
-    public final ModConfigSpec.IntValue craterSlowness;
 
     public final ModConfigSpec.DoubleValue topFindsBlocks;
     public final ModConfigSpec.DoubleValue longLeapBlocks;
@@ -119,7 +118,7 @@ public final class StrengthenedConfig {
             .comment("With Focus the Brawler waits in that stance, and the Powerhouse braced, for so many seconds longer than without.")
             .defineInRange("stanceWaitsSeconds", 1.5, 0.0, 5.0));
         throwUpBlocks = file.track(builder
-            .comment("The Powerhouse's Elbow Drop: the floor throws everybody around him so many blocks up. From more than three the landing hurts them too.")
+            .comment("The Powerhouse's Elbow Drop and the stone after his Hammer: the floor throws them so many blocks up. From more than three the landing hurts them too.")
             .defineInRange("throwUpBlocks", 2.2, 0.0, 8.0));
         heapBlocks = file.track(builder
             .comment("The Powerhouse's Side Sweep: he rakes everybody it has passed into a heap that lies so many blocks in front of him.")
@@ -128,15 +127,12 @@ public final class StrengthenedConfig {
             .comment("The Powerhouse braced: the crack in the floor gets to whoever has shot at him when that one is no further away than this.",
                 "Further away the shot hits him, he does not answer, and nothing is taken.")
             .defineInRange("shotCrackBlocks", 12.0, 3.0, 24.0));
-        craterSeconds = file.track(builder
-            .comment("The Powerhouse's Hammer: the crater stays for so many seconds.")
-            .defineInRange("craterSeconds", 4.0, 0.5, 20.0));
+        geyserSeconds = file.track(builder
+            .comment("The Powerhouse's Hammer: so many seconds after his fists the stone shoots up out of the crater.")
+            .defineInRange("geyserSeconds", 0.6, 0.0, 3.0));
         craterBlocks = file.track(builder
-            .comment("How far from its middle enemies are slow in it.")
+            .comment("How far from the middle of the crater it takes enemies along.")
             .defineInRange("craterBlocks", 2.0, 0.5, 8.0));
-        craterSlowness = file.track(builder
-            .comment("The level of the slowness in it. Each one takes 15 % of the speed.")
-            .defineInRange("craterSlowness", 3, 1, 6));
         topFindsBlocks = file.track(builder
             .comment("The Trickster's Spinning Top: it travels when an enemy is no further ahead of him than this. With nobody there it spins on the spot,",
                 "with the late second impact.")
