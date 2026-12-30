@@ -664,6 +664,8 @@ final class ClientCheckStory {
     /** A plain jump and two pushes off the air, one with each leg, with the real keys: a new press of the jump key each time. */
     private void airPushes() {
         stands(0);
+        // The Air master has a third push, and both legs have shown theirs by then.
+        check.command("sorcery test airmaster");
         // Whoever was teleported hangs in the air for a tick, and nobody jumps there.
         check.pause(SECOND / 2);
         check.hold(SkillKeyClient.KEY);
