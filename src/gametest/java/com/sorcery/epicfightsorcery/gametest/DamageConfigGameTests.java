@@ -21,6 +21,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.Outburst;
 import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -247,6 +248,7 @@ public final class DamageConfigGameTests {
             compare(book, "the Rubble, " + form.shownName(), lostTo(helper, data, mob -> Rubble.meets(stone, player, mob)),
                 book.number(form.damage().path()), wrong);
         }
+        compare(book, "the energy of an Outburst", lostTo(helper, data, mob -> Outburst.energyHurts(player, mob)), book.number(DamageKey.OUTBURST_ENERGY.path()), wrong);
 
         // Loot in the hand is still a fist (FocusCharge.carrierOf), so the same numbers count.
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ROTTEN_FLESH));

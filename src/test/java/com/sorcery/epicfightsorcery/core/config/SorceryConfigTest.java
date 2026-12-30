@@ -107,11 +107,14 @@ class SorceryConfigTest {
         keys.put("energySkills.thorns.thornsShare", 0.25);
         keys.put("energySkills.thorns.thornsParryFactor", 2.0);
         keys.put("energySkills.thorns.thornsMost", 6.0);
+        keys.put("energySkills.thorns.thornsParryKills", true);
+        keys.put("energySkills.thorns.thornsFlinchSeconds", 0.15);
         keys.put("energySkills.breakFree.breakFreeOn", true);
-        keys.put("energySkills.breakFree.breakFreePrice", 0.33);
+        keys.put("energySkills.breakFree.breakFreePrice", 0.3);
         keys.put("energySkills.breakFree.breakFreeRestSeconds", 30.0);
         keys.put("energySkills.breakFree.breakFreeMinStunSeconds", 0.4);
         keys.put("energySkills.breakFree.breakFreeSteadySeconds", 1.0);
+        keys.put("energySkills.breakFree.breakFreeInTheAir", true);
         keys.put("energySkills.quickLegs.quickLegsOn", true);
         keys.put("energySkills.quickLegs.quickLegsPrice", 0.15);
         keys.put("energySkills.quickLegs.quickLegsBlocks", 1.6);
@@ -134,12 +137,14 @@ class SorceryConfigTest {
         keys.put("energySkills.ricochet.ricochetOn", true);
         keys.put("energySkills.ricochet.ricochetPrice", 0.1);
         keys.put("energySkills.ricochet.ricochetReach", 16.0);
+        keys.put("energySkills.ricochet.ricochetShooterReach", 48.0);
         keys.put("energySkills.pierce.pierceOn", true);
         keys.put("energySkills.pierce.piercePrice", 0.01);
         keys.put("energySkills.pierce.pierceShare", 0.2);
         keys.put("energySkills.pierce.pierceMost", 4.0);
         keys.put("energySkills.pierce.pierceReach", 2.0);
         keys.put("energySkills.pierce.pierceTargets", 3);
+        keys.put("energySkills.pierce.pierceFlinchSeconds", 0.25);
         keys.put("energySkills.rubble.rubbleOn", true);
         keys.put("energySkills.rubble.rubblePrice", 0.33);
         keys.put("energySkills.rubble.rubbleChunkPriceTimes", 1.5);
@@ -149,7 +154,10 @@ class SorceryConfigTest {
         keys.put("energySkills.rubble.rubbleWidestFrom", 8.0);
         keys.put("energySkills.rubble.rubbleStunSeconds", 2.0);
         keys.put("energySkills.rubble.rubblePushBlocks", 1.2);
+        keys.put("energySkills.rubble.rubbleDropReach", 4.0);
+        keys.put("energySkills.rubble.rubbleDropStunSeconds", 1.0);
         keys.put("energySkills.rebound.reboundOn", true);
+        keys.put("energySkills.rebound.reboundNeedsKey", true);
         keys.put("energySkills.rebound.reboundPrice", 0.2);
         keys.put("energySkills.rebound.reboundBlocks", 2.5);
         keys.put("energySkills.rebound.reboundSpeed", 5.0);
@@ -160,6 +168,7 @@ class SorceryConfigTest {
         keys.put("energySkills.rebound.reboundAgainSeconds", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeOn", true);
         keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
+        keys.put("energySkills.borrowedTime.borrowedTimeShots", true);
         keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);
         keys.put("energySkills.borrowedTime.borrowedTimeSameEnemySeconds", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeHealth", 4.0);
@@ -339,7 +348,7 @@ class SorceryConfigTest {
         keys.put("style.dodgeRestTimes", 1.0);
         keys.put("style.answerSeconds", null);
         // First "a quarter of a second"; with the sign of the Zone his yes to 0.4, because whoever waits for the sign came too late.
-        keys.put("style.answerAfterBlockSeconds", 0.4);
+        keys.put("style.answerAfterBlockSeconds", 0.6);
         // The Punish. The numbers are first guesses.
         keys.put("style.punish.punishReach", null);
         keys.put("style.punish.punishFlinchSeconds", null);

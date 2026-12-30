@@ -17,6 +17,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -36,8 +37,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * He is not out of reach meanwhile (the author: "nobody runs untouchable into a crowd and comes back alive"): a blow of an
  * enemy does not kill him, but it adds a blow to what he owes. Owed three, took one, owes four. One enemy adds one a second at most.
  * <p>
- * Only a blow by the own hand of somebody who is still alive starts a debt, somebody he can strike back: a fall, lava, a
- * shot and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
+ * Only a blow by the own hand of somebody who is still alive starts a debt, or his arrow or trident: somebody he can strike back. A fall, lava,
+ * a fireball and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
  * Leaving the game with a debt open lets it fall due.
  * <p>
  * What is seen of it: a ring of blocks round his feet that goes out with his bar, a blade over the creditor for each blow that is
@@ -116,6 +117,12 @@ public final class BorrowedTime {
         }
     }
 
+    /** A blow of his own hand, or an arrow or a trident of his: an archer can be reached before the bar is empty. */
+    private static boolean isHisOwn(DamageSource blow, LivingEntity creditor) {
+        return blow.getDirectEntity() == creditor
+            || SorceryConfig.ENERGY_SKILLS.borrowedTimeShots.get() && blow.getDirectEntity() instanceof AbstractArrow;
+    }
+
     /**
      * Server. This blow is about to kill him: does he get borrowed time? If so he stands, the debt hangs and his bar begins
      * to run down. Nothing is taken at once, but the bar has to hold a second of that time: with less the blow kills as ever,
@@ -124,8 +131,8 @@ public final class BorrowedTime {
     public static boolean borrows(ServerPlayer player, DamageSource blow) {
         if (fallingDue || !EnergySkill.BORROWED_TIME.has(player) || debtOf(player).runs() || restLeft(player) > 0
                 || !(blow.getEntity() instanceof LivingEntity creditor) || creditor == player || !creditor.isAlive()
-                // A blow of his own hand, as it was shown to the author: a shot comes from somebody out of reach, and whoever blew up is gone.
-                || blow.getDirectEntity() != creditor || blow.is(DamageTypeTags.IS_EXPLOSION)
+                // Whoever blew up is gone, so an explosion has no creditor.
+                || !isHisOwn(blow, creditor) || blow.is(DamageTypeTags.IS_EXPLOSION)
                 || !EnergySkill.BORROWED_TIME.canPay(player)) {
             return false;
         }

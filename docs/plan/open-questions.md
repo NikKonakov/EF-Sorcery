@@ -61,4 +61,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | The timed hit: blue fire as built, or the glass? | [449](decisions/401-500.md) |
 | Should the F7 screen get the frame of the book? | [100](decisions/001-100.md) |
 | The skill tree: is an empty tree right for a player who had every skill until now, or should he keep them? Should a variation chosen for the first time cost levels? | [468, 469](decisions/401-500.md) |
+| The older skills after their repair: is a parry with Thorns too strong now that it kills, and should Breaking free in the air drop him on the spot or carry him back a little? | [471](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

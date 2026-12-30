@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -34,7 +35,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * Breaking free (the author: "the quick recovery will do, but it needs a cooldown, half a
  * minute for example, so that it is no free card out of every situation"): the dodge key in a stun or on the floor puts a
  * Sorcerer back into the fight for a part of his bar. Standing he goes straight into the dodge he asked for; lying he
- * kips up. For a moment afterwards no blow stuns him again, though it still hurts. Then the skill rests.
+ * kips up; in the air he treads on it and his flight ends there. For a moment afterwards no blow stuns him again, though it still hurts. Then the skill rests.
  * <p>
  * Only the stuns named in {@link #stuns} can be broken. Every other clip that holds a player is a grab of something
  * big, such as a boss: it does not let go for cursed energy. While the picture of a Black Flash holds him nothing can be
@@ -66,8 +67,8 @@ public final class BreakFree {
 
     private static boolean canBeBroken(PlayerPatch<?> patch, int lateBy) {
         Player player = patch.getOriginal();
-        if (!EnergySkill.BREAK_FREE.has(player) || !patch.isEpicFightMode() || !player.isAlive() || player.isSpectator() || !player.onGround()
-                || player.isPassenger() || player.isInWater() || player.onClimbable() || FlashHold.isHeld(player)) {
+        if (!EnergySkill.BREAK_FREE.has(player) || !patch.isEpicFightMode() || !player.isAlive() || player.isSpectator()
+                || !player.onGround() && !isThrown(player) || player.isPassenger() || player.isInWater() || player.onClimbable() || FlashHold.isHeld(player)) {
             return false;
         }
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);
@@ -79,6 +80,11 @@ public final class BreakFree {
         int shortest = EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.breakFreeMinStunSeconds.get());
         return stuns().anyMatch(stun -> stun.registryName().toString().equals(clip))
             && ticksOfClip(playing) >= Math.max(1, shortest - lateBy);
+    }
+
+    /** In the air he can break free of what threw him. With wings or creative flight no throw carries him. */
+    private static boolean isThrown(Player player) {
+        return SorceryConfig.ENERGY_SKILLS.breakFreeInTheAir.get() && !player.isFallFlying() && !player.getAbilities().flying;
     }
 
     private static int ticksOfClip(AnimationPlayer playing) {
@@ -129,10 +135,11 @@ public final class BreakFree {
             FightLog.note(player, "Breaking free rests for " + NumberText.oneDecimal(NumberText.inSeconds(restLeft(player))) + " s more.");
             return false;
         }
+        boolean flies = !player.onGround();
         // At the end of a fall he is half up already and dodges like whoever stands.
         boolean lies = patch.getEntityState().knockDown() && ticksOfClip(patch.getAnimator().getPlayerFor(null)) > RISES_BY_HIMSELF;
         SkillContainer dodge = patch.getSkill(SkillSlots.DODGE);
-        if (!lies && !(dodge.getSkill() instanceof DodgeSkill)) {
+        if (!flies && !lies && !(dodge.getSkill() instanceof DodgeSkill)) {
             return false;
         }
         if (!EnergySkill.BREAK_FREE.pay(player)) {
@@ -146,7 +153,15 @@ public final class BreakFree {
         }
         SpecialFx.brokeFree(player, steady);
         EnergyVoice.burstsOut(player);
-        if (lies) {
+        if (flies) {
+            // The dodge clips slide over a floor and there is none: his flight ends here, and he comes down on his feet.
+            // A push he had asked for before the blow is off: the picture is the same and would bring it.
+            CursedJump.state(player).takesThePush();
+            patch.playAnimationSynchronized(SorceryBodyClips.AIR_PUSH_RIGHT, 0.0F);
+            player.setDeltaMovement(Vec3.ZERO);
+            player.resetFallDistance();
+            CursedJump.tellHisClient(player);
+        } else if (lies) {
             patch.playAnimationSynchronized(SorceryBodyClips.KIP_UP, 0.0F);
         } else {
             // Past the question whether he may use a skill now, and without its price in stamina.
@@ -164,6 +179,6 @@ public final class BreakFree {
     static String panelWords(ServerPlayer player) {
         int rest = restLeft(player);
         return rest > 0 ? "rests " + NumberText.oneDecimal(NumberText.inSeconds(rest)) + " s more"
-            : EnergySkill.BREAK_FREE.canPay(player) ? "ready: the dodge key in a stun or on the floor" : "too little energy";
+            : EnergySkill.BREAK_FREE.canPay(player) ? "ready: the dodge key in a stun, in the air or on the floor" : "too little energy";
     }
 }

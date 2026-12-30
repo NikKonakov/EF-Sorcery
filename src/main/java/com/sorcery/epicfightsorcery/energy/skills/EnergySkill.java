@@ -111,7 +111,7 @@ public enum EnergySkill {
 
     /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */
     public boolean comesWithTheKey() {
-        return this != BREAK_FREE && this != REBOUND && this != BORROWED_TIME;
+        return this != BREAK_FREE && this != BORROWED_TIME;
     }
 
     /** Does it only change another skill, whose line in the book is enough for both? */

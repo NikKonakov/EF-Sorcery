@@ -127,7 +127,7 @@ public final class AirPushes {
     public static void meetsTheAir(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         CursedJumpState state = CursedJump.state(player);
-        if (player.onGround() || !CursedEnergy.spend(player, price(), "Push off the air")) {
+        if (!state.takesThePush() || player.onGround() || !CursedEnergy.spend(player, price(), "Push off the air")) {
             return;
         }
         double blocks = SorceryConfig.ENERGY_SKILLS.airPushBlocks.get();

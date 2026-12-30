@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Damage in a player's name that is no blow of his: a skill of cursed energy hurts somebody and leaves everything else about him as it was.
- * The {@link Thorns}, {@link Pierce} and the stone of the {@link Rubble} hurt this way; what else the stone does it does afterwards. Each has a damage type of its own, so it fills no Focus, gives no
+ * The {@link Thorns}, {@link Pierce}, the energy of an {@link Outburst} and the stone of the {@link Rubble} hurt this way; what else the stone does it does afterwards. Each has a damage type of its own, so it fills no Focus, gives no
  * cursed energy and counts for no step of the style ({@code combat/rules/MeleeHits}); the types stand in vanilla's tag
  * {@code no_knockback}, and a plain damage source brings no stun of Epic Fight's.
  */

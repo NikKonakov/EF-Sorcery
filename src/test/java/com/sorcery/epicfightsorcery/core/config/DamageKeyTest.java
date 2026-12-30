@@ -60,6 +60,7 @@ class DamageKeyTest {
             assertEquals(3.6, profile.damage(DamageKey.WEAPON_ENERGY) * profile.damage(DamageKey.WEAPON_SHARE), CLOSE);
             assertEquals(12.0, profile.damage(DamageKey.RUBBLE_BLOCK), CLOSE);
             assertEquals(18.0, profile.damage(DamageKey.RUBBLE_CHUNK), CLOSE);
+            assertEquals(3.0, profile.damage(DamageKey.OUTBURST_ENERGY), CLOSE);
             assertEquals(1.875, start(profile, FightingStyle.BRACED, DamageKey.LAST_HIT_SPLASH), CLOSE);
             // Half of the ram that meets him at once.
             assertEquals(4.6875 * 0.55, start(profile, FightingStyle.BRACED, DamageKey.RAM_LATE), CLOSE);
@@ -156,6 +157,26 @@ class DamageKeyTest {
         assertEquals(false, file.<Boolean>get("energySkills.rebound.reboundOn"));
     }
 
+    /** Two start values have changed. Who never touched them gets the new ones; what somebody has set himself, or sets later, stays. */
+    @Test
+    void anUntouchedStartValueFollowsTheNewOne() {
+        CommentedConfig file = CommentedConfig.inMemory();
+        file.set("style.answerAfterBlockSeconds", 0.4);
+        file.set("energySkills.breakFree.breakFreePrice", 0.33);
+        OldConfigKeys.bringOver(file);
+        assertEquals(0.6, file.<Double>get("style.answerAfterBlockSeconds"), CLOSE);
+        assertEquals(0.3, file.<Double>get("energySkills.breakFree.breakFreePrice"), CLOSE);
+
+        CommentedConfig own = CommentedConfig.inMemory();
+        own.set("style.answerAfterBlockSeconds", 0.5);
+        OldConfigKeys.bringOver(own);
+        assertEquals(0.5, own.<Double>get("style.answerAfterBlockSeconds"), CLOSE);
+        SorceryConfig.SPEC.correct(own);
+        own.set("style.answerAfterBlockSeconds", 0.4);
+        OldConfigKeys.bringOver(own);
+        assertEquals(0.4, own.<Double>get("style.answerAfterBlockSeconds"), CLOSE, "somebody has set the old value on purpose");
+    }
+
     /** The numbers nothing asks for yet have a section of their own, and keep what somebody has set. */
     @Test
     void whatIsNotUsedYetMovesWithItsValue() {
@@ -200,7 +221,7 @@ class DamageKeyTest {
     void onlyTheOrdinaryHitsHadNoNumberBefore() {
         int lateHalfOfTheRam = 1;
         List<DamageKey> cameLater = List.of(DamageKey.HEEL_OTHERS_SHARE, DamageKey.BURST_OTHERS_SHARE, DamageKey.STORM_OTHERS_SHARE,
-            DamageKey.RUBBLE_BLOCK, DamageKey.RUBBLE_CHUNK);
+            DamageKey.RUBBLE_BLOCK, DamageKey.RUBBLE_CHUNK, DamageKey.OUTBURST_ENERGY);
         Map<String, DamageKey> places = new LinkedHashMap<>(OldConfigKeys.places());
         List<DamageKey> fresh = DamageKey.all().stream().filter(key -> !places.containsValue(key) && !cameLater.contains(key)).toList();
         assertEquals(FightingStyle.values().length * OrdinaryHit.values().length + lateHalfOfTheRam, fresh.size(), fresh.toString());

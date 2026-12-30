@@ -26,12 +26,15 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue thornsShare;
     public final ModConfigSpec.DoubleValue thornsParryFactor;
     public final ModConfigSpec.DoubleValue thornsMost;
+    public final ModConfigSpec.BooleanValue thornsParryKills;
+    public final ModConfigSpec.DoubleValue thornsFlinchSeconds;
 
     public final ModConfigSpec.BooleanValue breakFreeOn;
     public final ModConfigSpec.DoubleValue breakFreePrice;
     public final ModConfigSpec.DoubleValue breakFreeRestSeconds;
     public final ModConfigSpec.DoubleValue breakFreeMinStunSeconds;
     public final ModConfigSpec.DoubleValue breakFreeSteadySeconds;
+    public final ModConfigSpec.BooleanValue breakFreeInTheAir;
 
     public final ModConfigSpec.BooleanValue quickLegsOn;
     public final ModConfigSpec.DoubleValue quickLegsPrice;
@@ -57,6 +60,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.BooleanValue ricochetOn;
     public final ModConfigSpec.DoubleValue ricochetPrice;
     public final ModConfigSpec.DoubleValue ricochetReach;
+    public final ModConfigSpec.DoubleValue ricochetShooterReach;
 
     public final ModConfigSpec.BooleanValue pierceOn;
     public final ModConfigSpec.DoubleValue piercePrice;
@@ -64,6 +68,7 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue pierceMost;
     public final ModConfigSpec.DoubleValue pierceReach;
     public final ModConfigSpec.IntValue pierceTargets;
+    public final ModConfigSpec.DoubleValue pierceFlinchSeconds;
 
     public final ModConfigSpec.BooleanValue rubbleOn;
     public final ModConfigSpec.DoubleValue rubblePrice;
@@ -74,8 +79,11 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue rubbleWidestFrom;
     public final ModConfigSpec.DoubleValue rubbleStunSeconds;
     public final ModConfigSpec.DoubleValue rubblePushBlocks;
+    public final ModConfigSpec.DoubleValue rubbleDropReach;
+    public final ModConfigSpec.DoubleValue rubbleDropStunSeconds;
 
     public final ModConfigSpec.BooleanValue reboundOn;
+    public final ModConfigSpec.BooleanValue reboundNeedsKey;
     public final ModConfigSpec.DoubleValue reboundPrice;
     public final ModConfigSpec.DoubleValue reboundBlocks;
     public final ModConfigSpec.DoubleValue reboundSpeed;
@@ -87,6 +95,7 @@ public final class EnergySkillsConfig {
 
     public final ModConfigSpec.BooleanValue borrowedTimeOn;
     public final ModConfigSpec.DoubleValue borrowedTimePrice;
+    public final ModConfigSpec.BooleanValue borrowedTimeShots;
     public final ModConfigSpec.BooleanValue cursedJumpOn;
     public final ModConfigSpec.DoubleValue cursedJumpPrice;
     public final ModConfigSpec.DoubleValue cursedJumpLeastPrice;
@@ -118,7 +127,7 @@ public final class EnergySkillsConfig {
 
         builder.comment("The skills of cursed energy: what the violet bar is spent on. Every price is a share of the full bar, 0 to 1.",
             "All numbers are first values and not balanced yet. With too little energy a skill does not come, and nothing is taken.",
-            "Outburst, Thorns, the cursed dash, Ricochet, Pierce, the Rubble and the Redirect begin only with the skill key (mouse button 5 by default): it is a key of its own,",
+            "Outburst, Thorns, the cursed dash, Ricochet, Pierce, the Rubble, the Rebound and the Redirect begin only with the skill key (mouse button 5 by default): it is a key of its own,",
             "not the energy key, and with energyKey.toggle a press switches it on and the next press off.").push("energySkills");
         refillPauseSeconds = file.track(builder
             .comment("Seconds after a payment in which the bar does not refill by itself. Hits still fill it.")
@@ -136,7 +145,7 @@ public final class EnergySkillsConfig {
                 "one press feeds the guard until it comes down, and a blow in which the key was on at any time pierces. false = the key has to be held all the while.")
             .define("startedGoOn", true));
         builder.comment("Outburst: the Zone out of the block with the skill key on. It reaches further, and everybody it meets is thrown on his back: time to get away.",
-            "When it may come and its damage are the Zone's (style.guardZone).").push("outburst");
+            "When it may come and its blow are the Zone's (style.guardZone); the damage of the energy in it is outburstEnergy in the balance profile.").push("outburst");
         outburstOn = file.track(builder
             .comment("false = Sorcerers do not have this skill; the Zone is always the plain one.")
             .define("outburstOn", true));
@@ -157,8 +166,8 @@ public final class EnergySkillsConfig {
             .defineInRange("outburstRestSeconds", 10.0, 0.0, 600.0));
         builder.pop();
 
-        builder.comment("Thorns: with the skill key on, every blow the raised guard stops gives a part of itself back to whoever struck with his own hand. He is not pushed and not stunned,",
-            "and it never takes his last health. It is no blow of the player: no Focus, no energy, no progress.").push("thorns");
+        builder.comment("Thorns: with the skill key on, every blow the raised guard stops gives a part of itself back to whoever struck with his own hand. He flinches and is not pushed.",
+            "A block never takes his last health, a parry may. It is no blow of the player: no Focus, no energy, no progress.").push("thorns");
         thornsOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("thornsOn", true));
@@ -177,25 +186,35 @@ public final class EnergySkillsConfig {
         thornsMost = file.track(builder
             .comment("The most one blow gives back, in points of health (2 = one heart).")
             .defineInRange("thornsMost", 6.0, 0.0, 1000.0));
+        thornsParryKills = file.track(builder
+            .comment("true = the thorns of a parry may take the last health of whoever struck. A plain block always leaves him half a heart.")
+            .define("thornsParryKills", true));
+        thornsFlinchSeconds = file.track(builder
+            .comment("Seconds whoever struck flinches at the thorns. It breaks a series of his and is too short to be a free blow for the player. 0 = he does not.")
+            .defineInRange("thornsFlinchSeconds", 0.15, 0.0, 10.0));
         builder.pop();
 
-        builder.comment("Breaking free: the dodge key in a stun or on the floor. Standing he dodges out of it, lying he jumps to his feet. Then the skill rests.").push("breakFree");
+        builder.comment("Breaking free: the dodge key in a stun or on the floor. Standing he dodges out of it, lying he jumps to his feet,",
+            "in the air he catches himself. Then the skill rests.").push("breakFree");
         breakFreeOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("breakFreeOn", true));
         breakFreePrice = file.track(builder
-            .comment("Its price as a share of the full bar: 0.33 = a third.")
-            .defineInRange("breakFreePrice", 0.33, 0.0, 1.0));
+            .comment("Its price as a share of the full bar: 0.3 = three tenths.")
+            .defineInRange("breakFreePrice", 0.3, 0.0, 1.0));
         breakFreeRestSeconds = file.track(builder
             .comment("Seconds until he can break free again, so that it is no free card out of every situation. 0 = no rest.")
             .defineInRange("breakFreeRestSeconds", 30.0, 0.0, 3600.0));
         breakFreeMinStunSeconds = file.track(builder
-            .comment("Seconds the stun must still last. Below it the key does nothing, so that a flinch does not eat a third of the bar.",
+            .comment("Seconds the stun must still last. Below it the key does nothing, so that a flinch does not eat so much of the bar.",
                 "An ordinary blow of a mob stops a player for about 0.15 seconds, a heavy one for 0.75, a fall for 2.3.")
             .defineInRange("breakFreeMinStunSeconds", 0.4, 0.0, 10.0));
         breakFreeSteadySeconds = file.track(builder
             .comment("Seconds afterwards in which no blow stuns him again. The blows still hurt.")
             .defineInRange("breakFreeSteadySeconds", 1.0, 0.0, 10.0));
+        breakFreeInTheAir = file.track(builder
+            .comment("true = he can also break free while a blow has him in the air: his flight ends there and he comes down on his feet. false = only on the ground.")
+            .define("breakFreeInTheAir", true));
         builder.pop();
 
         builder.comment("Cursed dash: with the skill key on, the dash of a bare-hand style goes farther and is over sooner.",
@@ -265,8 +284,8 @@ public final class EnergySkillsConfig {
             .defineInRange("redirectStunSeconds", 0.6, 0.0, 10.0));
         builder.pop();
 
-        builder.comment("Ricochet: a parry of an arrow, or of something thrown like a snowball, with the skill key on sends it into the nearest enemy in front of him.",
-            "It is as fast as it came. Such a parry does not fill the Focus. With nobody there the shot goes aside and nothing is paid.").push("ricochet");
+        builder.comment("Ricochet: a parry of an arrow, of something thrown like a snowball, of a fireball or of a llama's spit with the skill key on sends it back to whoever shot it,",
+            "or, when he cannot be seen, into the nearest enemy in front. It is as fast as it came. With nobody there the shot goes aside and nothing is paid.").push("ricochet");
         ricochetOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("ricochetOn", true));
@@ -274,12 +293,15 @@ public final class EnergySkillsConfig {
             .comment("Its price for one shot that flies back, as a share of the full bar: 0.1 = a tenth.")
             .defineInRange("ricochetPrice", 0.1, 0.0, 1.0));
         ricochetReach = file.track(builder
-            .comment("Blocks to the farthest enemy it is sent to.")
+            .comment("Blocks to the farthest enemy it is sent to when the shooter himself cannot be reached.")
             .defineInRange("ricochetReach", 16.0, 0.0, 64.0));
+        ricochetShooterReach = file.track(builder
+            .comment("Blocks to the farthest shooter it is sent back to. It is more than ricochetReach, because a ghast shoots from far away. 0 = always the nearest enemy.")
+            .defineInRange("ricochetShooterReach", 48.0, 0.0, 128.0));
         builder.pop();
 
         builder.comment("Pierce: an ordinary attack with the skill key on goes through the enemy it hits, and the enemies beside him take a small share of it.",
-            "They are not pushed and not stunned, and it is no blow of the player: no Focus, no energy. With nobody beside him nothing is paid.").push("pierce");
+            "They flinch and are not pushed, and it is no blow of the player: no Focus, no energy. With nobody beside him nothing is paid.").push("pierce");
         pierceOn = file.track(builder
             .comment("false = Sorcerers do not have this skill.")
             .define("pierceOn", true));
@@ -298,6 +320,9 @@ public final class EnergySkillsConfig {
         pierceTargets = file.track(builder
             .comment("How many of them one blow scratches at most, the nearest first.")
             .defineInRange("pierceTargets", 3, 1, 64));
+        pierceFlinchSeconds = file.track(builder
+            .comment("Seconds each of them flinches, so that nobody beside the target strikes him in the back of his blow. 0 = they do not.")
+            .defineInRange("pierceFlinchSeconds", 0.25, 0.0, 10.0));
         builder.pop();
 
         builder.comment("Rubble: from standing, the special key with the skill key on tears a stone out of the ground. He heaves it over his head, charges it and throws it:",
@@ -330,13 +355,22 @@ public final class EnergySkillsConfig {
         rubblePushBlocks = file.track(builder
             .comment("How far it pushes him, in blocks, for an enemy of a zombie's weight.")
             .defineInRange("rubblePushBlocks", 1.2, 0.0, 16.0));
+        rubbleDropReach = file.track(builder
+            .comment("Broken off by a blow, the stone in his hands falls on whoever struck him, if he stands so near, in blocks. It does no damage. 0 = it only falls to pieces.")
+            .defineInRange("rubbleDropReach", 4.0, 0.0, 16.0));
+        rubbleDropStunSeconds = file.track(builder
+            .comment("Seconds whoever it falls on is bent over.")
+            .defineInRange("rubbleDropStunSeconds", 1.0, 0.0, 10.0));
         builder.pop();
 
         builder.comment("Rebound: an enemy whom a blow sent flying and whom a wall stops comes back from the wall, bent over, in front of the fists.",
-            "It works by itself. One series gives one bounce. In the open nothing happens and nothing is paid.").push("rebound");
+            "It comes only if the skill key was on in the blow or is on at the wall. One series gives one bounce. In the open nothing happens and nothing is paid.").push("rebound");
         reboundOn = file.track(builder
-            .comment("false = nobody has this skill. It pays by itself, which is his decision once he has put a point into it.")
+            .comment("false = nobody has this skill.")
             .define("reboundOn", true));
+        reboundNeedsKey = file.track(builder
+            .comment("true = it asks for the skill key, so that no wall eats the bar unasked. false = it works by itself.")
+            .define("reboundNeedsKey", true));
         reboundPrice = file.track(builder
             .comment("Its price for one bounce, as a share of the full bar: 0.2 = a fifth.")
             .defineInRange("reboundPrice", 0.2, 0.0, 1.0));
@@ -368,13 +402,16 @@ public final class EnergySkillsConfig {
             "If he lands his blows on the one who struck him, or kills him, before the bar is empty, he lives. If not, he dies of that blow after all.",
             "No blow kills him meanwhile, but every blow of an enemy adds one to the blows he owes.").push("borrowedTime");
         borrowedTimeOn = file.track(builder
-            .comment("false = nobody has this skill. It pays by itself, as the Rebound does.")
+            .comment("false = nobody has this skill. It pays by itself: nobody presses a key in time for the blow that kills him.")
             .define("borrowedTimeOn", true));
         borrowedTimePrice = file.track(builder
             .comment("The share of the full bar the debt takes each second, the same for everybody. 0.1 = a full bar is ten seconds, half a bar five,",
                 "a tenth of it one. A full bar is the longest a debt can hang, and nothing fills the bar meanwhile.",
                 "The bar must hold one second of it, or the blow kills as ever. First value, for the balance stage.")
             .defineInRange("borrowedTimePrice", 0.1, 0.001, 1.0));
+        borrowedTimeShots = file.track(builder
+            .comment("true = the arrow or the trident of a living enemy gives him time too, to run to the shooter. false = only a blow of his own hand.")
+            .define("borrowedTimeShots", true));
         borrowedTimeHits = file.track(builder
             .comment("Blows of his own hand on the one who struck him that pay the debt. Every blow he takes meanwhile adds one.")
             .defineInRange("borrowedTimeHits", 3, 1, 20));

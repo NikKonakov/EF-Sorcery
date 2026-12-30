@@ -59,7 +59,7 @@ import yesman.epicfight.world.damagesource.StunType;
  * his leaps, does not have it. Whoever it meets stays on his feet, bent over and pushed back a step, long enough to run to him.
  * <p>
  * It comes in place of the special of the special key, from standing, with the skill key on. What keeps it fair is the time: about four seconds in
- * which any blow that hurts him breaks it off. The price goes when the charge begins. A copy flies, the ground keeps its blocks.
+ * which any blow that hurts him breaks it off; whoever struck him from near then gets the stone on his head. The price goes when the charge begins. A copy flies, the ground keeps its blocks.
  * <p>
  * The moments an effect can hang on: {@link #tearsOut}, {@link #charges}, {@link #throwsIt}, {@link #meets} for each it hits, {@link #breaks}. A client
  * sees the first three at the stone itself ({@link RubbleStone#stage}).
@@ -226,13 +226,31 @@ public final class Rubble {
     /** A blow that hurts him before the throw breaks it off, also one that would not stagger him or that golden hearts take. Fire, poison and a fall do not. */
     private static void afterABlow(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player
-                && event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F && event.getSource().getEntity() != null
-                && event.getSource().getEntity() != player) {
+                && event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F
+                && event.getSource().getEntity() instanceof Entity attacker && attacker != player) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
             if (formHeLifts(patch).isPresent()) {
+                fallsOn(player, attacker);
                 breaksOff(patch, "a blow");
             }
         }
+    }
+
+    /**
+     * A blow has loosened his hands with the stone in them: it falls on whoever struck him, if he stands near enough. It breaks on him and bends
+     * him over, without damage. From farther away, or before the stone is out of the ground, nothing falls.
+     */
+    private static void fallsOn(ServerPlayer player, Entity attacker) {
+        RubbleStone stone = inHisHands(player);
+        if (stone == null || !(attacker instanceof LivingEntity enemy) || !enemy.isAlive() || !BlowTargets.mayHurt(player, enemy)
+                || enemy.distanceTo(player) > SorceryConfig.ENERGY_SKILLS.rubbleDropReach.get()) {
+            return;
+        }
+        player.removeData(SorceryAttachments.RUBBLE_IN_HIS_HANDS);
+        stone.setPos(enemy.position().add(0.0, stone.form().halfHeight(), 0.0));
+        breaks(stone);
+        Stuns.bendOver(enemy, SorceryConfig.ENERGY_SKILLS.rubbleDropStunSeconds.get().floatValue());
+        FightLog.note(player, "Rubble: the stone falls on " + enemy.getName().getString() + ".");
     }
 
     private static void breaksOff(ServerPlayerPatch patch, String why) {

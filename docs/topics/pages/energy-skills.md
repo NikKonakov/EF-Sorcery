@@ -19,6 +19,7 @@ Related: [Progression](progression.md) · [Balance overhaul](balance.md)
 |---|---|
 | `main` (#115) | Skill key (`MB5`), `CE Guard`, 11 skills (`Rebound`, `Borrowed Time`, `Redirect` off by default), book page, cooldown icons, F7 switches |
 | Written in #117, not played (row 468) | A Sorcerer has the skills he chose in the skill tree ([progression.md](progression.md)). `Quick Legs` is three skills: `Cursed Sprint`, `Cursed Dash` and `Cursed Side Dodges`. `Rebound`, `Borrowed Time` and `Redirect` can be chosen |
+| Written in #117, not played (row 471) | The baseline fixes of section 4 for `Thorns`, `Pierce`, `Ricochet`, `Rubble`, `Outburst`, `Break Free`, `Rebound` and `Borrowed Time`. Of the variations only `Redirect` is built |
 | Designed (rows 454, 457, 458) | Hybrid `CeCost` prices, `Reflex Circle`, `Cursed Mend` (4 forms), `Cursed Bolt` (3 forms incl. `Binding Chains`), variations for all existing skills, 11 new skills |
 
 ## 2. In main today
@@ -57,7 +58,7 @@ Built strictly in the mod's raw cursed-energy visual language (dark violet floor
 
 ## 4. Critique fixes and variations
 
-Code review of `energy/skills/` identified low-impact or punishing edge cases in PR #115's skills. Each gets a baseline fix plus switchable book Variations:
+Code review of `energy/skills/` identified low-impact or punishing edge cases in PR #115's skills. Each gets a baseline fix plus switchable book Variations. **The column "Baseline fix" is built** (its numbers and edges: row 471); the variations are not, except `Redirect`:
 
 | Skill | Baseline fix | Switchable Variations |
 |---|---|---|

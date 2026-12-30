@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,7 +34,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
-/** The Ricochet: a parried shot flies into the nearest enemy, for a tenth of the bar, and only when the player asks for it. */
+/** The Ricochet: a parried shot flies back into whoever shot it, for a tenth of the bar, and only when the player asks for it. */
 @GameTestHolder(EpicFightSorcery.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class RicochetGameTests {
@@ -59,10 +60,11 @@ public final class RicochetGameTests {
         private final GameTestHelper helper;
         private final ServerPlayerPatch patch;
         private final ServerPlayer player;
-        private final Mob archer;
+        private Mob archer;
         @Nullable
         private Mob other;
         private EntityType<? extends Projectile> type = EntityType.ARROW;
+        private boolean archerIsBehind;
 
         private Shot(GameTestHelper helper, FightingStyle style, boolean parry) {
             this.helper = helper;
@@ -82,6 +84,22 @@ public final class RicochetGameTests {
             return this;
         }
 
+        /** Somebody else shoots, with what he shoots. */
+        private Shot by(EntityType<? extends Mob> shooter, EntityType<? extends Projectile> what) {
+            archer.discard();
+            archer = tough(SpecialMoveGameTests.put(helper, shooter, 6.0));
+            archer.getAttribute(Attributes.MAX_HEALTH).setBaseValue(DefenseGameTests.TOUGH);
+            archer.setHealth(DefenseGameTests.TOUGH);
+            type = what;
+            return this;
+        }
+
+        /** The archer has run behind him while the arrow was on its way: it cannot go back to him. */
+        private Shot archerRunsBehind() {
+            archerIsBehind = true;
+            return this;
+        }
+
         private static Mob tough(Mob mob) {
             mob.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
             return mob;
@@ -96,6 +114,9 @@ public final class RicochetGameTests {
 
         private Seen flies() {
             Projectile shot = DefenseGameTests.shot(helper, type, archer, player, 5.0);
+            if (archerIsBehind) {
+                archer.setPos(player.position().add(0.0, 0.0, -6.0));
+            }
             DefenseGameTests.looksOut(player);
             String clip = String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
             SpecialFxPayload shownBefore = SpecialFx.lastSent();
@@ -124,24 +145,49 @@ public final class RicochetGameTests {
         return EnergySkill.RICOCHET.price() * SorceryConfig.ceTuning().capacity();
     }
 
-    /** Every style: the arrow goes back into the archer, he pays a tenth and gains no Focus. With an enemy nearer, that one is hit and not the archer. */
+    /**
+     * Every style: the arrow goes back into the archer, also past somebody nearer; he pays a tenth and his Focus fills as with any parry. Only when the archer
+     * is not in front of him any more the nearest enemy is hit.
+     */
     @GameTest(template = "empty")
-    public static void aParriedArrowFliesIntoTheNearestEnemy(GameTestHelper helper) {
+    public static void aParriedArrowFliesBackIntoTheArcher(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : FightingStyle.values()) {
             Seen back = new Shot(helper, style, true).flies();
             boolean ahead = back.clip().equals(clip(style, true, false)) || back.clip().equals(clip(style, false, false));
-            if (!ahead || !back.held() || Math.abs(back.paid() - price()) > CLOSE || back.focus() != 0.0F || !(back.archerLost() > 0.0F) || !back.his() || !back.shown()) {
+            if (!ahead || !back.held() || Math.abs(back.paid() - price()) > CLOSE || !(back.focus() > 0.0F) || !(back.archerLost() > 0.0F) || !back.his() || !back.shown()) {
                 wrong.add(style.id() + ", only the archer: " + back);
             }
             // Yaw 0: his left is where x is greater.
             for (double left : new double[] {2.5, -2.5}) {
-                Seen near = new Shot(helper, style, true).another(left, 3.0).flies();
+                Seen past = new Shot(helper, style, true).another(left, 3.0).flies();
+                if (!(past.archerLost() > 0.0F) || past.otherLost() != 0.0F || Math.abs(past.paid() - price()) > CLOSE) {
+                    wrong.add(style.id() + ", past somebody nearer, " + left + " to his left: " + past);
+                }
+                Seen near = new Shot(helper, style, true).another(left, 3.0).archerRunsBehind().flies();
                 if (!near.clip().equals(clip(style, left < 0.0, true)) || Math.abs(near.paid() - price()) > CLOSE || !(near.otherLost() > 0.0F) || near.archerLost() != 0.0F) {
-                    wrong.add(style.id() + ", somebody nearer, " + left + " to his left: " + near);
+                    wrong.add(style.id() + ", the archer is behind him and somebody " + left + " to his left: " + near);
                 }
             }
         }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** What a blaze, a ghast and a llama throw comes back too, and hurts them although fire does nothing to a blaze. */
+    @GameTest(template = "empty")
+    public static void fireballsAndSpitComeBackToo(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        Map<EntityType<? extends Mob>, EntityType<? extends Projectile>> shooters = Map.of(
+            EntityType.BLAZE, EntityType.SMALL_FIREBALL, EntityType.GHAST, EntityType.FIREBALL, EntityType.LLAMA, EntityType.LLAMA_SPIT);
+        shooters.forEach((shooter, what) -> {
+            Seen seen = new Shot(helper, FightingStyle.DIVERGENT, true).by(shooter, what).flies();
+            // A ghast dies of its own fireball, as when a player strikes it back.
+            boolean enough = shooter == EntityType.GHAST ? seen.archerLost() == DefenseGameTests.TOUGH : seen.archerLost() > 0.0F;
+            if (!seen.held() || !enough || Math.abs(seen.paid() - price()) > CLOSE) {
+                wrong.add(shooter + ": " + seen);
+            }
+        });
         helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
@@ -151,7 +197,7 @@ public final class RicochetGameTests {
     public static void anEnemyVeryNearOrFarRoundIsHitToo(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (double[] place : new double[][] {{0.0, 0.7}, {0.3, 1.1}, {-0.4, 1.4}, {2.0, 0.3}, {-2.0, 0.3}, {-1.0, 0.6}}) {
-            Shot shot = new Shot(helper, FightingStyle.DIVERGENT, true).another(place[0], place[1]);
+            Shot shot = new Shot(helper, FightingStyle.DIVERGENT, true).another(place[0], place[1]).archerRunsBehind();
             float health = shot.player.getHealth();
             Seen seen = shot.flies();
             if (!seen.held() || !(seen.otherLost() > 0.0F) || seen.archerLost() != 0.0F || shot.player.getHealth() != health) {
@@ -166,17 +212,14 @@ public final class RicochetGameTests {
         return SorceryDefense.sendsBack(style, rightArm, aside).registryName().toString();
     }
 
-    /** With the key up, an empty bar, a plain block, the skill switched off, or a fireball, it is the parry or block as before, and nothing is paid. */
+    /** With the key up, an empty bar, a plain block or the skill switched off it is the parry or block as before, and nothing is paid. */
     @GameTest(template = "empty")
     public static void withoutTheKeyOrTheEnergyAShotGoesAside(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         for (FightingStyle style : List.of(FightingStyle.DIVERGENT, FightingStyle.BRACED)) {
-            for (String what : List.of("key up", "a plain block", "a fireball", "switched off")) {
+            for (String what : List.of("key up", "a plain block", "switched off")) {
                 Shot shot = new Shot(helper, style, !what.equals("a plain block"));
                 SkillKey.setHeld(shot.player, !what.equals("key up"));
-                if (what.equals("a fireball")) {
-                    shot.type = EntityType.FIREBALL;
-                }
                 Seen seen;
                 SorceryConfig.ENERGY_SKILLS.ricochetOn.set(!what.equals("switched off"));
                 try {

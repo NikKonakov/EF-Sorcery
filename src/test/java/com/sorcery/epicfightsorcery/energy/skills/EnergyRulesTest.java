@@ -38,27 +38,33 @@ class EnergyRulesTest {
 
     @Test
     void thornsGiveBackAShareOfTheStoppedBlowAndMoreForAParry() {
-        assertEquals(1.0F, EnergyRules.thorns(4.0F, 0.25F, false, 2.0F, 6.0F, 20.0F), CLOSE);
-        assertEquals(2.0F, EnergyRules.thorns(4.0F, 0.25F, true, 2.0F, 6.0F, 20.0F), CLOSE);
+        assertEquals(1.0F, EnergyRules.thorns(4.0F, 0.25F, false, 2.0F, 6.0F, true, 20.0F), CLOSE);
+        assertEquals(2.0F, EnergyRules.thorns(4.0F, 0.25F, true, 2.0F, 6.0F, true, 20.0F), CLOSE);
     }
 
     @Test
     void thornsNeverGiveBackMoreThanTheirMost() {
-        assertEquals(6.0F, EnergyRules.thorns(100.0F, 0.25F, false, 2.0F, 6.0F, 200.0F), CLOSE);
+        assertEquals(6.0F, EnergyRules.thorns(100.0F, 0.25F, false, 2.0F, 6.0F, true, 200.0F), CLOSE);
     }
 
     @Test
     void thornsNeverTakeTheLastHealth() {
-        assertEquals(2.0F, EnergyRules.thorns(40.0F, 0.25F, false, 2.0F, 6.0F, 3.0F), CLOSE);
-        assertEquals(0.0F, EnergyRules.thorns(40.0F, 0.25F, false, 2.0F, 6.0F, 1.0F), 0.0F);
-        assertEquals(0.0F, EnergyRules.thorns(40.0F, 0.25F, false, 2.0F, 6.0F, 0.5F), 0.0F);
+        assertEquals(2.0F, EnergyRules.thorns(40.0F, 0.25F, false, 2.0F, 6.0F, true, 3.0F), CLOSE);
+        assertEquals(0.0F, EnergyRules.thorns(40.0F, 0.25F, false, 2.0F, 6.0F, true, 1.0F), 0.0F);
+        assertEquals(0.0F, EnergyRules.thorns(40.0F, 0.25F, false, 2.0F, 6.0F, true, 0.5F), 0.0F);
+    }
+
+    @Test
+    void aParryMayTakeTheLastHealthIfItIsAllowedTo() {
+        assertEquals(6.0F, EnergyRules.thorns(40.0F, 0.25F, true, 2.0F, 6.0F, true, 3.0F), CLOSE);
+        assertEquals(2.0F, EnergyRules.thorns(40.0F, 0.25F, true, 2.0F, 6.0F, false, 3.0F), CLOSE);
     }
 
     @Test
     void brokenNumbersGiveNothingBack() {
-        assertEquals(0.0F, EnergyRules.thorns(Float.NaN, 0.25F, false, 2.0F, 6.0F, 20.0F), 0.0F);
-        assertEquals(0.0F, EnergyRules.thorns(4.0F, -1.0F, false, 2.0F, 6.0F, 20.0F), 0.0F);
-        assertEquals(0.0F, EnergyRules.thorns(4.0F, 0.25F, true, Float.NaN, 6.0F, 20.0F), 0.0F);
+        assertEquals(0.0F, EnergyRules.thorns(Float.NaN, 0.25F, false, 2.0F, 6.0F, true, 20.0F), 0.0F);
+        assertEquals(0.0F, EnergyRules.thorns(4.0F, -1.0F, false, 2.0F, 6.0F, true, 20.0F), 0.0F);
+        assertEquals(0.0F, EnergyRules.thorns(4.0F, 0.25F, true, Float.NaN, 6.0F, true, 20.0F), 0.0F);
     }
 
     @Test

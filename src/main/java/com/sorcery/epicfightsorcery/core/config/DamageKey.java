@@ -49,6 +49,8 @@ public final class DamageKey {
         "The Rubble with one block: what the stone deals to each it meets, in points of health before armor (2 = one heart). First value, for the balance stage.");
     public static final DamageKey RUBBLE_CHUNK = new DamageKey(null, "rubbleChunk", 18.0, 0.0, 1000.0,
         "The same for its strengthened form, the big chunk.");
+    public static final DamageKey OUTBURST_ENERGY = new DamageKey(null, "outburstEnergy", 3.0, 0.0, 1000.0,
+        "The Outburst: what the cursed energy in the sweep deals on top of the blow of the Zone, to each it meets. First value, for the balance stage.");
 
     // ---- by style ----
     private static final Map<FightingStyle, DamageKey> EVERY_BLOW = new EnumMap<>(FightingStyle.class);

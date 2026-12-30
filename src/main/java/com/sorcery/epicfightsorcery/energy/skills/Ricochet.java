@@ -10,10 +10,12 @@ import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -21,11 +23,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Fireball;
+import net.minecraft.world.entity.projectile.LlamaSpit;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -33,15 +38,16 @@ import yesman.epicfight.api.animation.types.GuardAnimation;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
- * Ricochet: a parry of a shot with the skill key on sends it into the nearest enemy in front of him (the author: parried arrows "ricochet into the
- * nearest enemy"). That is mostly the archer, and whoever stands nearer if there is one. Without the key, with too little energy or with nobody
- * there, the shot goes aside as after every parry and nothing is paid.
+ * Ricochet: a parry of a shot with the skill key on sends it back to whoever shot it. When he cannot be seen, or is behind the player or too far
+ * away, it goes into the nearest enemy in front. Without the key, with too little energy or with nobody there, the shot goes aside as after every
+ * parry and nothing is paid.
  * <p>
  * It takes the way of every parried shot ({@code combat/guard/ShotAside}). A few ticks before the shot is there the guard decides ({@link #takes}) and his
  * arm goes up. At the arm the shot turns round for a moment ({@link #turnsRound}), and then his palm drives it off. It flies as fast as it came and
- * is his from then on, so it hurts as much as it would have hurt him. In exchange the parry does not fill the Focus: one parry is blue or violet.
+ * is his from then on, so it hurts as much as it would have hurt him. The parry fills the Focus like every other.
  * <p>
- * Arrows, tridents and what is thrown like a snowball come back. A fireball goes aside, and so does everything with a flight of its own.
+ * Arrows, tridents, what is thrown like a snowball, the fireballs of a blaze and a ghast and the spit of a llama come back. Whatever else has a flight
+ * of its own goes aside. A blaze and a ghast do not burn, but their own fireball hurts them when it comes back ({@link #burnsHimAfterAll}).
  */
 public final class Ricochet {
     private Ricochet() {}
@@ -93,14 +99,17 @@ public final class Ricochet {
     /** Somebody else's trident on its way: it is given back when it has hit, or Loyalty would bring it to the wrong one. */
     private record Lent(ThrownTrident trident, Entity thrower) {}
 
-    /** All three on the server thread only. What is gone leaves the first by itself, the other two at the next tick. */
+    /** All of them on the server thread only. What is gone leaves the first by itself, the lists at the next tick. */
     private static final Map<Projectile, Taken> TAKEN = new WeakHashMap<>();
+    /** Fireballs that fly back. A weak set, so one that is gone leaves it by itself. */
+    private static final Set<Fireball> SENT_BACK = Collections.newSetFromMap(new WeakHashMap<>());
     private static final List<Held> HELD = new ArrayList<>();
     private static final List<Lent> LENT = new ArrayList<>();
 
     /** Call once from the mod's set-up. */
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> tick());
+        NeoForge.EVENT_BUS.addListener(Ricochet::burnsHimAfterAll);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             HELD.clear();
             LENT.clear();
@@ -114,7 +123,11 @@ public final class Ricochet {
     /** Server. Would a parry of this shot send it back now? Asks only. */
     public static boolean comes(ServerPlayer player, Projectile shot) {
         return EnergyRules.comes(EnergySkill.RICOCHET.has(player), SkillKey.isOn(player), EnergySkill.RICOCHET.canPay(player))
-            && (shot instanceof AbstractArrow || shot instanceof ThrowableProjectile) && nearest(player, shot).isPresent();
+            && canComeBack(shot) && whoGetsIt(player, shot).isPresent();
+    }
+
+    private static boolean canComeBack(Projectile shot) {
+        return shot instanceof AbstractArrow || shot instanceof ThrowableProjectile || shot instanceof Fireball || shot instanceof LlamaSpit;
     }
 
     /**
@@ -128,7 +141,7 @@ public final class Ricochet {
         if (!comes(player, shot)) {
             return Optional.empty();
         }
-        LivingEntity target = nearest(player, shot).orElseThrow();
+        LivingEntity target = whoGetsIt(player, shot).orElseThrow();
         double degrees = Mth.wrapDegrees(SpecialPaths.yawTo(player, target) - patch.getYRot());
         boolean aside = RicochetRules.isToTheSide(degrees);
         boolean onTheRight = StyleDefense.isMetOnTheRight(patch, shot);
@@ -137,15 +150,21 @@ public final class Ricochet {
         return StyleDodgeSkill.styleOf(patch).map(style -> SorceryDefense.sendsBack(style, rightArm, aside));
     }
 
-    /** The nearest enemy in front of him that he sees. Whoever shot is an enemy, a player too. */
-    private static Optional<LivingEntity> nearest(ServerPlayer player, Projectile shot) {
+    /** Whoever shot it, a player too, and otherwise the nearest enemy: both only in front of him and where he sees them. */
+    private static Optional<LivingEntity> whoGetsIt(ServerPlayer player, Projectile shot) {
+        if (shot.getOwner() instanceof LivingEntity shooter && BlowTargets.mayHurt(player, shooter)
+                && isInFront(player, shooter, SorceryConfig.ENERGY_SKILLS.ricochetShooterReach.get())) {
+            return Optional.of(shooter);
+        }
         double reach = SorceryConfig.ENERGY_SKILLS.ricochetReach.get();
-        Vec3 ahead = SpecialPaths.ahead(player.getYRot());
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach),
-                other -> other.isAlive() && (BlowTargets.isEnemy(player, other) || other == shot.getOwner() && BlowTargets.mayHurt(player, other))
-                    && other.distanceTo(player) <= reach && other.position().subtract(player.position()).dot(ahead) > 0.0
-                    && player.hasLineOfSight(other))
+                other -> BlowTargets.isEnemy(player, other) && isInFront(player, other, reach))
             .stream().min(Comparator.comparingDouble(other -> other.distanceToSqr(player)));
+    }
+
+    private static boolean isInFront(ServerPlayer player, LivingEntity other, double reach) {
+        return other.isAlive() && other.distanceTo(player) <= reach
+            && other.position().subtract(player.position()).dot(SpecialPaths.ahead(player.getYRot())) > 0.0 && player.hasLineOfSight(other);
     }
 
     /** Server. Is this shot on its way to his arm, to be sent back there? */
@@ -194,8 +213,22 @@ public final class Ricochet {
         } else {
             shot.setOwner(player);
         }
+        if (shot instanceof Fireball fireball) {
+            SENT_BACK.add(fireball);
+        }
         if (shot instanceof ThrownTrident trident && before != null) {
             LENT.add(new Lent(trident, before));
+        }
+    }
+
+    /**
+     * Fire does nothing to a blaze, and its fireball is fire. The one that comes back is the player's energy as well, so it hurts him like
+     * anybody. Whoever is protected from everything stays protected.
+     */
+    private static void burnsHimAfterAll(EntityInvulnerabilityCheckEvent event) {
+        if (event.isInvulnerable() && event.getSource().getDirectEntity() instanceof Fireball fireball && SENT_BACK.contains(fireball)
+                && event.getEntity().fireImmune() && !event.getEntity().isInvulnerable() && !event.getEntity().isRemoved()) {
+            event.setInvulnerable(false);
         }
     }
 
@@ -239,7 +272,7 @@ public final class Ricochet {
 
     /** His palm drives it off. It is aimed at where the enemy will be when it is there. */
     private static void leaves(Held held) {
-        LivingEntity target = held.target.isAlive() ? held.target : nearest(held.player, held.shot).orElse(held.target);
+        LivingEntity target = held.target.isAlive() ? held.target : whoGetsIt(held.player, held.shot).orElse(held.target);
         Vec3 from = startsAt(held, target);
         Vec3 to = middleOf(target).subtract(from);
         double gravity = held.shot.getGravity();
@@ -284,6 +317,6 @@ public final class Ricochet {
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
     static String panelWords(ServerPlayer player) {
         return !EnergySkill.RICOCHET.canPay(player) ? "too little energy: a parried shot goes aside"
-            : SkillKey.isOn(player) ? "the next parried shot flies into the nearest enemy" : "ready; needs the skill key";
+            : SkillKey.isOn(player) ? "the next parried shot flies back to the shooter" : "ready; needs the skill key";
     }
 }

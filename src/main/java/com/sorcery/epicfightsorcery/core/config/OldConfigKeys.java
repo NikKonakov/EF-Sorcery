@@ -25,8 +25,8 @@ import org.slf4j.Logger;
  * <p>
  * It runs once at every start, before NeoForge reads the file: a value that stands at its old place and not yet at the
  * new one is written there, a damage number into every profile. NeoForge then takes the old place out of the file itself,
- * so the next start finds nothing to do. The list of closed skills is the one value that changes at its own place: a file that
- * still has the start value from before Dec 28 gets the new one. Only the file in the game's own config folder is looked at, not one a server owner
+ * so the next start finds nothing to do. A few values change at their own place: a file that
+ * still has the old start value there gets the new one. Only the file in the game's own config folder is looked at, not one a server owner
  * has put into a single world's {@code serverconfig}. The class can go once v0.1 is out.
  */
 public final class OldConfigKeys {
@@ -42,6 +42,11 @@ public final class OldConfigKeys {
     /** Off in every file from before the skill tree, because every Sorcerer had them without asking. Now a player chooses them, so they are there to be chosen. */
     private static final List<String> OFF_BEFORE_THE_TREE = List.of("energySkills.rebound.reboundOn", "energySkills.borrowedTime.borrowedTimeOn",
         "energySkills.redirect.redirectOn");
+
+    /** Numbers whose start value has changed at their own place, with the old one. A file that has the old one never chose it. */
+    private static final Map<String, Double> OTHER_START_VALUES = Map.of("style.answerAfterBlockSeconds", 0.4, "energySkills.breakFree.breakFreePrice", 0.33);
+    /** A key that came with the new start values: a file that has it is a newer one, and an old number in it was meant. */
+    private static final String CAME_WITH_THEM = "energySkills.breakFree.breakFreeInTheAir";
 
     /** The place of a damage number until Dec 25, and what it is now. */
     static Map<String, DamageKey> places() {
@@ -127,6 +132,15 @@ public final class OldConfigKeys {
             for (String skill : OFF_BEFORE_THE_TREE) {
                 if (Boolean.FALSE.equals(file.get(skill))) {
                     file.set(skill, true);
+                    moved++;
+                }
+            }
+        }
+        if (!file.contains(CAME_WITH_THEM)) {
+            for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
+                String key = SorceryConfig.keyOf(value);
+                if (OTHER_START_VALUES.containsKey(key) && OTHER_START_VALUES.get(key).equals(file.get(key))) {
+                    file.set(key, value.getDefault());
                     moved++;
                 }
             }

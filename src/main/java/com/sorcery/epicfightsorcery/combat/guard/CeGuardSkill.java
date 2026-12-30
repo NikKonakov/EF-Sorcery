@@ -262,7 +262,7 @@ public final class CeGuardSkill extends ParryingSkill {
             repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD.parryPushBlocks.get().floatValue());
         }
 
-        // And a shot into the nearest enemy.
+        // And a shot back to the shooter.
         Optional<AnimationAccessor<GuardAnimation>> sendsBack = offender instanceof Projectile shot && ShotAside.isMet(shot) ? Ricochet.takes(patch, shot) : Optional.empty();
 
         AnimationAccessor<? extends StaticAnimation> clip = sendsBack.isPresent() ? sendsBack.get() : StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
@@ -279,10 +279,8 @@ public final class CeGuardSkill extends ParryingSkill {
             patch.playAnimationSynchronized(clip, 0.0F);
         }
         if (led) {
-            // One parry is blue or violet, not both.
+            // The blow is used up on the enemy beside him, so nothing of it is left for the Focus.
             FightLog.note(player, "This parry led the blow away with cursed energy: it does not fill the Focus.");
-        } else if (sendsBack.isPresent()) {
-            FightLog.note(player, "This parry sends the shot back with cursed energy: it does not fill the Focus.");
         } else {
             fillFocus(player, event.getDamageSource().getEntity(), Optional.ofNullable(clip).map(AnimationAccessor::registryName));
         }

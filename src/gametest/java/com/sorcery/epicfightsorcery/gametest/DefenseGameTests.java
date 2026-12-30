@@ -606,7 +606,7 @@ public final class DefenseGameTests {
 
     /**
      * With the skill key on and enough in the bar the Zone is an Outburst: it takes its price once, reaches past the
-     * plain Zone's edge, throws whoever it meets on his back and away from him, and rests for its own, longer time. With too little energy,
+     * plain Zone's edge, hurts with the energy in it too, throws whoever it meets on his back and away from him, and rests for its own, longer time. With too little energy,
      * or with the key up, the plain Zone comes and the bar keeps what it has.
      */
     @GameTest(template = "empty")
@@ -618,6 +618,7 @@ public final class DefenseGameTests {
         // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
         boolean[][] cases = {{true, true}, {true, false}, {false, true}};
         for (FightingStyle style : FightingStyle.values()) {
+            float lostToTheOutburst = 0.0F;
             for (boolean[] which : cases) {
                 boolean keyOn = which[0];
                 boolean outburst = which[0] && which[1];
@@ -646,13 +647,20 @@ public final class DefenseGameTests {
                 boolean reached = beyond.getHealth() < TOUGH;
                 boolean shown = wasShown(FxMoment.OUTBURST, shownBefore) && SpecialFx.lastSent().targets().containsAll(List.of(near.getId(), beyond.getId()));
                 boolean away = near.getDeltaMovement().dot(near.position().subtract(player.position())) > 0.05;
-                boolean right = begins && landsAfter <= 8 && away && shown == outburst && (outburst
+                // The blow is the Zone's and the energy hurts on top: a plain Zone takes less by about that much (a zombie's skin is armor).
+                float lost = TOUGH - near.getHealth();
+                if (outburst) {
+                    lostToTheOutburst = lost;
+                }
+                boolean energy = outburst || lostToTheOutburst - lost > 2.0F;
+                boolean right = begins && landsAfter <= 8 && away && shown == outburst && energy && (outburst
                     ? Math.abs(paid - price) < 0.01F && reached && down && rest > plainRest
                     : paid == 0.0F && !reached && !down && rest <= plainRest);
                 if (!right) {
                     wrong.add(style.id() + ", key " + (keyOn ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": begins " + begins
                         + ", lands after " + landsAfter + " ticks, paid " + paid + " of " + price + ", reaches 3.3 blocks " + reached + ", on his back " + down
-                        + ", slides away " + away + ", the ring is shown " + shown + ", rests " + rest + " ticks (plain " + plainRest + ")");
+                        + ", slides away " + away + ", takes " + lost + " of his health (the Outburst " + lostToTheOutburst + ")"
+                        + ", the ring is shown " + shown + ", rests " + rest + " ticks (plain " + plainRest + ")");
                 }
                 SkillKey.setHeld(player, false);
                 near.discard();
@@ -710,8 +718,8 @@ public final class DefenseGameTests {
 
     /**
      * Thorns: with the skill key on, a blow the guard stops gives a quarter of itself back to whoever struck, for a
-     * small price. He is hurt and nothing else: he stands where he stood and does not stagger. With the key up, or with an empty bar,
-     * nothing goes back and nothing is paid. A shot gives nothing back to the shooter, and the thorns never take the last health.
+     * small price. He flinches and stands where he stood. With the key up, or with an empty bar,
+     * nothing goes back and nothing is paid. A shot gives nothing back to the shooter, and the thorns of a plain block never take the last health.
      */
     @GameTest(template = "empty")
     public static void theRaisedGuardHasThorns(GameTestHelper helper) {
@@ -722,9 +730,8 @@ public final class DefenseGameTests {
         // The key up with a full bar, which is the plain block; then the key on with a full bar and with an empty one.
         boolean[][] cases = {{false, true}, {true, true}, {true, false}};
         for (FightingStyle style : FightingStyle.values()) {
-            // What a plain block does to whoever struck: he is held for a moment. The thorns must add nothing to it.
+            // What a plain block does to whoever struck: he is held for a moment. The thorns must not move him.
             Vec3 plainMotion = null;
-            boolean plainStun = false;
             for (boolean[] which : cases) {
                 boolean thorns = which[0] && which[1];
                 ServerPlayerPatch patch = fighter(helper, "sorcery_thorns", style);
@@ -745,15 +752,15 @@ public final class DefenseGameTests {
                 float lost = TOUGH - zombie.getHealth();
                 if (plainMotion == null) {
                     plainMotion = zombie.getDeltaMovement();
-                    plainStun = TrainingDummy.isStunned(zombie);
                 }
-                boolean stands = zombie.getDeltaMovement().distanceTo(plainMotion) < 0.001 && TrainingDummy.isStunned(zombie) == plainStun;
-                boolean right = blocked && stands && shown == thorns && (thorns
+                boolean stands = zombie.getDeltaMovement().distanceTo(plainMotion) < 0.001;
+                boolean flinches = !thorns || TrainingDummy.isStunned(zombie);
+                boolean right = blocked && stands && flinches && shown == thorns && (thorns
                     ? Math.abs(lost - back) < 0.01F && Math.abs(paid - price) < 0.01F
                     : lost == 0.0F && paid == 0.0F);
                 if (!right) {
                     wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": blocked " + blocked
-                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands + ", they are shown " + shown);
+                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands + ", flinches " + flinches + ", they are shown " + shown);
                 }
                 SkillKey.setHeld(player, false);
                 zombie.discard();
@@ -780,6 +787,13 @@ public final class DefenseGameTests {
         blow(patch, weak);
         helper.assertTrue(weak.isAlive() && weak.getHealth() == 1.0F && SorceryPlayers.get(player).getCursedEnergy() == full,
             "the thorns took the last health of a zombie, or were paid for nothing: health " + weak.getHealth());
+        // A parry gives back more, and that may kill. A guard raised again at once has no window, so he forgets the last one.
+        player.removeData(SorceryAttachments.PARRY_TIMER);
+        SorceryPlayers.get(player).setCursedEnergy(full);
+        CeGuardGameTests.raiseGuard(helper, player);
+        blow(patch, weak);
+        helper.assertTrue(CeGuardGameTests.lastVerdict(player) == ParryTimer.Verdict.PARRIED && !weak.isAlive(),
+            "a parry with thorns left a zombie alive that had one point of health: " + weak.getHealth() + ", " + CeGuardGameTests.lastVerdict(player));
         SkillKey.setHeld(player, false);
         weak.discard();
         leave(patch);

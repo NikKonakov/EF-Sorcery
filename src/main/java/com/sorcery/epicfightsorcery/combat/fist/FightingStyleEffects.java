@@ -301,6 +301,12 @@ public final class FightingStyleEffects {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
+        if (noted.kind() == Kind.OUTBURST) {
+            Outburst.energyHurts(noted.attacker(), noted.target());
+            if (!noted.target().isAlive()) {
+                return;
+            }
+        }
         Finished done = finish(noted.target(), finisher, noted.reaction(), from != null ? from : noted.attacker().position());
         if (noted.kind() == Kind.COUNTER) {
             HoldStun.seriesOver(noted.target()); // A counter is no hit of the series: no special may prolong its stun.

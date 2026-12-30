@@ -153,7 +153,10 @@ public final class RubbleGameTests {
         helper.succeed();
     }
 
-    /** A blow that hurts him breaks it off and the stone falls to pieces; fire does not. Broken off before the charge it has cost nothing. */
+    /**
+     * A blow that hurts him breaks it off and the stone falls on whoever struck: he is stunned and loses nothing. From farther away it only falls to pieces. Fire
+     * does not break it off. Broken off before the charge it has cost nothing.
+     */
     @GameTest(template = "empty")
     public static void aBlowBreaksItOff(GameTestHelper helper) {
         ServerPlayerPatch patch = lifter(helper, FightingStyle.BRACED, 1.0F);
@@ -167,9 +170,20 @@ public final class RubbleGameTests {
         CommonHooks.onLivingDamagePost(player, new DamageContainer(player.damageSources().mobAttack(zombie), 1.0F));
         boolean over = stone != null && stone.isRemoved() && !lifts(patch, RubbleForm.BLOCK) && Rubble.inHisHands(player) == null;
         boolean free = energy(player) == full;
+        boolean onHim = TrainingDummy.isStunned(zombie) && zombie.getHealth() == zombie.getMaxHealth();
         zombie.discard();
         leave(patch);
-        helper.assertTrue(fireLeavesIt && over && free, "fire leaves it: " + fireLeavesIt + ", a blow breaks it off: " + over + ", nothing paid: " + free);
+
+        ServerPlayerPatch again = lifter(helper, FightingStyle.BRACED, 1.0F);
+        Mob far = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, SorceryConfig.ENERGY_SKILLS.rubbleDropReach.get() + 1.0);
+        DefenseGameTests.specialKey(again);
+        RubbleStone second = tornOut(again);
+        CommonHooks.onLivingDamagePost(again.getOriginal(), new DamageContainer(player.damageSources().mobAttack(far), 1.0F));
+        boolean notFromFar = second != null && second.isRemoved() && !TrainingDummy.isStunned(far);
+        far.discard();
+        leave(again);
+        helper.assertTrue(fireLeavesIt && over && free && onHim && notFromFar, "fire leaves it: " + fireLeavesIt + ", a blow breaks it off: " + over + ", nothing paid: " + free
+            + ", it stuns whoever struck and does not hurt him: " + onHim + ", not from far: " + notFromFar);
         helper.succeed();
     }
 

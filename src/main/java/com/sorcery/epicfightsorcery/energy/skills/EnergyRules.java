@@ -23,18 +23,20 @@ public final class EnergyRules {
 
     /**
      * Thorns: what a blow gives back to whoever struck the raised guard. A share of the blow the guard stopped, more for a parry,
-     * never above {@code most}, and never his last point of health: thorns prick, they do not kill.
+     * never above {@code most}. A block never takes his last point of health: it pricks. A parry was timed, so it may kill.
      *
      * @param blow           the damage the guard stopped
      * @param share          {@code thornsShare}
      * @param parried        the block was a parry
      * @param parryFactor    {@code thornsParryFactor}: how many times as much a parry gives back
      * @param most           {@code thornsMost}: the most one blow gives back
+     * @param parryKills     {@code thornsParryKills}
      * @param attackerHealth what the attacker has left
      */
-    public static float thorns(float blow, float share, boolean parried, float parryFactor, float most, float attackerHealth) {
+    public static float thorns(float blow, float share, boolean parried, float parryFactor, float most, boolean parryKills, float attackerHealth) {
         float back = atLeastZero(blow) * atLeastZero(share) * (parried ? atLeastZero(parryFactor) : 1.0F);
-        return Math.max(0.0F, Math.min(Math.min(back, atLeastZero(most)), attackerHealth - 1.0F));
+        float allowed = Math.min(back, atLeastZero(most));
+        return parried && parryKills ? allowed : Math.max(0.0F, Math.min(allowed, attackerHealth - 1.0F));
     }
 
     /**

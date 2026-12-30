@@ -32,8 +32,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * Rebound: an enemy whom a blow of the player has sent flying, and whom a wall stops, comes
- * back from the wall bent over, in front of his fists, and the series may go on. It works by itself and takes its price for
- * each bounce; one throw gives one bounce. In the open, with too little energy, or when he only stumbles against the wall,
+ * back from the wall bent over, in front of his fists, and the series may go on. It needs the skill key, in the
+ * blow that throws him or at the wall, and takes its price for each bounce; one throw gives one bounce. In the open, with too little energy, or when he only stumbles against the wall,
  * nothing happens and nothing is paid.
  * <p>
  * How it is noticed: a blow of the player, or a skill of his that throws, marks whom it hurt for a short while ({@link Thrown}).
@@ -63,10 +63,11 @@ public final class Rebound {
      * @param ticksLeft ticks in which a wall still counts
      * @param x         the speed he went into his last tick with, in blocks a tick
      * @param z         the same along the other axis
+     * @param asked     was the skill key on in the blow? Then the wall asks for it no more
      */
-    public record Thrown(UUID by, int ticksLeft, double x, double z) {
+    public record Thrown(UUID by, int ticksLeft, double x, double z, boolean asked) {
         /** Nobody threw him. */
-        public static final Thrown NONE = new Thrown(Util.NIL_UUID, 0, 0.0, 0.0);
+        public static final Thrown NONE = new Thrown(Util.NIL_UUID, 0, 0.0, 0.0, false);
     }
 
     /** Call once from the mod's set-up. */
@@ -100,7 +101,8 @@ public final class Rebound {
         int ticks = EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.reboundWithinSeconds.get());
         if (ticks > 0 && target.isAlive() && !(target instanceof Player) && EnergySkill.REBOUND.has(player)) {
             Thrown before = target.hasData(SorceryAttachments.THROWN) ? target.getData(SorceryAttachments.THROWN) : Thrown.NONE;
-            target.setData(SorceryAttachments.THROWN, new Thrown(player.getUUID(), ticks, before.x(), before.z()));
+            boolean asked = StartedSkills.pierces(player) || before.asked() && before.by().equals(player.getUUID());
+            target.setData(SorceryAttachments.THROWN, new Thrown(player.getUUID(), ticks, before.x(), before.z(), asked));
         }
     }
 
@@ -142,7 +144,7 @@ public final class Rebound {
     public static void remembersSpeed(LivingEntity target) {
         Thrown thrown = target.getData(SorceryAttachments.THROWN);
         Vec3 speed = target.getDeltaMovement();
-        target.setData(SorceryAttachments.THROWN, new Thrown(thrown.by(), thrown.ticksLeft(), speed.x, speed.z));
+        target.setData(SorceryAttachments.THROWN, new Thrown(thrown.by(), thrown.ticksLeft(), speed.x, speed.z, thrown.asked()));
     }
 
     private static void afterHisTick(EntityTickEvent.Post event) {
@@ -174,7 +176,7 @@ public final class Rebound {
             target.removeData(SorceryAttachments.THROWN);
             return Optional.empty();
         }
-        target.setData(SorceryAttachments.THROWN, new Thrown(thrown.by(), thrown.ticksLeft() - 1, thrown.x(), thrown.z()));
+        target.setData(SorceryAttachments.THROWN, new Thrown(thrown.by(), thrown.ticksLeft() - 1, thrown.x(), thrown.z(), thrown.asked()));
         boolean flew = EnergyRules.fliesFastEnough(Math.hypot(thrown.x(), thrown.z()), SorceryConfig.ENERGY_SKILLS.reboundSpeed.get());
         return target.horizontalCollision && flew && !thrown.by().equals(Util.NIL_UUID)
             ? Optional.of(new Vec3(thrown.x(), 0.0, thrown.z()).normalize()) : Optional.empty();
@@ -191,7 +193,7 @@ public final class Rebound {
         // Whom a push does not move does not come back either, and costs nothing.
         // One throw, one bounce: only whom a blow of this player has marked, and who has not bounced for it yet.
         if (!EnergySkill.REBOUND.has(player) || !target.isAlive() || target instanceof Player || patch == null || !isMarkedBy(player, target)
-                || !(Pushes.strength(patch, blocks) > 0.0F)) {
+                || !asksForIt(player, target) || !(Pushes.strength(patch, blocks) > 0.0F)) {
             return false;
         }
         boolean offTheWall = isOffTheWall(player);
@@ -200,7 +202,7 @@ public final class Rebound {
             return false;
         }
         // The rest of his time he is "bounced": no second bounce, and no stun of the Shoulder Shove at the wall he comes from.
-        target.setData(SorceryAttachments.THROWN, new Thrown(Util.NIL_UUID, Math.max(2, target.getData(SorceryAttachments.THROWN).ticksLeft()), 0.0, 0.0));
+        target.setData(SorceryAttachments.THROWN, new Thrown(Util.NIL_UUID, Math.max(2, target.getData(SorceryAttachments.THROWN).ticksLeft()), 0.0, 0.0, false));
         float hangs = offTheWall ? HitStop.meetsAWall(player, target, SorceryConfig.ENERGY_SKILLS.reboundHangSeconds.get().floatValue()) : 0.0F;
         float seconds = hangs + SorceryConfig.ENERGY_SKILLS.reboundStunSeconds.get().floatValue();
         // The stun is part of the attack: the series may go on. Before the stun itself, as HoldStun asks.
@@ -218,6 +220,11 @@ public final class Rebound {
         SpecialFx.cameBack(player, target, goes);
         FightLog.note(player, "Rebound: " + target.getName().getString() + " came back from the wall.");
         return true;
+    }
+
+    /** With the key on in the blow, or by the time he meets the wall: he flies there for less than a second, and nobody can press it in time for both. */
+    private static boolean asksForIt(ServerPlayer player, LivingEntity target) {
+        return !SorceryConfig.ENERGY_SKILLS.reboundNeedsKey.get() || SkillKey.isOn(player) || target.getData(SorceryAttachments.THROWN).asked();
     }
 
     /** Which walls stand across his way, and where they send him. */
@@ -257,6 +264,7 @@ public final class Rebound {
 
     /** For the test panel ({@link EnergyPanel}): how it stands with this skill. */
     static String panelWords(ServerPlayer player) {
-        return EnergySkill.REBOUND.canPay(player) ? "ready: a wall sends a thrown enemy back" : "too little energy";
+        return !EnergySkill.REBOUND.canPay(player) ? "too little energy"
+            : SorceryConfig.ENERGY_SKILLS.reboundNeedsKey.get() && !SkillKey.isOn(player) ? "ready; needs the skill key" : "ready: a wall sends a thrown enemy back";
     }
 }

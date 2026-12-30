@@ -12,7 +12,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * The body in the {@link Rubble}: from the first pull at the ground to the throw. He can do nothing else until {@link RubbleForm#free}, but he turns
- * with his view until he leans back for the throw. The hands are empty in this move, so the clip keeps the place of the stone in the joint of
+ * with his view until the stone leaves his hands, so he can follow somebody who runs. The hands are empty in this move, so the clip keeps the place of the stone in the joint of
  * the held weapon, {@link #STONE}.
  */
 public final class RubbleAnimation extends ActionAnimation {
@@ -30,7 +30,7 @@ public final class RubbleAnimation extends ActionAnimation {
         super(BLEND, form.free(), accessor, Armatures.BIPED);
         this.form = form;
         removeState(EntityState.TURNING_LOCKED);
-        newTimePair(form.windsUp(), form.free());
+        newTimePair(form.releases(), form.free());
         addState(EntityState.TURNING_LOCKED, true);
         addProperty(ActionAnimationProperty.AFFECT_SPEED, false);
         addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, TOO_DEEP));

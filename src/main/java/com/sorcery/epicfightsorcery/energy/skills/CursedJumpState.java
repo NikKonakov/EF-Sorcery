@@ -29,6 +29,8 @@ public final class CursedJumpState {
     private final AirPushState pushes = new AirPushState();
     /** Where the last plain jump began: with a push it becomes one whose fall is counted here. */
     private double plainFrom;
+    /** The leg goes down for a push he asked for. The same picture also ends a throw ({@link BreakFree}), and that lifts nobody. */
+    private boolean pushIsMeant;
     private double steersX;
     private double steersZ;
 
@@ -92,8 +94,16 @@ public final class CursedJumpState {
         this.phase = Phase.FLIES;
         this.ticks = 0;
         this.leftTheGround = true;
+        this.pushIsMeant = true;
         this.steersX = x;
         this.steersZ = z;
+    }
+
+    /** The sole meets the air. @return whether a push was asked for; only once for each */
+    boolean takesThePush() {
+        boolean meant = this.pushIsMeant;
+        this.pushIsMeant = false;
+        return meant;
     }
 
     /** Where his movement keys pointed at that push, level and at most one block long. */
