@@ -4,9 +4,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.guard.CeGuardSkill;
 import com.sorcery.epicfightsorcery.combat.guard.GuardDebug;
-import com.sorcery.epicfightsorcery.combat.guard.ParryTimer.Verdict;
 import com.sorcery.epicfightsorcery.combat.guard.ParryTimer;
+import com.sorcery.epicfightsorcery.combat.guard.ParryTimer.Verdict;
 import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -17,6 +18,7 @@ import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGainRules;
 import com.sorcery.epicfightsorcery.energy.skills.Debt;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
@@ -144,7 +146,7 @@ public final class CeGuardGameTests {
         helper.assertTrue(!parried.resultType.dealtDamage(), "a parried hit got through");
         helper.assertTrue(lastVerdict(player) == Verdict.PARRIED, "a hit on the tick the guard went up was judged " + lastVerdict(player));
         FocusGainRules.Tuning gains = SorceryConfig.ENERGY.focusGainTuning();
-        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.parry() * gains.defenceOnly())) < 0.0001F && patch.getStamina() == stamina,
+        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + TestPlayers.cells(player, gains.parry() * gains.defenceOnly()))) < 0.0001F && patch.getStamina() == stamina,
             "a parry cost stamina, or did not fill the Focus by its piece: Focus " + data.getFocus());
         helper.assertTrue(TrainingDummy.isStunned(zombie), "a parried zombie does not stagger");
         // With the Punish to come, the push waits for it (DefenseGameTests).
@@ -166,7 +168,7 @@ public final class CeGuardGameTests {
         helper.assertTrue(DefenseGameTests.wasShown(FxMoment.BLOW_BLOCKED, shownBefore), "a block was not shown");
         helper.assertTrue(lastVerdict(player) == Verdict.RAISED_TOO_EARLY, "a hit after the window was judged " + lastVerdict(player));
         // The Focus pays nothing and gets the small piece of a block; the stamina pays.
-        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + gains.block() * gains.defenceOnly())) < 0.0001F,
+        helper.assertTrue(Math.abs(data.getFocus() - (0.5F + TestPlayers.cells(player, gains.block() * gains.defenceOnly()))) < 0.0001F,
             "after a plain block the Focus is " + data.getFocus());
         helper.assertTrue(patch.getStamina() < stamina, "a plain block cost no stamina");
         helper.assertTrue(TrainingDummy.isStunned(second), "after a plain block the attacker is not held");
@@ -194,6 +196,20 @@ public final class CeGuardGameTests {
         second.discard();
         data.reset();
         SorcererSkills.settle(player);
+        helper.succeed();
+    }
+
+    /** A profile can make a block cheaper, whichever of the two pays for it. */
+    @GameTest(template = "empty")
+    public static void aBlockCostsWhatTheProfileSays(GameTestHelper helper) {
+        float full = SorceryConfig.ceTuning().capacity();
+        for (String who : new String[] {"key up", "key down"}) {
+            Price usual = price(helper, who, full, 10.0F);
+            Price[] half = new Price[1];
+            ProfileNumberGameTests.with(ProfileNumber.BLOCK_COST, 0.5 * SorceryConfig.BALANCE.number(ProfileNumber.BLOCK_COST), () -> half[0] = price(helper, who, full, 10.0F));
+            helper.assertTrue(usual.energy() + usual.stamina() > 0.0F && half[0].is(0.5F * usual.energy(), 0.5F * usual.stamina(), false),
+                who + ": a block took " + usual + ", and with half the cost " + half[0]);
+        }
         helper.succeed();
     }
 
@@ -254,7 +270,9 @@ public final class CeGuardGameTests {
         helper.assertTrue(!patch.tryHurt(player.damageSources().mobAttack(zombie), 3.0F).resultType.dealtDamage(), what + ": the blow got through");
         // As Epic Fight tells it: a guard that breaks leaves him staggering.
         Price seen = new Price(energy - data.getCursedEnergy(), stamina - patch.getStamina(), patch.getEntityState().hurt());
-        helper.assertTrue(what.equals("a parry") || told == seen.energy() > 0.0F, what + ": the clients were told that energy pays: " + told + ", and the block took " + seen);
+        // What a broken guard costs on top is no payment for the block, and no client is told of it beforehand.
+        float lost = seen.broke() ? CeModel.shareOf(SorceryConfig.BALANCE.number(ProfileNumber.GUARD_BREAK_LOSS), SorceryConfig.ceTuning()) : 0.0F;
+        helper.assertTrue(what.equals("a parry") || told == seen.energy() - lost > 0.0F, what + ": the clients were told that energy pays: " + told + ", and the block took " + seen);
         SpecialFxPayload shown = SpecialFx.lastSent();
         // The Thorns are told of after the block.
         helper.assertTrue(what.equals("a parry") || what.equals("thorns too") || seen.broke() || shown.moment() == FxMoment.BLOW_BLOCKED && shown.strength() > 0.0F == seen.energy() > 0.0F,
@@ -271,8 +289,25 @@ public final class CeGuardGameTests {
         return seen;
     }
 
+    /** A guard that breaks takes a share of the full bar in a balance profile that says so, and nothing in the others. A block that holds never does. */
+    @GameTest(template = "empty")
+    public static void aBrokenGuardTakesEnergyInAProfileThatSaysSo(GameTestHelper helper) {
+        float full = SorceryConfig.ceTuning().capacity();
+        float stamina = patchOf(helper, testPlayer(helper, "sorcery_block_energy")).getMaxStamina();
+        Price usual = price(helper, "key up", full, 0.0F);
+        Price[] hard = new Price[2];
+        ProfileNumberGameTests.with(ProfileNumber.GUARD_BREAK_LOSS, 0.2, () -> {
+            hard[0] = price(helper, "key up", full, 0.0F);
+            hard[1] = price(helper, "key up", full, stamina);
+        });
+        helper.assertTrue(usual.is(0.0F, 0.0F, true), "without a loss in the profile: " + usual);
+        helper.assertTrue(hard[0].is(0.2F * full, 0.0F, true), "with a fifth of the bar: " + hard[0]);
+        helper.assertTrue(!hard[1].broke() && hard[1].energy() == 0.0F, "the guard held: " + hard[1]);
+        helper.succeed();
+    }
+
     /**
-     * With the skill key on cursed energy pays the stamina of a block, a full bar for a full bar; what it does not cover stays with the
+     * With the skill key on cursed energy pays the stamina of a block, so much for each point of it; what it does not cover stays with the
      * stamina, and the guard breaks only when both together are too little. The Thorns take their own price on top. A parry is free, and with the
      * key up, no energy, on borrowed time or with the switch off everything is as before. One press feeds this guard until it comes down, and not the next one.
      */
@@ -284,8 +319,8 @@ public final class CeGuardGameTests {
         Price plain = price(helper, "key up", full, stamina);
         float cost = plain.stamina();
         helper.assertTrue(cost > 0.1F && cost < stamina / 2.0F && plain.is(0.0F, cost, false), "a plain block took " + plain);
-        float energy = cost / stamina * SorceryConfig.GUARD.energyForFullStamina.get().floatValue() * full;
-        float thorns = EnergySkill.THORNS.price() * full;
+        float energy = cost * SorceryConfig.GUARD.energyPerStamina.get().floatValue();
+        float thorns = EnergySkill.THORNS.price();
 
         List<String> wrong = new ArrayList<>();
         Map<String, Price[]> cases = new LinkedHashMap<>();

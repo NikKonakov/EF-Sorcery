@@ -15,7 +15,7 @@ class DebtTest {
     @Test
     void nobodyOwesAnythingAtFirst() {
         assertFalse(Debt.NONE.runs());
-        assertEquals(Debt.NONE, Debt.NONE.hit());
+        assertEquals(Debt.NONE, Debt.NONE.hit(0));
         assertEquals(Debt.NONE, Debt.NONE.struck(8, 100, SECOND), "a blow on somebody who owes nothing starts no debt");
     }
 
@@ -24,18 +24,18 @@ class DebtTest {
         Debt debt = Debt.of(7, 3, 100);
         assertTrue(debt.runs());
         assertEquals(7, debt.creditor());
-        debt = debt.hit().hit();
+        debt = debt.hit(7).hit(7);
         assertTrue(debt.runs(), "one blow is still owed");
-        debt = debt.hit();
+        debt = debt.hit(7);
         assertFalse(debt.runs());
-        assertEquals(debt, debt.hit(), "a blow more changes nothing");
+        assertEquals(debt, debt.hit(7), "a blow more changes nothing");
     }
 
     @Test
     void everyBlowHeTakesAddsOneToWhatHeOwes() {
         Debt debt = Debt.of(7, 3, 100).struck(8, 101, SECOND);
         assertEquals(4, debt.hitsLeft(), "owed three, took one, owes four");
-        debt = debt.hit().struck(9, 102, SECOND).struck(7, 120, SECOND);
+        debt = debt.hit(7).struck(9, 102, SECOND).struck(7, 120, SECOND);
         assertEquals(5, debt.hitsLeft());
         assertEquals(7, debt.creditor(), "whoever strikes him, he still owes the first one");
     }
@@ -67,7 +67,7 @@ class DebtTest {
 
     @Test
     void aBlowAfterTheDebtIsPaidOpensItNoMore() {
-        Debt paid = Debt.of(7, 1, 100).hit();
+        Debt paid = Debt.of(7, 1, 100).hit(7);
         assertFalse(paid.struck(8, 101, SECOND).runs());
     }
 
@@ -79,7 +79,23 @@ class DebtTest {
 
     @Test
     void theCountNeverTurnsRound() {
-        Debt most = new Debt(7, Integer.MAX_VALUE, Map.of());
+        Debt most = new Debt(7, Integer.MAX_VALUE, Map.of(), false);
         assertEquals(most, most.struck(8, 101, SECOND));
+    }
+
+    @Test
+    void onlyBlowsOnTheCreditorPay() {
+        Debt debt = Debt.of(7, 3, 100);
+        assertEquals(debt, debt.hit(8));
+    }
+
+    @Test
+    void whenAnyBloodPaysEveryEnemyCountsAndTheLastOneBearsTheSigns() {
+        Debt debt = Debt.ofAnybody(Debt.NOBODY, 5, 100).hit(8).hit(9);
+        assertEquals(3, debt.hitsLeft());
+        assertEquals(9, debt.creditor());
+        assertEquals(4, debt.struck(8, 101, SECOND).hitsLeft(), "blows he takes still add up");
+        assertTrue(debt.struck(8, 101, SECOND).anybody());
+        assertFalse(debt.hit(7).hit(7).hit(7).runs());
     }
 }

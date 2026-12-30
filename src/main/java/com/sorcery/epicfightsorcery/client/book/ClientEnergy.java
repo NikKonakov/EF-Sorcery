@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.book;
 
 import com.sorcery.epicfightsorcery.client.hud.CeHudLayout;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
@@ -28,7 +29,7 @@ record ClientEnergy(float held, float capacity, float focus) {
             return NONE;
         }
         SorceryView view = SorceryPlayers.view(player);
-        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F;
+        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY) : 0.0F;
         return new ClientEnergy(view.cursedEnergy(), capacity, view.focus());
     }
 

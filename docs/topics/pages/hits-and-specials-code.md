@@ -47,7 +47,7 @@ Three traps worth knowing: a hit on somebody lying down counts as blocked; a kno
 
 ## 5. Open
 
-- The new rules (three kinds of specials, series goes on from hit three) are design for the next PR: see [moveset](moveset.md)
+- The three kinds of specials (opener, extender, ender) are explained in [moveset](moveset.md). After every extender the series goes on with hit 3: `SpecialCard.SERIES_GOES_ON_WITH`
 - Damage waits for the balance stage
 
 ## 6. Where the files are

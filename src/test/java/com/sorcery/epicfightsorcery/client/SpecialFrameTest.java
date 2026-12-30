@@ -17,10 +17,10 @@ class SpecialFrameTest {
     @Test
     void theFlamesStandHighOverAFreeEdgeAndNeverRunIntoTheRowOfMovesThatRest() {
         for (int beat = 0; beat < SpecialFrame.BEATS; beat++) {
-            int highest = SpecialFrame.burning(0, beat).stream().mapToInt(SpecialFrame.Piece::y).min().orElseThrow();
+            int highest = SpecialFrame.burning(0, beat, false).stream().mapToInt(SpecialFrame.Piece::y).min().orElseThrow();
             assertTrue(highest <= -5, "beat " + beat + ": with nothing over the slot a flame is seen from afar, it reaches " + -highest + " over the edge");
             for (int windows = 1; windows <= 3; windows++) {
-                for (SpecialFrame.Piece piece : SpecialFrame.burning(windows, beat)) {
+                for (SpecialFrame.Piece piece : SpecialFrame.burning(windows, beat, false)) {
                     boolean inTheRow = piece.y() < -GAP && SpecialFrame.isUnderASmallWindow(piece.x(), windows);
                     assertFalse(inTheRow, "beat " + beat + ", " + windows + " windows: a piece at " + piece.x() + ", " + piece.y() + " lies in a small window");
                 }
@@ -30,12 +30,12 @@ class SpecialFrameTest {
 
     @Test
     void underOneSmallWindowTheLeftFlamesStayWholeAndTheFireChangesWithTheBeat() {
-        List<SpecialFrame.Piece> free = SpecialFrame.burning(0, 0);
-        List<SpecialFrame.Piece> one = SpecialFrame.burning(1, 0);
+        List<SpecialFrame.Piece> free = SpecialFrame.burning(0, 0, false);
+        List<SpecialFrame.Piece> one = SpecialFrame.burning(1, 0, false);
         assertTrue(one.size() < free.size(), "the flames under the window are cut");
         assertEquals(free.stream().filter(piece -> piece.x() < 19).toList(), one.stream().filter(piece -> piece.x() < 19).toList(), "left of the window nothing changes");
-        assertFalse(free.equals(SpecialFrame.burning(0, 1)), "the fire is not a still picture");
-        assertEquals(free, SpecialFrame.burning(0, 0), "one beat is always the same picture");
+        assertFalse(free.equals(SpecialFrame.burning(0, 1, false)), "the fire is not a still picture");
+        assertEquals(free, SpecialFrame.burning(0, 0, false), "one beat is always the same picture");
     }
 
     @Test
@@ -89,11 +89,10 @@ class SpecialFrameTest {
     }
 
     @Test
-    void theRingsAreBlackRedBlackFromTheWindowsEdgeInwards() {
-        assertEquals(SpecialFrame.FLASH_BLACK, SpecialFrame.ringAt(0, 20));
-        assertEquals(SpecialFrame.FLASH_RED, SpecialFrame.ringAt(20, 1));
-        assertEquals(SpecialFrame.FLASH_BLACK, SpecialFrame.ringAt(SIZE - 3, 20));
-        assertEquals(0, SpecialFrame.ringAt(3, 20), "the frame's own line stays");
-        assertEquals(SpecialFrame.FLASH_RED, SpecialFrame.ringAt(SIZE - 2, SIZE - 2));
+    void theFireOnABrokenWindowLeavesTheHolesOpen() {
+        for (SpecialFrame.Piece piece : SpecialFrame.burning(0, 0, true)) {
+            boolean isALineOfTheFrame = piece.y() > 4 && piece.x() >= 3 && piece.x() < SIZE - 3;
+            assertFalse(isALineOfTheFrame && SpecialFrame.biteAt(piece.x(), piece.y()) == SpecialFrame.Bite.GONE, "a line hangs in a hole at " + piece.x() + ", " + piece.y());
+        }
     }
 }

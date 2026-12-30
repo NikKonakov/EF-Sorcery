@@ -65,12 +65,6 @@ class FlashForesightTest {
     }
 
     @Test
-    void theLastHitOfTheSeriesIsPromisedAsLongAsTheGaugeIsFull() {
-        assertTrue(isPromised(null, FightingStyle.STEP_IN, 5), "it has no key of its own: the list has it beside the specials");
-        assertFalse(isPromised(null, FightingStyle.STEP_IN, 0));
-    }
-
-    @Test
     void thePushOffIsPromisedForTheLongRushThatFollowsIt() {
         assertTrue(isPromised(SpecialMove.CHASE_OFF, FightingStyle.FOLDING, 60));
         // 0.30 + 0.08 seconds of the kick, 0.46 in the air, 0.80 + 0.16 of the rush: 36 ticks.

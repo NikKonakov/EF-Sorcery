@@ -149,14 +149,31 @@ class SpecialRulesTest {
             Optional<SpecialMove> standing = SpecialRules.pick(style, Situation.STANDING);
             for (Situation situation : Situation.values()) {
                 Optional<SpecialMove> now = SpecialRules.pick(style, situation);
-                assertEquals(now.isPresent() ? now : standing, SpecialRules.shown(style, now), style + " " + situation);
+                assertEquals(now.isPresent() ? now : standing, SpecialRules.shown(style, StyleStep.ECHO, now), style + " " + situation);
             }
         }
         // The Trickster's leap after a hit goes before what he is doing, on the ground and in the air.
         for (ChaseRules.Opening landed : List.of(ChaseRules.Opening.COMBO, ChaseRules.Opening.LAST, ChaseRules.Opening.SPRINT, ChaseRules.Opening.AIR)) {
             SpecialMove leap = ChaseRules.pick(landed, null);
-            assertEquals(Optional.of(leap), SpecialRules.shown(FightingStyle.FOLDING, Optional.of(leap)));
+            assertEquals(Optional.of(leap), SpecialRules.shown(FightingStyle.FOLDING, StyleStep.ECHO, Optional.of(leap)));
         }
+    }
+
+    /** At Lag, Base has the kick out of a run, the one in the air and Return Blow; the slot shows the kick out of a run, gray, to whoever stands. */
+    @Test
+    void baseHasThreeSpecialsAtLagAndAllFromEcho() {
+        FightingStyle base = FightingStyle.DIVERGENT;
+        for (SpecialMove move : SpecialMove.values()) {
+            boolean early = Set.of(SpecialMove.FLYING_KICK, SpecialMove.AXE_KICK, SpecialMove.RETURN_BLOW).contains(move);
+            assertEquals(early, SpecialRules.isOpen(base, StyleStep.LAG, move), move.name());
+            assertTrue(SpecialRules.isOpen(base, StyleStep.ECHO, move), move.name());
+            for (FightingStyle style : FightingStyle.values()) {
+                assertTrue(style == base || SpecialRules.isOpen(style, StyleStep.LAG, move), style + " keeps " + move);
+            }
+        }
+        assertEquals(Optional.of(SpecialMove.FLYING_KICK), SpecialRules.shown(base, StyleStep.LAG, Optional.empty()));
+        assertEquals(Optional.of(SpecialMove.AXE_KICK), SpecialRules.shown(base, StyleStep.LAG, Optional.of(SpecialMove.AXE_KICK)));
+        assertEquals(SpecialRules.pick(base, Situation.STANDING), SpecialRules.shown(base, StyleStep.ECHO, Optional.empty()));
     }
 
     @Test

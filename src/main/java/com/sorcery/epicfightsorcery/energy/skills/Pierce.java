@@ -1,13 +1,9 @@
 package com.sorcery.epicfightsorcery.energy.skills;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
-import com.sorcery.epicfightsorcery.combat.fist.FightingStyleEffects;
-import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
-import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
-import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
@@ -27,14 +23,19 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * Pierce: an ordinary attack in which the skill key is on, at whatever moment ({@link StartedSkills}), goes through the enemy it hits, and the enemies beside him take a small share
- * of it (the author: "if it did 10 damage, the nearest take about 2"). They are scratched and not stopped: no push, no stagger
+ * of it (the author: "if it did 10 damage, the nearest take about 2"). They flinch, so that none of them strikes into his blow, and are not pushed
  * ({@link Prick}). The price grows with the blow, and with nobody beside him nothing is paid.
  * <p>
  * The share is of the blow's final damage, so a blow with Focus in it scratches more and costs more. One swing pierces once,
@@ -68,18 +69,24 @@ public final class Pierce {
     /** Server, battle mode. The final damage of a hit is known. */
     private static void afterHitDealt(DealDamageEvent.Post event) {
         if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player) || !(event.getModifiedDamage() > 0.0F)
-                || DivergentFist.isStriking() || HitSplash.isStriking() || !MeleeHits.isBlowOf(event.getDamageSource(), player)
-                || !asks(player) || PIERCED.isDoneInSwing(player)
-                || FightingStyleEffects.ordinaryHitOf(event.getEntityPatch(), event.getDamageSource().getAnimation())
-                    .filter(hit -> hit != OrdinaryHit.ZONE && hit != OrdinaryHit.PUNISH).isEmpty()) {
+                || EnergySkill.CRUSHING_TOUCH.has(player) || EnergySkill.PHANTOM_REACH.has(player) // They come in place of it.
+                || PIERCED.isDoneInSwing(player) || !isItsBlow(event.getEntityPatch(), event.getDamageSource())) {
             return;
         }
         PIERCED.done(player);
         LANDED.add(new Landed(player, event.getTarget(), event.getModifiedDamage(), player.server.getTickCount(), new HashSet<>()));
     }
 
-    private static boolean asks(ServerPlayer player) {
-        return EnergySkill.PIERCE.has(player) && StartedSkills.pierces(player) && !CursedRun.isBlowOutOfIt(player);
+    /** Server, battle mode. Is this damage a blow the skill is for: his own fist, not what the mod adds to it? The variations ask the same. */
+    static boolean isItsBlow(LivingEntityPatch<?> patch, EpicFightDamageSource source) {
+        return OrdinaryBlow.isIt(patch, source) && isItsBlow(patch, source.getAnimation());
+    }
+
+    /** The same for the clip of a blow that has met nobody yet: an ordinary attack, with his skill and the key on. */
+    static boolean isItsBlow(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+        return patch.getOriginal() instanceof ServerPlayer player
+            && EnergySkill.PIERCE.has(player) && StartedSkills.pierces(player) && !CursedRun.isBlowOutOfIt(player)
+            && OrdinaryBlow.isIt(patch, clip);
     }
 
     private static void afterServerTick(ServerTickEvent.Post event) {
@@ -119,6 +126,8 @@ public final class Pierce {
         List<LivingEntity> scratched = beside(player, target, hit).stream()
             .filter(other -> Prick.hurts(player, other, DAMAGE_TYPE, share)).toList();
         if (!scratched.isEmpty() && EnergySkill.PIERCE.pay(player, counted)) {
+            float flinch = SorceryConfig.ENERGY_SKILLS.pierceFlinchSeconds.get().floatValue();
+            scratched.stream().filter(LivingEntity::isAlive).forEach(other -> Stuns.apply(other, flinch));
             SpecialFx.pierced(player, target, scratched);
             EnergyVoice.flaresUp(player);
             FightLog.note(player, "Pierce: " + NumberText.oneDecimal(share) + " to each of " + scratched.size() + " beside " + target.getName().getString() + ".");

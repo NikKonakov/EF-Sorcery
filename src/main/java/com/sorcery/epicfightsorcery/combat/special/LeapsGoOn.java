@@ -17,7 +17,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * same rest. The key let go, a dodge, a block or a hit holds it back. After the kick from behind and the headbutt he has two ways to go on, so there he
  * chooses, and after the push-off it is the long rush that comes ({@link TricksterForms.RushesBack}).
  * <p>
- * Server only. Switched off, every leap waits for the special key.
+ * Server only. With {@code strengthened.leapsGoOn} off in the config, every leap waits for the special key.
  */
 public final class LeapsGoOn {
     private LeapsGoOn() {}
@@ -32,24 +32,17 @@ public final class LeapsGoOn {
     /** Blocks. Whoever the leap has met and who is further away by now is not leapt after. */
     private static final double STILL_NEAR = 5.0;
 
-    /** Testers who press for every leap. */
-    private static final Testers OFF_FOR_TEST = new Testers();
-
-    public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.has(player);
-    }
+    /** Players of a GameTest who press for every leap, as with the setting off. */
+    private static final Testers PRESSES_FOR_EACH = new Testers();
 
     static boolean isOnFor(ServerPlayer player) {
-        return SorceryConfig.STRENGTHENED.leapsGoOn.get() && !isOffForTest(player);
+        return SorceryConfig.STRENGTHENED.leapsGoOn.get() && !PRESSES_FOR_EACH.has(player)
+            && !SpecialForms.isOff(player, SpecialMove.CHASE_FORWARD, SpecialCard.Form.WITH_FOCUS);
     }
 
-    public static void toggleForTest(ServerPlayer player) {
-        switchForTest(player, isOffForTest(player));
-    }
-
-    /** Public for the GameTests, most of which press for each leap. */
+    /** For the GameTests, most of which press for each leap: the setting for one player, because the tests of a world run side by side. */
     public static void switchForTest(ServerPlayer player, boolean on) {
-        OFF_FOR_TEST.set(player, !on);
+        PRESSES_FOR_EACH.set(player, !on);
     }
 
     /** Every tick of a special, after everything that this tick has brought. */
@@ -74,7 +67,7 @@ public final class LeapsGoOn {
             cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, SpecialMove.CHASE_FORWARD), 0.0F);
         }
         Optional<SpecialMove> next = enemy == null || !SpecialCharge.aLeapCarriesEnergy(player) || FocusCharge.ticksUntilTheFocusComes(player) > 0 || !mayLeap(patch) ? Optional.empty()
-            : Chasing.nextLeap(patch, ChaseRules.Held.NONE);
+            : Chasing.nextLeap(patch, ChaseRules.Held.NONE).filter(leap -> !SpecialForms.isOff(player, leap, SpecialCard.Form.ORDINARY));
         if (next.isEmpty()) {
             cast.couldGoOnFor = 0;
         } else if (++cast.couldGoOnFor > givesWayFor(player)) {

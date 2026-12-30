@@ -25,13 +25,7 @@ public record SpecialCooldown(SpecialMove move, long begunAt, int ticks) {
     public static final double DEFAULT_SECONDS = 12.0;
 
     /** The specials that prolong a combo, and the ones that wait for a blow. All others come as often as the player finds the moment for them. */
-    public static final List<SpecialMove> MOVES = List.of(SpecialMove.RETURN_BLOW, SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP, SpecialMove.SIDE_SWEEP,
-        SpecialMove.CHASE_FORWARD, SpecialMove.CHASE_ROUND, SpecialMove.CHASE_STORM, SpecialMove.COUNTER_BARRAGE, SpecialMove.BRACE_ANSWER);
-
-    /** Does it stand and wait for the enemy's blow? */
-    public static boolean waitsForABlow(SpecialMove move) {
-        return move == SpecialMove.COUNTER_BARRAGE || move == SpecialMove.BRACE_ANSWER || move == SpecialMove.ANSWER_STANCE;
-    }
+    public static final List<SpecialMove> MOVES = SpecialCard.all().stream().filter(SpecialCard::rests).map(SpecialCard::move).toList();
 
     /** Does it have to rest after use? */
     public static boolean rests(SpecialMove move) {
@@ -43,7 +37,7 @@ public record SpecialCooldown(SpecialMove move, long begunAt, int ticks) {
      * end the series against the player's will.
      */
     static boolean leavesItsKey(SpecialMove move) {
-        return waitsForABlow(move);
+        return move.waitsForABlow();
     }
 
     static int ticksOf(double seconds) {

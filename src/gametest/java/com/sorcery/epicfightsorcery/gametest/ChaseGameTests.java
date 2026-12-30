@@ -168,7 +168,7 @@ public final class ChaseGameTests {
 
     /**
      * He opens with a plain punch and holds the energy key from then on. That is how three leaps come out of one
-     * Focus: each leap is paid for itself, a third each, and a punch with energy would take its part first.
+     * Focus: each leap is paid for itself, one cell each, and a punch with energy would take its part first.
      */
     private static boolean opensPlainThenHoldsTheKey(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, Mob target) {
         ServerPlayer player = patch.getOriginal();
@@ -341,7 +341,7 @@ public final class ChaseGameTests {
         helper.assertTrue(seen.equals(expected), "landed " + landed + ", seen: " + seen + ", pushes " + pushes + ", weight " + hurt.getWeight());
         helper.assertTrue(over, "the chase goes on after its last leap");
         // Each of the three was paid for itself: a third each, and the full Focus is gone.
-        helper.assertTrue(focusLeft < 0.002F, "three leaps left " + focusLeft + " of a full Focus");
+        helper.assertTrue(TestPlayers.paid(focusLeft, 3), "three leaps left " + focusLeft + " of a full Focus");
         helper.succeed();
     }
 
@@ -626,7 +626,7 @@ public final class ChaseGameTests {
 
     /**
      * With the energy key and enough Focus for two leaps the push-off goes five blocks back, and the rush carries him past the
-     * enemy, who flies off to the side. It takes two thirds of the Focus. Without the key, with less Focus and before Mastery there is none.
+     * enemy, who flies off to the side. It takes two cells of the Focus. Without the key, with less Focus and before Mastery there is none.
      */
     @GameTest(template = "empty")
     public static void withEnoughFocusTheLongRushFollowsThePushOff(GameTestHelper helper) {
@@ -634,12 +634,12 @@ public final class ChaseGameTests {
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 18, null);
         Rushed full = pushOff(helper, StyleStep.MASTERY, 1.0F, true, Meanwhile.STAYS);
         if (!full.far() || !full.rushed() || full.missed() || full.flippedTo() > -4.3 || full.flippedTo() < -5.7 || full.end() < 4.5 || full.end() > 9.5
-                || full.toHisRight() < 1.0 || !full.thrown() || full.freeBefore() || full.blows() != 2 || Math.abs(full.focusLeft() - 1.0F / 3.0F) > 0.002F) {
+                || full.toHisRight() < 1.0 || !full.thrown() || full.freeBefore() || full.blows() != 2 || !TestPlayers.paid(full.focusLeft(), 2)) {
             wrong.add("a full Focus: " + full);
         }
-        Rushed little = pushOff(helper, StyleStep.MASTERY, 0.5F, true, Meanwhile.STAYS);
-        if (little.far() || little.rushed() || little.blows() != 1 || Math.abs(little.focusLeft() - 0.5F + 1.0F / 3.0F) > 0.002F) {
-            wrong.add("half a Focus: " + little);
+        Rushed little = pushOff(helper, StyleStep.MASTERY, 1.5F / 6.0F, true, Meanwhile.STAYS);
+        if (little.far() || little.rushed() || little.blows() != 1 || Math.abs(little.focusLeft() - 0.5F / 6.0F) > 0.002F) {
+            wrong.add("one cell and a half: " + little);
         }
         Rushed plain = pushOff(helper, StyleStep.MASTERY, 1.0F, false, Meanwhile.STAYS);
         if (plain.far() || plain.rushed() || plain.blows() != 1) {
@@ -665,7 +665,7 @@ public final class ChaseGameTests {
         for (int pressedAt : new int[] {8, 10, 14, 18, 26}) {
             Rushed late = pushOff(helper, StyleStep.MASTERY, 1.0F, pressedAt, Meanwhile.STAYS);
             if (late.far() || !late.rushed() || late.missed() || late.flippedTo() < -4.7 || late.blows() != 2 || !late.thrown() || late.rushedAt() > Math.max(LANDED, pressedAt) + 2 || late.apart() > 3.0
-                    || Math.abs(late.focusLeft() - 1.0F / 3.0F) > 0.002F) {
+                    || !TestPlayers.paid(late.focusLeft(), 2)) {
                 wrong.add("pressed in tick " + pressedAt + ": " + late);
             }
         }
@@ -947,8 +947,8 @@ public final class ChaseGameTests {
     /** Too little is as good as nothing, also with the key held at Mastery. */
     @GameTest(template = "empty")
     public static void withTooLittleFocusOnlyOneLeapFollows(GameTestHelper helper) {
-        // Less than a leap's third also after the punch and the leap, which are plain and fill the Focus a little.
-        String wrong = onlyOnePlainLeap(helper, StyleStep.MASTERY, 0.1F, true);
+        // Less than a leap's cell also after the punch and the leap, which are plain and fill the Focus a little.
+        String wrong = onlyOnePlainLeap(helper, StyleStep.MASTERY, 0.05F, true);
         helper.assertTrue(wrong.isEmpty(), wrong);
         helper.succeed();
     }
@@ -1005,7 +1005,7 @@ public final class ChaseGameTests {
     }
 
     /** A zombie with a raised shield that looks at the player. A stand-in player with a guard cannot be hit for real. */
-    private static Mob zombieBehindAShield(GameTestHelper helper) {
+    static Mob zombieBehindAShield(GameTestHelper helper) {
         Mob zombie = toughZombie(helper);
         Vec3 place = zombie.position();
         zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
@@ -1965,7 +1965,7 @@ public final class ChaseGameTests {
 
     /**
      * Every leap is paid for itself: one short press of the energy key
-     * goes into one leap. That leap takes its third and sends its impact; the next one does not open until the key
+     * goes into one leap. That leap takes its cell and sends its impact; the next one does not open until the key
      * is pressed again.
      */
     @GameTest(template = "empty")
@@ -2003,7 +2003,7 @@ public final class ChaseGameTests {
         zombie.discard();
         leave(patch);
         helper.assertTrue(leapt && leapLanded, "landed: " + landed + ", leapt: " + leapt + ", the leap landed: " + leapLanded);
-        helper.assertTrue(Math.abs(left - 2.0F / 3.0F) < 0.002F && impacts == 1,
+        helper.assertTrue(TestPlayers.paid(left, 1) && impacts == 1,
             "the leap with the press left " + left + " of a full Focus and sent " + impacts + " impacts");
         helper.assertTrue(withoutAPress == null, "one short press opened a second leap: " + withoutAPress);
         helper.assertTrue(stillInTheLeap && afterAPress == SpecialMove.CHASE_UP,
@@ -2071,9 +2071,9 @@ public final class ChaseGameTests {
     // The Focus
     // =====================================================================
 
-    /** Three leaps share one full Focus: each sends an impact with a third of it. */
+    /** Each leap takes one cell and sends an impact with it. */
     @GameTest(template = "empty")
-    public static void everyLeapTakesAThirdOfTheFocus(GameTestHelper helper) {
+    public static void everyLeapTakesOneCell(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         ServerPlayerPatch patch = mahito(helper, "sorcery_test_chase_focus");
         ServerPlayer player = patch.getOriginal();
@@ -2084,8 +2084,7 @@ public final class ChaseGameTests {
             SpecialMoveGameTests.play(patch, leap, time -> { });
             int waiting = DivergentFist.waiting(player);
             float left = SorceryPlayers.get(player).getFocus();
-            float expected = 1.0F - ++done / 3.0F;
-            if (waiting != 1 || Math.abs(left - expected) > 0.002F) {
+            if (waiting != 1 || !TestPlayers.paid(left, ++done)) {
                 wrong.add(leap + ": " + waiting + " impacts on their way, Focus left " + left);
             }
             // So that the next leap's impact is counted alone.

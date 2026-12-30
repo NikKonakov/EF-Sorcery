@@ -9,15 +9,14 @@ import com.sorcery.epicfightsorcery.core.config.DamageKey;
  * Plain Java, so that {@code RubbleRulesTest} can check the moments against each other.
  */
 public enum RubbleForm {
-    BLOCK("one block", DamageKey.RUBBLE_BLOCK, 0.80, 1.04F, 2.94F, 3.45F, 4.08F, 4.80F, 0.78, 2.18, 0.42, 0.42, 20.0F, 150.0F),
-    CHUNK("the big chunk", DamageKey.RUBBLE_CHUNK, 1.50, 0.80F, 2.90F, 3.69F, 4.32F, 5.05F, 0.71, 2.41, 0.94, 0.47, 17.0F, 17.0F);
+    BLOCK("one block", DamageKey.RUBBLE_BLOCK, 0.80, 1.04F, 2.94F, 4.08F, 4.80F, 0.78, 2.18, 0.42, 0.42, 20.0F, 150.0F),
+    CHUNK("the big chunk", DamageKey.RUBBLE_CHUNK, 1.50, 0.80F, 2.90F, 4.32F, 5.05F, 0.71, 2.41, 0.94, 0.47, 17.0F, 17.0F);
 
     private final String shownName;
     private final DamageKey damage;
     private final double tornAhead;
     private final float tears;
     private final float charges;
-    private final float windsUp;
     private final float releases;
     private final float free;
     private final double leavesAhead;
@@ -27,14 +26,13 @@ public enum RubbleForm {
     private final float tilt;
     private final float turns;
 
-    RubbleForm(String shownName, DamageKey damage, double tornAhead, float tears, float charges, float windsUp, float releases, float free,
+    RubbleForm(String shownName, DamageKey damage, double tornAhead, float tears, float charges, float releases, float free,
                double leavesAhead, double leavesUp, double halfWidth, double halfHeight, float tilt, float turns) {
         this.shownName = shownName;
         this.damage = damage;
         this.tornAhead = tornAhead;
         this.tears = tears;
         this.charges = charges;
-        this.windsUp = windsUp;
         this.releases = releases;
         this.free = free;
         this.leavesAhead = leavesAhead;
@@ -69,11 +67,7 @@ public enum RubbleForm {
         return this.charges;
     }
 
-    /** He leans back for the throw, and from here on he cannot turn. */
-    public float windsUp() {
-        return this.windsUp;
-    }
-
+    /** The stone leaves his hands, and from here on he cannot turn. */
     public float releases() {
         return this.releases;
     }

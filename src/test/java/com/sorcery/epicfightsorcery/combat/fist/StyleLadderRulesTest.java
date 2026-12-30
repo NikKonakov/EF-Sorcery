@@ -12,53 +12,65 @@ class StyleLadderRulesTest {
 
     private static final float CLOSE = 0.0001F;
 
-    /** 1, 2, 3, 4 impacts; Lag fires from 0.9; 5 kills; 3 kills with each special, within 5 s of its blow; 1 clean kill; 60 minutes. */
-    private static final StyleLadderRules.Tuning PLAN = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, 5.0F, 1, 60);
+    /** 2, 4, 4, 6 cells and none on top, 2 for a hit with a weapon; 5 kills; 3 kills with each special, within 5 s of its blow; 1 clean kill; 60 minutes. */
+    private static final StyleLadderRules.Tuning PLAN = withCells(0);
 
-    @Test
-    void aFullFocusHoldsOneToFourImpacts() {
-        assertEquals(1, StyleLadderRules.impacts(StyleStep.LAG, PLAN));
-        assertEquals(2, StyleLadderRules.impacts(StyleStep.ECHO, PLAN));
-        assertEquals(3, StyleLadderRules.impacts(StyleStep.RHYTHM, PLAN));
-        assertEquals(4, StyleLadderRules.impacts(StyleStep.MASTERY, PLAN));
+    /** The plan with the cells a balance profile adds. */
+    private static StyleLadderRules.Tuning withCells(int extra) {
+        return new StyleLadderRules.Tuning(2, 4, 4, 6, extra, 2, 5, 3, 5.0F, 1, 60);
     }
 
     @Test
-    void thePriceOfAPunchIsOneDividedByTheImpacts() {
-        assertEquals(1.0F, StyleLadderRules.share(StyleStep.LAG, PLAN), CLOSE);
-        assertEquals(0.5F, StyleLadderRules.share(StyleStep.ECHO, PLAN), CLOSE);
-        assertEquals(1.0F / 3.0F, StyleLadderRules.share(StyleStep.RHYTHM, PLAN), CLOSE);
-        assertEquals(0.25F, StyleLadderRules.share(StyleStep.MASTERY, PLAN), CLOSE);
+    void theMagazineGrowsWithTheSteps() {
+        assertEquals(2, StyleLadderRules.cells(StyleStep.LAG, PLAN));
+        assertEquals(4, StyleLadderRules.cells(StyleStep.ECHO, PLAN));
+        assertEquals(4, StyleLadderRules.cells(StyleStep.RHYTHM, PLAN));
+        assertEquals(6, StyleLadderRules.cells(StyleStep.MASTERY, PLAN));
+        assertEquals(6, StyleLadderRules.cells(StyleStep.BLACK_FLASH, PLAN));
     }
 
     @Test
-    void aBrokenNumberOfImpactsNeverDividesByZero() {
-        StyleLadderRules.Tuning broken = new StyleLadderRules.Tuning(0, -3, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60);
-
-        assertEquals(1, StyleLadderRules.impacts(StyleStep.LAG, broken));
-        assertEquals(1, StyleLadderRules.impacts(StyleStep.ECHO, broken));
-        assertEquals(1.0F, StyleLadderRules.share(StyleStep.ECHO, broken), CLOSE);
+    void aBalanceProfileAddsCellsAtEveryStep() {
+        assertEquals(4, StyleLadderRules.cells(StyleStep.LAG, withCells(2)));
+        assertEquals(6, StyleLadderRules.cells(StyleStep.ECHO, withCells(2)));
+        assertEquals(6, StyleLadderRules.cells(StyleStep.RHYTHM, withCells(2)));
+        assertEquals(8, StyleLadderRules.cells(StyleStep.MASTERY, withCells(2)));
     }
 
     @Test
-    void lagFiresFromAlmostFullAndTheOtherStepsFromTheirPrice() {
-        // A charged Focus leaks a little after its hold; that must not spoil the one impact of Lag.
-        assertEquals(0.9F, StyleLadderRules.focusNeeded(StyleStep.LAG, PLAN), CLOSE);
-        assertEquals(0.5F, StyleLadderRules.focusNeeded(StyleStep.ECHO, PLAN), CLOSE);
-        assertEquals(1.0F / 3.0F, StyleLadderRules.focusNeeded(StyleStep.RHYTHM, PLAN), CLOSE);
-        assertEquals(0.25F, StyleLadderRules.focusNeeded(StyleStep.MASTERY, PLAN), CLOSE);
+    void thereIsAlwaysACellAndNeverMoreThanTheBarHasRoomFor() {
+        assertEquals(StyleLadderRules.MOST_CELLS, StyleLadderRules.cells(StyleStep.MASTERY, withCells(5)));
+        assertEquals(StyleLadderRules.MOST_CELLS, StyleLadderRules.cells(StyleStep.MASTERY, withCells(Integer.MAX_VALUE)), "too big a number does not turn round");
+        assertEquals(1, StyleLadderRules.cells(StyleStep.LAG, withCells(-4)));
+        assertEquals(1.0F, StyleLadderRules.punch(StyleStep.LAG, withCells(-4)), CLOSE, "and nothing divides by zero");
     }
 
     @Test
-    void lagNeverAsksForMoreThanItsPriceAndABrokenThresholdIsNotFree() {
-        // Lag set to two impacts in the config: its price is half, and the threshold cannot be above the price.
-        StyleLadderRules.Tuning twoAtLag = new StyleLadderRules.Tuning(2, 2, 3, 4, 0.9F, 5, 6, 3.0F, 1, 60);
-        assertEquals(0.5F, StyleLadderRules.focusNeeded(StyleStep.LAG, twoAtLag), CLOSE);
+    void aPunchTakesOneCell() {
+        assertEquals(0.5F, StyleLadderRules.punch(StyleStep.LAG, PLAN), CLOSE);
+        assertEquals(0.25F, StyleLadderRules.punch(StyleStep.ECHO, PLAN), CLOSE);
+        assertEquals(0.25F, StyleLadderRules.punch(StyleStep.RHYTHM, PLAN), CLOSE);
+        assertEquals(1.0F / 6.0F, StyleLadderRules.punch(StyleStep.MASTERY, PLAN), CLOSE);
+    }
 
-        StyleLadderRules.Tuning zero = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.0F, 5, 6, 3.0F, 1, 60);
-        assertEquals(1.0F, StyleLadderRules.focusNeeded(StyleStep.LAG, zero), CLOSE);
-        StyleLadderRules.Tuning notANumber = new StyleLadderRules.Tuning(1, 2, 3, 4, Float.NaN, 5, 6, 3.0F, 1, 60);
-        assertEquals(1.0F, StyleLadderRules.focusNeeded(StyleStep.LAG, notANumber), CLOSE);
+    @Test
+    void aMoveCostsItsCellsAndNeverMoreThanTheWholeBar() {
+        assertEquals(0.5F, StyleLadderRules.price(StyleStep.RHYTHM, 2, PLAN), CLOSE);
+        assertEquals(0.75F, StyleLadderRules.price(StyleStep.RHYTHM, 3, PLAN), CLOSE);
+        assertEquals(1.0F, StyleLadderRules.price(StyleStep.RHYTHM, 4, PLAN), CLOSE);
+        assertEquals(1.0F, StyleLadderRules.price(StyleStep.RHYTHM, 5, PLAN), CLOSE, "four cells and one for a late press: all there is");
+        assertEquals(5.0F / 6.0F, StyleLadderRules.price(StyleStep.MASTERY, 5, PLAN), CLOSE);
+        assertEquals(1.0F / 6.0F, StyleLadderRules.price(StyleStep.MASTERY, 0, PLAN), CLOSE, "nothing is free by a broken number");
+    }
+
+    @Test
+    void aShareOfTheBarAndItsCellsAreTheSameThing() {
+        assertEquals(0.12F, StyleLadderRules.share(StyleStep.LAG, 0.24F, PLAN), CLOSE);
+        assertEquals(0.24F, StyleLadderRules.cellsOf(StyleStep.LAG, 0.12F, PLAN), CLOSE);
+        assertEquals(6.0F, StyleLadderRules.cellsOf(StyleStep.MASTERY, 1.0F, PLAN), CLOSE);
+        assertEquals(1.0F, StyleLadderRules.share(StyleStep.LAG, 3.0F, PLAN), CLOSE, "more than full is full");
+        assertEquals(0.0F, StyleLadderRules.share(StyleStep.LAG, Float.NaN, PLAN), CLOSE);
+        assertEquals(0.0F, StyleLadderRules.cellsOf(StyleStep.LAG, Float.NaN, PLAN), CLOSE);
     }
 
     @Test
@@ -72,7 +84,7 @@ class StyleLadderRulesTest {
 
     @Test
     void aGoalOfZeroInTheConfigDoesNotGiveTheStepAway() {
-        StyleLadderRules.Tuning zeros = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 0, 0, 5.0F, 0, 60);
+        StyleLadderRules.Tuning zeros = new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 0, 0, 5.0F, 0, 60);
 
         assertEquals(1, StyleLadderRules.goal(StyleStep.LAG, zeros, 4));
         assertEquals(4, StyleLadderRules.goal(StyleStep.ECHO, zeros, 4), "one kill with each special is the least");
@@ -103,7 +115,7 @@ class StyleLadderRulesTest {
 
     @Test
     void zeroMinutesInTheConfigSwitchTheSecondWayOff() {
-        StyleLadderRules.Tuning off = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, 5.0F, 1, 0);
+        StyleLadderRules.Tuning off = new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 5, 3, 5.0F, 1, 0);
 
         assertEquals(0, StyleLadderRules.combatMinutesGoal(StyleStep.LAG, off));
         assertFalse(StyleLadderRules.opensNext(StyleStep.LAG, 0, 500.0F, off, 4), "0 must not mean 'at once'");
@@ -119,9 +131,9 @@ class StyleLadderRulesTest {
     @Test
     void theTimeOfASpecialsKillIsCountedInTicks() {
         assertEquals(100, StyleLadderRules.specialKillTicks(PLAN));
-        StyleLadderRules.Tuning broken = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, Float.NaN, 1, 60);
+        StyleLadderRules.Tuning broken = new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 5, 3, Float.NaN, 1, 60);
         assertEquals(0, StyleLadderRules.specialKillTicks(broken), "no number: only who dies of the blow itself");
-        StyleLadderRules.Tuning zero = new StyleLadderRules.Tuning(1, 2, 3, 4, 0.9F, 5, 3, 0.0F, 1, 60);
+        StyleLadderRules.Tuning zero = new StyleLadderRules.Tuning(2, 4, 4, 6, 0, 2, 5, 3, 0.0F, 1, 60);
         assertEquals(0, StyleLadderRules.specialKillTicks(zero));
         assertEquals(3, StyleLadderRules.killsPerSpecial(PLAN));
     }

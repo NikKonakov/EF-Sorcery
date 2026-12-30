@@ -60,8 +60,8 @@ public final class SpecialCooldownGameTests {
     private static final int TICKS_PER_SECOND = 20;
     /** Longer than every hit and every special here. */
     private static final int TICKS = SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE;
-    /** The ordinary hit that would come next, counted from 0. A special that began would set it back to 0. */
-    private static final int NEXT_HIT = 2;
+    /** The ordinary hit that would come next, counted from 0. A special that began would change it. */
+    private static final int NEXT_HIT = 1;
 
     /** Which ordinary hit opens the special, and with which movement key. */
     private record Case(FightingStyle style, AnimationAccessor<? extends AttackAnimation> hit, Held held, SpecialMove move) {}

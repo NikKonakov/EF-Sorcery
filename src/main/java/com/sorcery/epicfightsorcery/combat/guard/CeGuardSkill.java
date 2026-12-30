@@ -6,6 +6,8 @@ import com.sorcery.epicfightsorcery.combat.defense.GuardPunish;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.Pushes;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -13,10 +15,15 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.vow.BlindSight;
+import com.sorcery.epicfightsorcery.energy.vow.Weightlessness;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -32,9 +39,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
@@ -92,6 +99,12 @@ public final class CeGuardSkill extends ParryingSkill {
 
     public CeGuardSkill(GuardSkill.Builder builder) {
         super(builder);
+    }
+
+    /** The No-guard vow takes it from him. Epic Fight asks this before it raises the guard, and draws the icon grey by it. */
+    @Override
+    public boolean checkExecuteCondition(SkillContainer container) {
+        return super.checkExecuteCondition(container) && !RiskVow.hasNoGuard(container.getExecutor().getOriginal());
     }
 
     /**
@@ -197,7 +210,7 @@ public final class CeGuardSkill extends ParryingSkill {
             long now = player.level().getGameTime();
             ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
             ParryTimer.Result result = ShotAside.isMet(offender) ? ShotAside.hitsTheGuard(timer, now)
-                : timer.hit(now, offender instanceof Projectile ? shotWindowTicks() : windowTicks());
+                : timer.hit(now, offender instanceof Projectile ? shotWindowTicks(player) : windowTicks(player));
             GuardDebug.parryChecked(player, result, now);
             if (result.parried()) {
                 parry(container, item, patch, event, offender);
@@ -205,7 +218,7 @@ public final class CeGuardSkill extends ParryingSkill {
             }
         }
         // A shot does not push him.
-        plainBlock(container, item, patch, event, ShotAside.isMet(offender) ? 0.0F : knockback, impact, advanced);
+        plainBlock(container, item, patch, event, ShotAside.isMet(offender) ? 0.0F : knockback, impact * Weightlessness.guardCost(patch.getOriginal()), advanced);
         // Epic Fight cancels the hit when it was blocked. A guard that broke stops it too, but then the
         // player staggers, and nobody is held for him.
         if (event.isCanceled() && offender instanceof LivingEntity attacker && !patch.getEntityState().hurt()) {
@@ -223,6 +236,7 @@ public final class CeGuardSkill extends ParryingSkill {
         Runnable guard = () -> broke[0] = BlockSound.mayBreak(patch.getOriginal(), () -> super.guard(container, item, patch, event, knockback, impact, advanced));
         if (!BareHandGuard.blocksWithArms(item)) {
             guard.run();
+            losesEnergy(patch.getOriginal(), broke[0]);
             return;
         }
         // CeGuard takes the price out of the energy while the guard runs, so energy that shrank has paid.
@@ -230,6 +244,7 @@ public final class CeGuardSkill extends ParryingSkill {
         float before = data.getCursedEnergy();
         BooleanSupplier energyPaid = () -> data.getCursedEnergy() < before;
         BlockSound.during(patch.getOriginal(), guard, energyPaid);
+        losesEnergy(patch.getOriginal(), broke[0]);
         Entity offender = getOffender(event.getDamageSource());
         if (offender != null && event.isCanceled()) {
             if (broke[0]) {
@@ -239,6 +254,14 @@ public final class CeGuardSkill extends ParryingSkill {
             } else if (!(offender instanceof Projectile)) {
                 SpecialFx.blowBlocked(patch.getOriginal(), offender, energyPaid.getAsBoolean());
             }
+        }
+    }
+
+    /** What a broken guard costs a Sorcerer beside the stagger, in a balance profile that says so. On borrowed time the bar is his clock, and nothing is taken. */
+    private static void losesEnergy(ServerPlayer player, boolean broke) {
+        float share = broke && SorceryPlayers.isSorcerer(player) && !CursedEnergy.isRunningDown(player) ? SorceryConfig.BALANCE.number(ProfileNumber.GUARD_BREAK_LOSS) : 0.0F;
+        if (share > 0.0F) {
+            CursedEnergy.take(player, CeModel.shareOf(share, SorceryConfig.ceTuning()));
         }
     }
 
@@ -253,6 +276,7 @@ public final class CeGuardSkill extends ParryingSkill {
         event.setParried(true);
         // Each block in a row costs more stamina than the last. A parry starts that count again.
         container.getDataManager().setDataSync(EpicFightSkillDataKeys.PENALTY, 0.0F);
+        Stamina.give(player, SorceryConfig.GUARD.parryStaminaRestore.get().floatValue());
 
         // For an arrow the offender is the arrow, so a shooter far away feels nothing.
         boolean punishes = StyleDefense.parryPunishes(patch, offender);
@@ -262,7 +286,7 @@ public final class CeGuardSkill extends ParryingSkill {
             repel(attacker, player, punishes ? 0.0F : SorceryConfig.GUARD.parryPushBlocks.get().floatValue());
         }
 
-        // And a shot into the nearest enemy.
+        // And a shot back to the shooter.
         Optional<AnimationAccessor<GuardAnimation>> sendsBack = offender instanceof Projectile shot && ShotAside.isMet(shot) ? Ricochet.takes(patch, shot) : Optional.empty();
 
         AnimationAccessor<? extends StaticAnimation> clip = sendsBack.isPresent() ? sendsBack.get() : StyleDefense.stopsFromFar(patch, offender, true).orElse(null);
@@ -279,10 +303,8 @@ public final class CeGuardSkill extends ParryingSkill {
             patch.playAnimationSynchronized(clip, 0.0F);
         }
         if (led) {
-            // One parry is blue or violet, not both.
+            // The blow is used up on the enemy beside him, so nothing of it is left for the Focus.
             FightLog.note(player, "This parry led the blow away with cursed energy: it does not fill the Focus.");
-        } else if (sendsBack.isPresent()) {
-            FightLog.note(player, "This parry sends the shot back with cursed energy: it does not fill the Focus.");
         } else {
             fillFocus(player, event.getDamageSource().getEntity(), Optional.ofNullable(clip).map(AnimationAccessor::registryName));
         }
@@ -313,6 +335,21 @@ public final class CeGuardSkill extends ParryingSkill {
     }
 
     /**
+     * Server. Something parried for him while his guard was down ({@code energy/skills/WardingRing}): he gets what a parry of his own gives.
+     *
+     * @param opponent who dealt it: for an arrow the archer, not the arrow
+     * @param near     who struck him by hand, and staggers for it; null for a shot
+     */
+    public static void parriedForHim(ServerPlayer player, @Nullable Entity opponent, @Nullable LivingEntity near) {
+        if (near != null) {
+            repel(near, player, SorceryConfig.GUARD.parryPushBlocks.get().floatValue());
+        } else {
+            ParrySign.rings(player);
+        }
+        fillFocus(player, opponent, Optional.empty());
+    }
+
+    /**
      * The attacker staggers and slides back. The stun comes first, because it stops the attacker
      * where it stands. A target that cannot be stunned (stun immunity, a boss with its stun
      * shield up, a mob without a flinch clip) is only pushed.
@@ -335,21 +372,29 @@ public final class CeGuardSkill extends ParryingSkill {
         }
     }
 
-    static int windowTicks() {
-        return ticks(SorceryConfig.GUARD.parryWindowSeconds);
+    static int windowTicks(Player player) {
+        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.parryWindowSeconds.get()) * BlindSight.window(player));
     }
 
     /** The window for what comes from far. One that the Ricochet sends back has {@link #windowTicks}. */
-    static int shotWindowTicks() {
-        return ticks(SorceryConfig.GUARD.shotsParryWindowSeconds);
+    static int shotWindowTicks(Player player) {
+        return ticks(SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.shotsParryWindowSeconds.get()) * BlindSight.window(player));
+    }
+
+    /**
+     * Server. Would a blow from behind be parried now? Only for the vow of Blind Sight: whoever hears a blow coming needs not see it. A plain block holds what is
+     * in front of him and nothing else, whatever the vow. {@code mixin/GuardSkillMixin} asks, because Epic Fight leaves the guard before any event.
+     */
+    public static boolean parriesFromBehind(Player player) {
+        return BlindSight.isKept(player) && player.getData(SorceryAttachments.PARRY_TIMER).look(player.level().getGameTime(), windowTicks(player)).parried();
     }
 
     static int restTicks() {
-        return ticks(SorceryConfig.GUARD.parryRestSeconds);
+        return ticks(SorceryConfig.GUARD.parryRestSeconds.get());
     }
 
-    private static int ticks(ModConfigSpec.DoubleValue seconds) {
-        return (int) Math.round(seconds.get() * 20.0);
+    private static int ticks(double seconds) {
+        return (int) Math.round(seconds * 20.0);
     }
 
     // =====================================================================

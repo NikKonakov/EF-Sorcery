@@ -31,7 +31,14 @@ final class EffectSheet extends RenderType {
     /** The same for what the world is seen through; the game puts the nearest side last. */
     static final RenderType SEEN_THROUGH = drawn("effects_seen_through", true);
 
+    /** The same for what is seen through walls: it does not ask what stands before it. */
+    static final RenderType THROUGH_WALLS = drawn("effects_through_walls", false, NO_DEPTH_TEST);
+
     private static RenderType drawn(String name, boolean isSeenThrough) {
+        return drawn(name, isSeenThrough, LEQUAL_DEPTH_TEST);
+    }
+
+    private static RenderType drawn(String name, boolean isSeenThrough, DepthTestStateShard depth) {
         return create(EpicFightSorcery.MOD_ID + ":" + name, DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 1536, false, isSeenThrough,
             CompositeState.builder()
                 .setShaderState(new ShaderStateShard(GameRenderer::getParticleShader))
@@ -39,6 +46,7 @@ final class EffectSheet extends RenderType {
                 .setTransparencyState(isSeenThrough ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
                 .setCullState(NO_CULL)
                 .setLightmapState(LIGHTMAP)
+                .setDepthTestState(depth)
                 .createCompositeState(false));
     }
 

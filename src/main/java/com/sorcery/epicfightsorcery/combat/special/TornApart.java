@@ -4,7 +4,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
-import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,17 +34,6 @@ public final class TornApart {
     private static final float KILLS = 100.0F;
     private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
 
-    private static final Testers OFF_FOR_TEST = new Testers();
-
-    /** For {@code dev/testui/TestSwitch}: tiny mobs die of the first blow, as before. */
-    public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleForTest(ServerPlayer player) {
-        OFF_FOR_TEST.toggle(player);
-    }
-
     static boolean isTiny(LivingEntity target) {
         return !(target instanceof Player) && !target.getType().is(Tags.EntityTypes.BOSSES) && target.getMaxHealth() <= SorceryConfig.STRENGTHENED.tornUpToHealth.get();
     }
@@ -56,7 +44,7 @@ public final class TornApart {
      */
     static boolean mayTear(ServerPlayer player, SpecialCast cast, LivingEntity target) {
         StrengthenedForm form = cast.form;
-        return form != null && cast.part == SpecialCast.Part.MOVE && isTiny(target) && form.wantsToTear(cast, target) && !isOffForTest(player)
+        return form != null && cast.part == SpecialCast.Part.MOVE && isTiny(target) && form.wantsToTear(cast, target)
             && !Strengthened.leavesItToTheBlackFlash(player, cast)
             && (form.carriesTheEnergy() || !form.on && form.waitsAfterTheBlow() && cast.focusComesIn != SpecialCast.NOT_CALLED)
             // What he had at the press may have run out since: then no new part comes.

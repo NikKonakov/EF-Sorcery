@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.SurfaceStride;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * A player in the air who can still push himself off it has a lit shoe for each push that is left: both at first, and after the push with the right leg only the
- * left one. Everybody sees it, so an enemy knows whether he can still change his way.
+ * left one. Everybody sees it, so an enemy knows whether he can still change his way. Both are lit too while they carry him over water.
  */
 final class LitSoles implements DrawnEffect {
 
@@ -54,12 +55,12 @@ final class LitSoles implements DrawnEffect {
             SEEN.clear();
             return;
         }
-        if (!EffectSwitches.AIR_PUSHES.isOn()) {
+        if (!EffectSwitches.AIR_PUSHES.isOn() && !EffectSwitches.SURFACE_STRIDE.isOn()) {
             return;
         }
         for (AbstractClientPlayer player : level.players()) {
             LitSoles seen = SEEN.get(player.getId());
-            if (seen != null && seen.player == player || CursedJump.pushesLeft(player) <= 0 || player.distanceToSqr(minecraft.player) > FARTHEST * FARTHEST || !DrawnEffects.isThere(player)) {
+            if (seen != null && seen.player == player || litShoes(player) <= 0 || player.distanceToSqr(minecraft.player) > FARTHEST * FARTHEST || !DrawnEffects.isThere(player)) {
                 continue;
             }
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
@@ -83,11 +84,18 @@ final class LitSoles implements DrawnEffect {
         return seen != null && seen.player == player;
     }
 
+    private static int litShoes(AbstractClientPlayer player) {
+        if (EffectSwitches.SURFACE_STRIDE.isOn() && SurfaceStride.isCarried(player)) {
+            return LEGS.length;
+        }
+        return EffectSwitches.AIR_PUSHES.isOn() ? CursedJump.pushesLeft(player) : 0;
+    }
+
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
         double passed = Math.max(0.0, seconds - last);
         last = seconds;
-        int left = EffectSwitches.AIR_PUSHES.isOn() && DrawnEffects.isThere(player) ? CursedJump.pushesLeft(player) : 0;
+        int left = DrawnEffects.isThere(player) ? litShoes(player) : 0;
         boolean isLit = false;
         for (int i = 0; i < LEGS.length; i++) {
             // The right leg pushes first: its shoe says that both are left.

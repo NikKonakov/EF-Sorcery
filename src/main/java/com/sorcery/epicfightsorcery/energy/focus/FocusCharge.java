@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.combat.flash.Zone;
 import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
@@ -14,9 +15,12 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySurge;
+import com.sorcery.epicfightsorcery.energy.vow.StillCore;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEntries;
@@ -125,7 +129,9 @@ public final class FocusCharge {
             return;
         }
         if (!held) {
+            long ticksDown = key.ticksSinceDown(player.level().getGameTime());
             key.up();
+            EnergySurge.onTheKeyUp(player, ticksDown);
             return;
         }
         if (TimedHit.tapped(player)) {
@@ -223,6 +229,26 @@ public final class FocusCharge {
     }
 
     // =====================================================================
+    // The cells
+    // =====================================================================
+
+    /** How many cells a full Focus of this player has: by the step of the style ladder and the balance profile. */
+    public static int cells(ServerPlayer player) {
+        return StyleLadderRules.cells(SorceryPlayers.get(player).getStyleStep(), SorceryConfig.DIVERGENT.styleLadderTuning());
+    }
+
+    /** How much of this player's bar so many cells are, 0 to 1. */
+    public static float shareOf(ServerPlayer player, float cells) {
+        return StyleLadderRules.share(SorceryPlayers.get(player).getStyleStep(), cells, SorceryConfig.DIVERGENT.styleLadderTuning());
+    }
+
+    /** A share of this player's bar in the words of the fight log and the test panel: "1.5 of 4 cells". */
+    public static String inCells(ServerPlayer player, float share) {
+        int cells = cells(player);
+        return NumberText.oneDecimal(Math.clamp(share, 0.0F, 1.0F) * cells) + " of " + cells + " cells";
+    }
+
+    // =====================================================================
     // Holding and leaking
     // =====================================================================
 
@@ -293,7 +319,7 @@ public final class FocusCharge {
         if (!data.isSorcerer() || !player.isAlive() || player.isSpectator()) {
             return false;
         }
-        float level = SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue();
+        float level = shareOf(player, SorceryConfig.ENERGY.focusBattleModeCells.get().floatValue());
         boolean inCombat = CombatTracker.isInCombat(player);
         if (!(level > 0.0F)) {
             return false;
@@ -368,7 +394,7 @@ public final class FocusCharge {
             // Also when it gives nothing: he sees that he is ready.
             SpecialFx.energyGathered(player);
             float before = data.getFocus();
-            float after = CeModel.raiseTo(before, SorceryConfig.ENERGY.focusBattleModeCharge.get().floatValue());
+            float after = CeModel.raiseTo(before, shareOf(player, SorceryConfig.ENERGY.focusBattleModeCells.get().floatValue()));
             if (stance.gives() && after > before) {
                 data.setFocus(after);
                 hold(player).charged(after, player.level().getGameTime());
@@ -454,11 +480,11 @@ public final class FocusCharge {
         // Asked also for an empty Focus: the clock has to see the Focus at 0, or it would not
         // notice that a Focus which is full again later was charged in between.
         long sinceCharged = hold(player).ticksSinceCharged(focus, gameTime);
-        if (!(focus > 0.0F) || data.hasFocusGift()) {
-            // The first Focus of a new Sorcerer waits for its first blow, however long that takes.
+        if (!(focus > 0.0F) || data.hasFocusGift() || StillCore.keepsTheFocus(player)) {
+            // The first Focus of a new Sorcerer waits for its first blow, however long that takes, and with the vow of the Still Core each one does.
             return;
         }
-        data.setFocus(CeModel.leakAfterHold(focus, sinceCharged, ticks, holdTicks(), SorceryConfig.ceTuning()));
+        data.setFocus(CeModel.leakAfterHold(focus, sinceCharged, ticks, holdTicks(), cells(player), SorceryConfig.ceTuning()));
     }
 
     /**
@@ -498,7 +524,7 @@ public final class FocusCharge {
     public static void leak(ServerPlayer player, int ticks) {
         SorceryData data = SorceryPlayers.get(player);
         if (data.getFocus() > 0.0F) {
-            data.setFocus(CeModel.leak(data.getFocus(), ticks, SorceryConfig.ceTuning()));
+            data.setFocus(CeModel.leak(data.getFocus(), ticks, cells(player), SorceryConfig.ceTuning()));
         }
     }
 
@@ -537,6 +563,15 @@ public final class FocusCharge {
         }
     }
 
+    /** The blow of this player that is landing: does his Focus go with it? Asks only, and before the blow has taken anything. */
+    public static boolean carriesFocus(ServerPlayer player) {
+        return asksEnergyForThisBlow(player) && nextBlowTakes(player);
+    }
+
+    private static boolean asksEnergyForThisBlow(ServerPlayer player) {
+        return SpecialBlows.isStriking(player) ? SpecialBlows.beganWithEnergy(player) : asksEnergy(player);
+    }
+
     /**
      * A blow of the player lands: does it get energy? A blow asks the key when it lands. A special has asked
      * when it began, because its picture has to be true from the start, and letting go later changes nothing.
@@ -548,8 +583,7 @@ public final class FocusCharge {
      * @return the damage the Focus adds to the blow itself; 0 for a fist, whose energy is the second impact
      */
     private static float energyOfBlow(ServerPlayer player, LivingEntity target, ItemStack usedItem) {
-        boolean asked = SpecialBlows.isStriking(player) ? SpecialBlows.beganWithEnergy(player) : asksEnergy(player);
-        if (!asked) {
+        if (!asksEnergyForThisBlow(player)) {
             return 0.0F;
         }
         SorceryData data = SorceryPlayers.get(player);
@@ -585,21 +619,20 @@ public final class FocusCharge {
 
     /**
      * Would a blow of this player take from the Focus, if it landed now on a mob and asked for energy? The
-     * key is not looked at. A fist goes by the player's step of the style ladder, a weapon needs an almost
-     * full bar. For what shows it: the sparks on the fists and the line about the key ({@link FocusSignals}).
+     * key is not looked at. A fist needs one cell, a weapon the cells of a charged hit. For what shows it: the sparks on the fists and the line about the key ({@link FocusSignals}).
      */
     public static boolean nextBlowTakes(ServerPlayer player) {
         SorceryData data = SorceryPlayers.get(player);
         DivergentFistRules.Tuning tuning = SorceryConfig.divergentTuning();
         DivergentFistRules.Plan plan = carrierOf(player.getMainHandItem()) == CeModel.Carrier.FIST
             ? DivergentFist.planFist(player, data.getStyleStep(), data.getFocus(), true, false, tuning)
-            : DivergentFistRules.planWeaponHit(data.getFocus(), false, tuning);
+            : DivergentFistRules.planWeaponHit(data.getStyleStep(), data.getFocus(), false, tuning);
         return plan.focusSpent() > 0.0F;
     }
 
     /**
-     * The blow with energy and no target named, so Divergent Fist cannot fire: a weapon spends the
-     * whole Focus, a fist keeps it. Tests of the weapon's blow use it. Game code calls the
+     * The blow with energy and no target named, so Divergent Fist cannot fire: a weapon spends its
+     * cells, a fist keeps them. Tests of the weapon's blow use it. Game code calls the
      * version below.
      */
     public static float spendOnHit(ServerPlayer player, ItemStack usedItem) {
@@ -610,12 +643,12 @@ public final class FocusCharge {
      * Spends the Focus on one hit and says how much damage that adds to the hit itself. The key is not asked
      * here: whoever calls this has decided that the blow gets energy ({@link #energyOfBlow}).
      * <p>
-     * A weapon turns the whole Focus into extra damage and wears faster (step 2.7); an almost full Focus is
-     * enough, and with less it takes nothing.
+     * A weapon turns a fixed number of cells into extra damage and wears faster (step 2.7); with less in the Focus it
+     * takes nothing, and what is there on top stays.
      * <p>
      * A fist adds nothing to the punch. Its charge is the second impact of Divergent Fist, so
-     * Divergent Fist decides how much of the Focus the punch takes (steps 3.2 and 3.3): the share
-     * of the style ladder's step when it fires, and nothing at all when it does not. A punch that fires
+     * Divergent Fist decides how much of the Focus the punch takes (steps 3.2 and 3.3): one cell
+     * when it fires, and nothing at all when it does not. A punch that fires
      * nothing keeps the Focus: there is no bonus left to burn it for.
      *
      * @param target   the entity being hit, or null when there is none (see the version above)
@@ -640,7 +673,8 @@ public final class FocusCharge {
             // fired: nothing is taken.
             return 0.0F;
         }
-        CeModel.ChargedHit hit = CeModel.chargedHit(focusSpent, strength, carrier, tuning, SorceryConfig.weaponTuning());
+        // The price of a weapon's hit is another share of the bar at each step, and its bonus is always the whole one.
+        CeModel.ChargedHit hit = CeModel.chargedHit(1.0F, strength, carrier, tuning, SorceryConfig.weaponTuning());
         // For the line the player reads once the hit has landed.
         HitReport.charged(player, focusSpent, Math.max(0.0F, data.getFocus() - plan.focusLeft()), hit.extraDamage(), carrier);
         SPENT.done(player);

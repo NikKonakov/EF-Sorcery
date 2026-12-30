@@ -11,9 +11,11 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules.Situation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.Group;
 import com.sorcery.epicfightsorcery.progress.book.BookMove.When;
 import java.util.HashSet;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -47,6 +49,19 @@ class MovesPageTest {
             SpecialRules.pick(style, Situation.LONG_FALL).ifPresent(move ->
                 assertEquals(!SpecialRules.pick(style, Situation.AIR).equals(Optional.of(move)), lists(style, move, When.AFTER_A_FALL), style + ": " + move));
         }
+    }
+
+    /** The page lists for Base at Lag what the key gives there, and all of it from Echo. */
+    @Test
+    void thePageOfBaseAtLagListsOnlyWhatIsOpen() {
+        for (FightingStyle style : FightingStyle.values()) {
+            for (StyleStep step : StyleStep.values()) {
+                List<BookMove> open = MovesPage.of(style).stream().filter(move -> !move.group().special()
+                    || Arrays.stream(SpecialMove.values()).noneMatch(special -> special.id().equals(move.id()) && !SpecialRules.isOpen(style, step, special))).toList();
+                assertEquals(open, MovesPage.of(style, step), style + " at " + step);
+            }
+        }
+        assertEquals(3, MovesPage.of(FightingStyle.DIVERGENT, StyleStep.LAG).stream().filter(move -> move.group().special()).map(BookMove::id).distinct().count());
     }
 
     @Test
@@ -125,7 +140,7 @@ class MovesPageTest {
     void theExtendersAreTheSpecialsWithACooldown() {
         for (FightingStyle style : FightingStyle.values()) {
             for (BookMove move : specials(style)) {
-                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> !SpecialCooldown.waitsForABlow(special) && special.id().equals(move.id()));
+                boolean rests = SpecialCooldown.MOVES.stream().anyMatch(special -> !special.waitsForABlow() && special.id().equals(move.id()));
                 assertEquals(rests && move.when().afterAHit(), move.group() == Group.EXTENDERS, style + ": " + move.id());
             }
         }

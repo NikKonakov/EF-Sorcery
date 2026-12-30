@@ -29,12 +29,13 @@ import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlow;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlowRules;
 import com.sorcery.epicfightsorcery.combat.rules.Pushes;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
-import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
@@ -124,13 +125,6 @@ public final class BlackFlash {
     /** How clearly he looks at the enemy: 1 = straight at him. */
     private static final double LOOKS_AT_HIM = 0.7;
 
-    /** Testers whose answer to a shot is never one. */
-    private static final Testers SHOT_OFF_FOR_TEST = new Testers();
-    /** Testers whose second Liver Blow is none when Focus was pressed only after the first. */
-    private static final Testers SECOND_HOOK_OFF_FOR_TEST = new Testers();
-    /** Testers whose specials are one without Focus too. */
-    private static final Testers WITHOUT_FOCUS_FOR_TEST = new Testers();
-
     /** Called by {@link SpecialMoves#init}. */
     static void init() {
         EpicFightEventHooks.Player.COMBO_ATTACK.registerEvent(BlackFlash::beforePunch);
@@ -168,35 +162,8 @@ public final class BlackFlash {
      */
     static boolean comesFromBehind(ServerPlayer player, SpecialCast cast) {
         Lengths hook = SorceryConfig.SPECIAL.lengths(SpecialPhases.COUNTER_BEHIND_HOOK);
-        return !SHOT_OFF_FOR_TEST.has(player) && Strengthened.leavesItToTheBlackFlash(player, cast)
+        return Strengthened.leavesItToTheBlackFlash(player, cast)
             && staysReadyFor(player, FlashForesight.ticks(Vanishing.IS_GONE_FOR + hook.windUp() + hook.attack()));
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isSecondHookOffForTest(ServerPlayer player) {
-        return SECOND_HOOK_OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleSecondHookForTest(ServerPlayer player) {
-        SECOND_HOOK_OFF_FOR_TEST.toggle(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isShotOffForTest(ServerPlayer player) {
-        return SHOT_OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleShotForTest(ServerPlayer player) {
-        SHOT_OFF_FOR_TEST.toggle(player);
-    }
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean comesWithoutFocusForTest(ServerPlayer player) {
-        return WITHOUT_FOCUS_FOR_TEST.has(player);
-    }
-
-    public static void toggleFocusForTest(ServerPlayer player) {
-        WITHOUT_FOCUS_FOR_TEST.toggle(player);
     }
 
     /** Would this blow of his be one, if it takes health from him now? */
@@ -206,7 +173,7 @@ public final class BlackFlash {
             return false;
         }
         Optional<FightingStyle> style = Optional.ofNullable(EpicFightCapabilities.getServerPlayerPatch(player)).flatMap(SpecialPress::styleInHand);
-        if (style.isEmpty() || HitSplash.isStriking() || !Strengthened.hasEnergyForABlackFlash(player, cast)) {
+        if (style.isEmpty() || HitSplash.isStriking() || SpecialForms.isOff(player, cast.move, SpecialCard.Form.BLACK_FLASH) || !Strengthened.hasEnergyForABlackFlash(player, cast)) {
             return false;
         }
         // The step from which it works is a part of the first question.
@@ -277,10 +244,11 @@ public final class BlackFlash {
         } else {
             Zone.flashLanded(player, Optional.of(move), seconds);
         }
+        Stamina.refill(player);
         if (blockBroken && target.isAlive()) {
             SpecialEffects.staysOnTheSpot(target, hit);
         }
-        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(move.style()), move.type(), SorceryConfig.FLASH.strikeTuning());
+        float energy = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(move.style(), SorceryPlayers.get(player).getStyleStep()), move.type(), SorceryConfig.FLASH.strikeTuning());
         if (target.isAlive()) {
             DivergentFist.energyLands(player, target, energy);
         }
@@ -380,6 +348,7 @@ public final class BlackFlash {
             FlashGauge.spent(player, null);
             Zone.flashLanded(player, Optional.empty(), seconds);
         }
+        Stamina.refill(player);
         SpecialCooldowns.clear(player);
         StyleDefense.restsAreOver(player);
         player.setData(SorceryAttachments.FLASH_HOLD, FlashHold.begins(player, seconds, stillInTheBlow, arrives.seconds()));
@@ -408,7 +377,8 @@ public final class BlackFlash {
 
     /** What the energy of a timed hit is worth more when it is a Black Flash. The two land as one: he sees the fist and one strong blow after it. */
     public static float energyWithTheFist(ServerPlayer player) {
-        return FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(SorceryPlayers.get(player).getFightingStyle()), FlashMove.Type.EXTENDER,
+        SorceryData data = SorceryPlayers.get(player);
+        return FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(data.getFightingStyle(), data.getStyleStep()), FlashMove.Type.EXTENDER,
             SorceryConfig.FLASH.strikeTuning());
     }
 

@@ -28,8 +28,9 @@ final class BookTabButton extends AbstractButton {
     private final PageLook page;
     private final Runnable action;
 
-    BookTabButton(int x, int y, BookTab tab, BookTab open, PageLook page, Runnable action) {
-        super(x, y, WIDTH, HEIGHT, Component.translatable(tab.titleKey()));
+    /** @param sorcerer is the reader one? For him the Trials page is the skill tree */
+    BookTabButton(int x, int y, BookTab tab, boolean sorcerer, BookTab open, PageLook page, Runnable action) {
+        super(x, y, WIDTH, HEIGHT, Component.translatable(tab.titleKey(sorcerer)));
         this.tab = tab;
         this.open = open;
         this.page = page;
@@ -38,7 +39,7 @@ final class BookTabButton extends AbstractButton {
         this.setTooltip(Tooltip.create(Component.empty()
                 .append(this.getMessage())
                 .append("\n")
-                .append(Component.translatable(tab.hintKey()).withStyle(ChatFormatting.GRAY))));
+                .append(Component.translatable(tab.hintKey(sorcerer)).withStyle(ChatFormatting.GRAY))));
     }
 
     /** The left edge of a tab, from the page's corner. */

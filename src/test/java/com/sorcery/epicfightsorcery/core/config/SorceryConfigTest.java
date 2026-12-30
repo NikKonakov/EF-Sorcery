@@ -32,18 +32,43 @@ class SorceryConfigTest {
         keys.put("balance.profile", BalanceProfile.BALANCED);
         // One section per profile (docs/archive/divergent-fist-v0.1.md, section 5). The numbers are
         // the plan's, approved by the author, so they are checked.
-        keys.put("profile.balanced.energyDamageLag", 6.0);
-        keys.put("profile.balanced.energyDamageEcho", 9.0);
-        keys.put("profile.balanced.energyDamageRhythm", 10.0);
-        keys.put("profile.balanced.energyDamageMastery", 12.0);
-        keys.put("profile.balanced.ceGainOnHitDealt", 0.5);
-        keys.put("profile.balanced.ceGainOnHitTaken", 0.25);
-        keys.put("profile.canon.energyDamageLag", 10.0);
-        keys.put("profile.canon.energyDamageEcho", 14.0);
-        keys.put("profile.canon.energyDamageRhythm", 18.0);
-        keys.put("profile.canon.energyDamageMastery", 22.0);
-        keys.put("profile.canon.ceGainOnHitDealt", 1.0);
-        keys.put("profile.canon.ceGainOnHitTaken", 0.5);
+        keys.put("profile.balanced.steps.secondImpactPunchFactor", 1.0);
+        keys.put("profile.balanced.steps.timedHitEnergyFactor", 1.75);
+        keys.put("profile.balanced.economy.extraFocusCells", 0);
+        keys.put("profile.balanced.economy.focusGainFactor", 1.0);
+        keys.put("profile.balanced.ceGainOnHitDealt", 0.75);
+        keys.put("profile.balanced.ceGainOnHitTaken", 0.35);
+        keys.put("profile.canon.steps.secondImpactPunchFactor", 1.25);
+        keys.put("profile.canon.steps.timedHitEnergyFactor", 2.0);
+        keys.put("profile.canon.economy.extraFocusCells", 2);
+        keys.put("profile.canon.economy.focusGainFactor", 1.65);
+        keys.put("profile.canon.ceGainOnHitDealt", 1.3);
+        keys.put("profile.canon.ceGainOnHitTaken", 0.65);
+        // docs/topics/pages/balance.md, section 6.
+        inEachProfile(keys, "economy.ceCapacity", 100.0, 140.0);
+        inEachProfile(keys, "economy.ceRegenFactor", 1.0, 2.0);
+        inEachProfile(keys, "economy.skillPriceFactor", 1.0, 0.55);
+        inEachProfile(keys, "economy.zoneEntryCeShare", 0.25, 0.5);
+        inEachProfile(keys, "economy.extraStamina", 0.0, 5.0);
+        inEachProfile(keys, "economy.specialStaminaFactor", 1.0, 0.6);
+        inEachProfile(keys, "combat.guardBreakCeLossShare", 0.0, 0.0);
+        inEachProfile(keys, "steps.punchLag", 0.64, 1.0);
+        inEachProfile(keys, "steps.punchEcho", 0.72, 1.08);
+        inEachProfile(keys, "steps.punchRhythm", 0.8, 1.16);
+        inEachProfile(keys, "steps.punchMastery", 0.91, 1.25);
+        inEachProfile(keys, "steps.punchBlackFlash", 1.0, 1.35);
+        inEachProfile(keys, "blackFlash.firstFlashTriesFactor", 1.0, 0.3);
+        inEachProfile(keys, "blackFlash.gaugePiecesToFull", 14.0, 7.0);
+        inEachProfile(keys, "blackFlash.gaugeLossFactor", 1.1, 0.45);
+        inEachProfile(keys, "blackFlash.strikeExtraHits", 4.0, 6.5);
+        inEachProfile(keys, "blackFlash.zoneDamageFactor", 1.2, 1.35);
+        inEachProfile(keys, "blackFlash.zoneDurationFactor", 1.0, 1.35);
+        inEachProfile(keys, "blackFlash.zoneNextFlashSeconds", 3.0, 1.4);
+        inEachProfile(keys, "blackFlash.zoneMaxFlashes", 3, 6);
+        inEachProfile(keys, "combat.damageTakenFactor", 1.0, 0.8);
+        inEachProfile(keys, "combat.blockCostFactor", 1.0, 0.65);
+        inEachProfile(keys, "combat.timingWindowFactor", 1.0, 1.2);
+        inEachProfile(keys, "combat.cooldownFactor", 1.0, 0.6);
         // All damage, in every profile. DamageKeyTest pins the start values.
         for (BalanceProfile profile : BalanceProfile.values()) {
             for (DamageKey key : DamageKey.all()) {
@@ -56,23 +81,22 @@ class SorceryConfigTest {
         // ce.gainOnHitDealt and ce.gainOnHitTaken moved into the profiles above.
         keys.put("ce.regenOutOfCombat", null);
         // Added after the author's review of milestone M2: the fast part of regeneration.
-        keys.put("ce.regenToReserve", null);
+        keys.put("ce.regenToReserveShare", 0.015);
         // Added by step 2.1 (CE maths). Not in the design doc's section 12 yet; first guesses.
-        keys.put("ce.capacity", null);
-        keys.put("ce.reserve", null);
-        keys.put("focus.leakPerSecond", null);
+        keys.put("ce.reserveShare", 0.3);
+        keys.put("focus.leakCellsPerSecond", 0.08);
         // The author's word: a charged Focus keeps its level for 20 seconds before it leaks.
         keys.put("focus.holdSeconds", 20.0);
         // Added by step 2.1 as well.
         // Added after the author's play-test of milestone M2: the stance on entering battle mode.
-        keys.put("focus.battleModeCharge", null);
+        keys.put("focus.battleModeCells", 1.0);
         keys.put("focus.battleModeWindupSeconds", null);
         keys.put("focus.battleModeSlow", null);
         // The author's idea: good fighting fills the Focus. The numbers are first guesses.
-        keys.put("focus.gain.blow", null);
-        keys.put("focus.gain.parry", null);
-        keys.put("focus.gain.dodge", null);
-        keys.put("focus.gain.block", null);
+        keys.put("focus.gain.blowCells", 0.24);
+        keys.put("focus.gain.parryCells", 0.6);
+        keys.put("focus.gain.dodgeCells", 0.48);
+        keys.put("focus.gain.blockCells", 0.16);
         keys.put("focus.gain.weaponShare", null);
         keys.put("focus.gain.mixSeconds", null);
         keys.put("focus.gain.mixed", null);
@@ -82,33 +106,87 @@ class SorceryConfigTest {
         keys.put("energyKey.pressLastsSeconds", null);
         keys.put("energyKey.toggle", false);
         // The skills of cursed energy. First values, to be balanced later.
+        keys.put("tree.pointsLag", 1);
+        keys.put("tree.pointsEcho", 3);
+        keys.put("tree.pointsRhythm", 5);
+        keys.put("tree.pointsMastery", 8);
+        keys.put("tree.pointsBlackFlash", 10);
+        keys.put("tree.pointsBelow", 2);
+        keys.put("tree.levelsPerPoint", 3);
+        keys.put("tree.levelsPerVariation", 2);
+        keys.put("ancientVows.vowSwitchLevels", 5);
+        keys.put("ancientVows.vowDeedsOn", true);
+        keys.put("ancientVows.stillCore.stillCoreOn", true);
+        keys.put("ancientVows.stillCore.stillCoreReserve", 0.7);
+        keys.put("ancientVows.stillCore.stillCoreGain", 0.5);
+        keys.put("ancientVows.ashAndBlood.ashAndBloodOn", true);
+        keys.put("ancientVows.ashAndBlood.ashEnergyPerHeart", 15.0);
+        keys.put("ancientVows.ashAndBlood.ashPower", 1.3);
+        keys.put("ancientVows.ashAndBlood.ashSeconds", 3.0);
+        keys.put("ancientVows.weightlessness.weightlessnessOn", true);
+        keys.put("ancientVows.weightlessness.weightlessPushes", 2);
+        keys.put("ancientVows.weightlessness.weightlessAirDamage", 1.35);
+        keys.put("ancientVows.weightlessness.weightlessPushedFarther", 1.8);
+        keys.put("ancientVows.weightlessness.weightlessGuardCost", 1.5);
+        keys.put("ancientVows.blindSight.blindSightOn", true);
+        keys.put("ancientVows.blindSight.blindSightHears", 16.0);
+        keys.put("ancientVows.blindSight.blindSightWindow", 1.35);
+        keys.put("ancientVows.blindSight.blindSightCounterDamage", 1.4);
+        keys.put("ancientVows.blindSight.blindSightSees", 20.0);
+        keys.put("ancientVows.overtime.overtimeOn", true);
+        keys.put("ancientVows.overtime.overtimeSealedSeconds", 15.0);
+        keys.put("ancientVows.overtime.overtimeSealedPower", 0.7);
+        keys.put("ancientVows.overtime.overtimeLateSeconds", 45.0);
+        keys.put("ancientVows.overtime.overtimePower", 1.3);
+        keys.put("ancientVows.overtime.overtimeCrowd", 3);
+        keys.put("ancientVows.overtime.overtimeCrowdPrice", 1.25);
+        keys.put("ancientVows.crushingTide.crushingTideOn", true);
+        keys.put("ancientVows.crushingTide.tideDodgeShare", 0.75);
+        keys.put("ancientVows.crushingTide.tideMissLongerSeconds", 0.3);
         keys.put("energySkills.refillPauseSeconds", 5.0);
         // The skill key is heard as its energy is lit and as it goes out: not after a short press, twice a second at most.
         keys.put("energySkills.keySoundAfterSeconds", 0.35);
         keys.put("energySkills.keySoundPauseSeconds", 0.5);
         keys.put("energySkills.startedGoOn", true);
         keys.put("energySkills.outburst.outburstOn", true);
-        keys.put("energySkills.outburst.outburstPrice", 0.45);
+        keys.put("energySkills.outburst.outburstPricePoints", 25.0);
+        keys.put("energySkills.outburst.outburstPriceShare", 0.2);
         keys.put("energySkills.outburst.outburstReach", 4.0);
         keys.put("energySkills.outburst.outburstDegrees", 360.0);
         keys.put("energySkills.outburst.outburstPushBlocks", 3.5);
         keys.put("energySkills.outburst.outburstRestSeconds", 10.0);
         keys.put("energySkills.thorns.thornsOn", true);
         keys.put("energySkills.thorns.thornsNeedsKey", true);
-        keys.put("energySkills.thorns.thornsPrice", 0.03);
+        keys.put("energySkills.thorns.thornsPricePoints", 2.0);
         keys.put("energySkills.thorns.thornsShare", 0.25);
-        keys.put("energySkills.thorns.thornsParryFactor", 2.0);
+        keys.put("energySkills.thorns.thornsParryFactor", 2.5);
         keys.put("energySkills.thorns.thornsMost", 6.0);
+        keys.put("energySkills.thorns.thornsParryKills", true);
+        keys.put("energySkills.thorns.thornsFlinchSeconds", 0.15);
+        keys.put("energySkills.storedPulse.storedPulseOn", true);
+        keys.put("energySkills.storedPulse.storedPulsePricePoints", 5.0);
+        keys.put("energySkills.storedPulse.storedPulseShare", 0.5);
+        keys.put("energySkills.storedPulse.storedPulseMost", 8.0);
+        keys.put("energySkills.storedPulse.storedPulseReach", 3.0);
+        keys.put("energySkills.storedPulse.storedPulseDegrees", 90.0);
+        keys.put("energySkills.storedPulse.storedPulseStunSeconds", 0.6);
+        keys.put("energySkills.shockSlow.shockSlowOn", true);
+        keys.put("energySkills.shockSlow.shockSlowPricePoints", 3.0);
+        keys.put("energySkills.shockSlow.shockSlowShare", 0.35);
+        keys.put("energySkills.shockSlow.shockSlowSeconds", 3.0);
         keys.put("energySkills.breakFree.breakFreeOn", true);
-        keys.put("energySkills.breakFree.breakFreePrice", 0.33);
+        keys.put("energySkills.breakFree.breakFreePricePoints", 20.0);
+        keys.put("energySkills.breakFree.breakFreePriceShare", 0.1);
         keys.put("energySkills.breakFree.breakFreeRestSeconds", 30.0);
         keys.put("energySkills.breakFree.breakFreeMinStunSeconds", 0.4);
         keys.put("energySkills.breakFree.breakFreeSteadySeconds", 1.0);
+        keys.put("energySkills.breakFree.breakFreeInTheAir", true);
         keys.put("energySkills.quickLegs.quickLegsOn", true);
-        keys.put("energySkills.quickLegs.quickLegsPrice", 0.15);
+        keys.put("energySkills.quickLegs.quickLegsPricePoints", 15.0);
         keys.put("energySkills.quickLegs.quickLegsBlocks", 1.6);
         keys.put("energySkills.quickLegs.quickLegsSpeed", 1.4);
         keys.put("energySkills.quickLegs.quickLegsDodges", true);
+        keys.put("energySkills.quickLegs.quickLegsDodgePricePoints", 10.0);
         keys.put("energySkills.quickLegs.quickLegsDodgeSpeed", null);
         keys.put("energySkills.quickLegs.cursedRunOn", true);
         keys.put("energySkills.quickLegs.cursedRunWaitSeconds", 0.25);
@@ -117,31 +195,72 @@ class SorceryConfigTest {
         keys.put("energySkills.quickLegs.cursedRunBlocks", null);
         keys.put("energySkills.quickLegs.cursedRunRestSeconds", null);
         keys.put("energySkills.quickLegs.cursedRunCalmSeconds", null);
-        keys.put("energySkills.redirect.redirectOn", false);
-        keys.put("energySkills.redirect.redirectPrice", 0.25);
+        keys.put("energySkills.redirect.redirectOn", true);
+        keys.put("energySkills.redirect.redirectPricePoints", 25.0);
         keys.put("energySkills.redirect.redirectReach", 2.0);
         keys.put("energySkills.redirect.redirectSeconds", 4.0);
         keys.put("energySkills.redirect.redirectStunSeconds", 0.6);
         keys.put("energySkills.ricochet.ricochetOn", true);
-        keys.put("energySkills.ricochet.ricochetPrice", 0.1);
+        keys.put("energySkills.ricochet.ricochetPricePoints", 10.0);
         keys.put("energySkills.ricochet.ricochetReach", 16.0);
+        keys.put("energySkills.ricochet.ricochetShooterReach", 48.0);
+        keys.put("energySkills.arrowCatch.arrowCatchOn", true);
+        keys.put("energySkills.arrowCatch.arrowCatchSeconds", 5.0);
+        keys.put("energySkills.arrowCatch.arrowCatchDamage", 2.5);
+        keys.put("energySkills.arrowCatch.arrowCatchStunSeconds", 0.5);
+        keys.put("energySkills.scatter.scatterOn", true);
+        keys.put("energySkills.scatter.scatterDegrees", 12.0);
+        keys.put("energySkills.scatter.scatterDamage", 0.5);
         keys.put("energySkills.pierce.pierceOn", true);
-        keys.put("energySkills.pierce.piercePrice", 0.01);
+        keys.put("energySkills.pierce.piercePricePoints", 1.0);
         keys.put("energySkills.pierce.pierceShare", 0.2);
         keys.put("energySkills.pierce.pierceMost", 4.0);
         keys.put("energySkills.pierce.pierceReach", 2.0);
         keys.put("energySkills.pierce.pierceTargets", 3);
+        keys.put("energySkills.pierce.pierceFlinchSeconds", 0.25);
+        keys.put("energySkills.crushingTouch.crushingTouchOn", true);
+        keys.put("energySkills.crushingTouch.crushingTouchPricePoints", 12.0);
+        keys.put("energySkills.crushingTouch.crushingTouchGuardTimes", 3.0);
+        keys.put("energySkills.crushingTouch.crushingTouchArmorIgnored", 0.5);
+        keys.put("energySkills.phantomReach.phantomReachOn", true);
+        keys.put("energySkills.phantomReach.phantomReachPricePoints", 6.0);
+        keys.put("energySkills.phantomReach.phantomReachBlocks", 2.5);
+        keys.put("energySkills.implosion.implosionOn", true);
+        keys.put("energySkills.implosion.implosionPricePoints", 25.0);
+        keys.put("energySkills.implosion.implosionPriceShare", 0.2);
+        keys.put("energySkills.implosion.implosionHeapBlocks", 1.5);
+        keys.put("energySkills.implosion.implosionStunSeconds", 1.2);
+        keys.put("energySkills.instantPulse.instantPulseOn", true);
+        keys.put("energySkills.instantPulse.instantPulsePricePoints", 25.0);
+        keys.put("energySkills.instantPulse.instantPulsePriceShare", 0.2);
+        keys.put("energySkills.instantPulse.instantPulseReach", 3.0);
+        keys.put("energySkills.instantPulse.instantPulseRestSeconds", 14.0);
+        keys.put("energySkills.blastEscape.blastEscapeOn", true);
+        keys.put("energySkills.blastEscape.blastEscapePricePoints", 20.0);
+        keys.put("energySkills.blastEscape.blastEscapePriceShare", 0.1);
+        keys.put("energySkills.blastEscape.blastEscapeReach", 2.5);
+        keys.put("energySkills.blastEscape.blastEscapePushBlocks", 2.5);
+        keys.put("energySkills.blastEscape.blastEscapeRestSeconds", 40.0);
+        keys.put("energySkills.phantomSlip.phantomSlipOn", true);
+        keys.put("energySkills.phantomSlip.phantomSlipPricePoints", 20.0);
+        keys.put("energySkills.phantomSlip.phantomSlipPriceShare", 0.1);
+        keys.put("energySkills.phantomSlip.phantomSlipSeconds", 0.8);
         keys.put("energySkills.rubble.rubbleOn", true);
-        keys.put("energySkills.rubble.rubblePrice", 0.33);
-        keys.put("energySkills.rubble.rubbleChunkPriceTimes", 1.5);
+        keys.put("energySkills.rubble.rubblePricePoints", 30.0);
+        keys.put("energySkills.rubble.rubbleChunkPricePoints", 30.0);
+        keys.put("energySkills.rubble.rubbleChunkPriceShare", 0.15);
+        keys.put("energySkills.rubble.rubbleChunkArmorSeconds", 1.4);
         keys.put("energySkills.rubble.rubbleSpeed", 16.0);
         keys.put("energySkills.rubble.rubbleWiderAtHand", 0.25);
         keys.put("energySkills.rubble.rubbleWiderFar", 0.5);
         keys.put("energySkills.rubble.rubbleWidestFrom", 8.0);
         keys.put("energySkills.rubble.rubbleStunSeconds", 2.0);
         keys.put("energySkills.rubble.rubblePushBlocks", 1.2);
-        keys.put("energySkills.rebound.reboundOn", false);
-        keys.put("energySkills.rebound.reboundPrice", 0.2);
+        keys.put("energySkills.rubble.rubbleDropReach", 4.0);
+        keys.put("energySkills.rubble.rubbleDropStunSeconds", 1.0);
+        keys.put("energySkills.rebound.reboundOn", true);
+        keys.put("energySkills.rebound.reboundNeedsKey", true);
+        keys.put("energySkills.rebound.reboundPricePoints", 20.0);
         keys.put("energySkills.rebound.reboundBlocks", 2.5);
         keys.put("energySkills.rebound.reboundSpeed", 5.0);
         keys.put("energySkills.rebound.reboundWithinSeconds", 1.5);
@@ -149,14 +268,94 @@ class SorceryConfigTest {
         keys.put("energySkills.rebound.reboundOffTheWall", true);
         keys.put("energySkills.rebound.reboundHangSeconds", 0.15);
         keys.put("energySkills.rebound.reboundAgainSeconds", 1.0);
-        keys.put("energySkills.borrowedTime.borrowedTimeOn", false);
-        keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
+        keys.put("energySkills.phantomWall.phantomWallOn", true);
+        keys.put("energySkills.phantomWall.phantomWallPricePoints", 25.0);
+        keys.put("energySkills.phantomWall.phantomWallAfterSeconds", 0.15);
+        keys.put("energySkills.wallCrush.wallCrushOn", true);
+        keys.put("energySkills.wallCrush.wallCrushPricePoints", 30.0);
+        keys.put("energySkills.wallCrush.wallCrushStunSeconds", 2.0);
+        keys.put("energySkills.wallCrush.wallCrushDamageShare", 1.0);
+        keys.put("energySkills.borrowedTime.borrowedTimeOn", true);
+        keys.put("energySkills.borrowedTime.borrowedTimePricePoints", 10.0);
+        keys.put("energySkills.borrowedTime.borrowedTimeShots", true);
         keys.put("energySkills.borrowedTime.borrowedTimeHits", 3);
         keys.put("energySkills.borrowedTime.borrowedTimeSameEnemySeconds", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeHealth", 4.0);
         keys.put("energySkills.borrowedTime.borrowedTimeRestSeconds", 120.0);
+        keys.put("energySkills.anyBloodPays.anyBloodPaysOn", true);
+        keys.put("energySkills.anyBloodPays.anyBloodHits", 5);
+        keys.put("energySkills.debtorsFury.debtorsFuryOn", true);
+        keys.put("energySkills.debtorsFury.debtorsFuryPricePoints", 20.0);
+        keys.put("energySkills.debtorsFury.debtorsFuryDamage", 1.4);
+        keys.put("energySkills.wardingRing.wardingRingOn", true);
+        keys.put("energySkills.wardingRing.wardingRingPricePoints", 30.0);
+        keys.put("energySkills.wardingRing.wardingRingSeconds", 6.0);
+        keys.put("energySkills.wardingRing.wardingRingReach", 3.0);
+        keys.put("energySkills.wardingRing.wardingRingRestSeconds", 14.0);
+        keys.put("energySkills.energySurge.energySurgeOn", true);
+        keys.put("energySkills.energySurge.energySurgePricePoints", 25.0);
+        keys.put("energySkills.energySurge.energySurgeCells", 1.0);
+        keys.put("energySkills.energySurge.energySurgeRestSeconds", 4.0);
+        keys.put("energySkills.energySurge.surgeBackOn", true);
+        keys.put("energySkills.energySurge.surgeBackPricePoints", 0.0);
+        keys.put("energySkills.energySurge.surgeBackPoints", 20.0);
+        keys.put("energySkills.cursedPresence.cursedPresenceOn", true);
+        keys.put("energySkills.cursedPresence.cursedPresencePricePoints", 20.0);
+        keys.put("energySkills.cursedPresence.cursedPresenceHoldSeconds", 0.5);
+        keys.put("energySkills.cursedPresence.cursedPresenceReach", 5.0);
+        keys.put("energySkills.cursedPresence.cursedPresenceSeconds", 1.5);
+        keys.put("energySkills.cursedPresence.cursedPresenceBlocks", 2.0);
+        keys.put("energySkills.cursedPresence.cursedPresenceMostHealth", 20.0);
+        keys.put("energySkills.cursedPresence.cursedPresenceRestSeconds", 20.0);
+        keys.put("energySkills.cursedShroud.cursedShroudOn", true);
+        keys.put("energySkills.cursedShroud.cursedShroudPricePoints", 25.0);
+        keys.put("energySkills.cursedShroud.cursedShroudSeconds", 0.8);
+        keys.put("energySkills.cursedShroud.cursedShroudDamage", 0.25);
+        keys.put("energySkills.cursedShroud.cursedShroudDamagePerCell", 8.0);
+        keys.put("energySkills.cursedShroud.cursedShroudRestSeconds", 15.0);
+        keys.put("energySkills.cursedSense.cursedSenseOn", true);
+        keys.put("energySkills.cursedSense.cursedSensePricePoints", 10.0);
+        keys.put("energySkills.cursedSense.cursedSenseSeconds", 3.0);
+        keys.put("energySkills.cursedSense.cursedSenseReach", 24.0);
+        keys.put("energySkills.cursedSense.cursedSenseTraceReach", 64.0);
+        keys.put("energySkills.surfaceStride.surfaceStrideOn", true);
+        keys.put("energySkills.surfaceStride.surfaceStridePricePoints", 2.5);
+        keys.put("energySkills.surfaceStride.surfaceStrideLavaSeconds", 0.5);
+        keys.put("energySkills.wallVault.wallVaultOn", true);
+        keys.put("energySkills.wallVault.wallVaultPricePoints", 10.0);
+        keys.put("energySkills.wallVault.wallVaultBlocks", 1.6);
+        keys.put("energySkills.wallVault.wallVaultAhead", 0.35);
+        keys.put("energySkills.wallVault.wallVaultReach", 5.0);
+        keys.put("energySkills.skyHang.skyHangOn", true);
+        keys.put("energySkills.skyHang.skyHangPricePoints", 8.0);
+        keys.put("energySkills.skyHang.skyHangSeconds", 0.5);
+        keys.put("energySkills.skyHang.skyHangMost", 3.0);
+        keys.put("energySkills.heavyGround.heavyGroundOn", true);
+        keys.put("energySkills.heavyGround.heavyGroundPricePoints", 20.0);
+        keys.put("energySkills.heavyGround.heavyGroundFall", 1.5);
+        keys.put("energySkills.heavyGround.heavyGroundReach", 3.5);
+        keys.put("energySkills.heavyGround.heavyGroundSeconds", 4.0);
+        keys.put("energySkills.heavyGround.heavyGroundSlower", 0.5);
+        keys.put("energySkills.livingBomb.livingBombOn", true);
+        keys.put("energySkills.livingBomb.livingBombPricePoints", 15.0);
+        keys.put("energySkills.livingBomb.livingBombSpeed", 3.0);
+        keys.put("energySkills.livingBomb.livingBombReach", 3.0);
+        keys.put("energySkills.livingBomb.livingBombSeconds", 0.6);
+        keys.put("energySkills.afterimageFeint.afterimageFeintOn", true);
+        keys.put("energySkills.afterimageFeint.afterimageFeintPricePoints", 20.0);
+        keys.put("energySkills.afterimageFeint.afterimageFeintSeconds", 2.0);
+        keys.put("energySkills.afterimageFeint.afterimageFeintRestSeconds", 12.0);
+        keys.put("energySkills.afterimageFeint.afterimageFeintLures", 16.0);
+        keys.put("energySkills.afterimageFeint.afterimageFeintReach", 2.5);
+        keys.put("energySkills.afterimageFeint.afterimageFeintStagger", 0.6);
+        keys.put("energySkills.riskVow.riskVowOn", true);
+        keys.put("energySkills.riskVow.riskVowHealth", 0.35);
+        keys.put("energySkills.riskVow.riskVowPrice", 0.5);
+        keys.put("energySkills.riskVow.riskVowAttackSpeed", 1.15);
+        keys.put("energySkills.riskVow.noGuardVowOn", true);
+        keys.put("energySkills.riskVow.noGuardVowGain", 1.35);
         keys.put("energySkills.cursedJump.cursedJumpOn", true);
-        keys.put("energySkills.cursedJump.cursedJumpPrice", null);
+        keys.put("energySkills.cursedJump.cursedJumpPricePoints", 25.0);
         keys.put("energySkills.cursedJump.cursedJumpLeastPrice", null);
         keys.put("energySkills.cursedJump.cursedJumpFullSeconds", null);
         keys.put("energySkills.cursedJump.cursedJumpLowestBlocks", null);
@@ -165,10 +364,13 @@ class SorceryConfigTest {
         keys.put("energySkills.cursedJump.cursedJumpSoftLanding", true);
         keys.put("energySkills.cursedJump.airPushesOn", true);
         keys.put("energySkills.cursedJump.airPushesMost", null);
-        keys.put("energySkills.cursedJump.airPushPrice", null);
+        keys.put("energySkills.cursedJump.airPushPricePoints", 10.0);
         keys.put("energySkills.cursedJump.airPushBlocks", null);
         keys.put("energySkills.cursedJump.airPushAhead", null);
         keys.put("energySkills.cursedJump.airPushStopsFall", false);
+        keys.put("energySkills.cursedJump.airMasterOn", true);
+        keys.put("energySkills.cursedJump.airMasterMore", 1.0);
+        keys.put("energySkills.cursedJump.airMasterFarther", 1.5);
         keys.put("energySkills.cursedJump.jumpAtEnemyOn", true);
         keys.put("energySkills.cursedJump.jumpAtEnemyBlocks", null);
         keys.put("energySkills.cursedJump.jumpAtEnemyHigherBy", null);
@@ -188,7 +390,6 @@ class SorceryConfigTest {
         keys.put("notUsedYet.rush.feat.windowSeconds", 1.0);
         keys.put("notUsedYet.rush.feat.minEnemies", 3);
         // The gauge of Black Flash: start values, for the balance stage to replace.
-        keys.put("blackFlash.gauge.piecesToFull", 12.0);
         keys.put("blackFlash.gauge.pieceHit", 1.0);
         keys.put("blackFlash.gauge.pieceSpecial", 2.0);
         keys.put("blackFlash.gauge.pieceDefence", 2.0);
@@ -206,7 +407,6 @@ class SorceryConfigTest {
         keys.put("blackFlash.gauge.pieceShotAnswer", 4.0);
         keys.put("blackFlash.gauge.lockFreesDeliveringMoves", true);
         // The blow itself: start values too.
-        keys.put("blackFlash.strike.extraHits", 5.0);
         keys.put("blackFlash.strike.enderDamageFactor", 1.5);
         keys.put("blackFlash.strike.nearFlightBlocks", 2.0);
         keys.put("blackFlash.strike.extraFlightBlocks", 4.0);
@@ -228,10 +428,8 @@ class SorceryConfigTest {
         keys.put("blackFlash.zone.bigZoneSeconds", 14.0);
         keys.put("blackFlash.zone.nextShare", 0.5);
         keys.put("blackFlash.zone.newMoveShare", 1.0);
-        keys.put("blackFlash.zone.maxFlashes", 4);
-        keys.put("blackFlash.zone.damageFactor", 1.2);
         keys.put("blackFlash.zone.strengthenedFree", true);
-        keys.put("blackFlash.zone.nextFlashRestSeconds", 2.5);
+        keys.put("blackFlash.zone.staminaCostFactor", 0.5);
         keys.put("blackFlash.zone.gaugeFactor", 2.0);
         keys.put("blackFlash.zone.secondsLostPerBlow", 1.0);
         keys.put("blackFlash.zone.sleepShare", 1.0);
@@ -255,15 +453,20 @@ class SorceryConfigTest {
         keys.put("timedHit.earlySeconds", 0.05);
         keys.put("timedHit.lagSeconds", 0.15);
         keys.put("timedHit.missSeconds", 0.5);
-        keys.put("timedHit.damageTimes", 1.5);
         // The style ladder (build plan docs/archive/divergent-fist-v0.1.md, sections 5 and 8, which the author approved).
         // Not in the design doc. The defaults are the plan's
         // numbers, pinned here so that a change is a decision.
-        keys.put("steps.lagMinFocus", 0.9);
-        keys.put("steps.impactsLag", 1);
-        keys.put("steps.impactsEcho", 2);
-        keys.put("steps.impactsRhythm", 3);
-        keys.put("steps.impactsMastery", 4);
+        // Added to the 15 of Epic Fight.
+        keys.put("steps.extraStaminaLag", 0.0);
+        keys.put("steps.extraStaminaEcho", 1.0);
+        keys.put("steps.extraStaminaRhythm", 2.5);
+        keys.put("steps.extraStaminaMastery", 4.0);
+        keys.put("steps.extraStaminaBlackFlash", 5.0);
+        keys.put("steps.focusCellsLag", 2);
+        keys.put("steps.focusCellsEcho", 4);
+        keys.put("steps.focusCellsRhythm", 4);
+        keys.put("steps.focusCellsMastery", 6);
+        keys.put("steps.weaponHitCells", 2);
         // The author: the steps were over in five minutes. Echo asks for twice as many kills, and Rhythm
         // for kills with each special of the style instead of a clean series.
         keys.put("steps.echoKills", 10);
@@ -331,7 +534,7 @@ class SorceryConfigTest {
         keys.put("style.dodgeRestTimes", 1.0);
         keys.put("style.answerSeconds", null);
         // First "a quarter of a second"; with the sign of the Zone his yes to 0.4, because whoever waits for the sign came too late.
-        keys.put("style.answerAfterBlockSeconds", 0.4);
+        keys.put("style.answerAfterBlockSeconds", 0.6);
         // The Punish. The numbers are first guesses.
         keys.put("style.punish.punishReach", null);
         keys.put("style.punish.punishFlinchSeconds", null);
@@ -416,7 +619,14 @@ class SorceryConfigTest {
         // A miss of the kick in the air costs Base a little.
         keys.put("special.axeKickRadius", null);
         keys.put("special.axeKickMissHurts", 1.0);
-        keys.put("special.backKickStamina", null);
+        // Without Focus a special costs stamina, and a little of it is enough to begin.
+        keys.put("special.minStaminaToStart", 1.0);
+        keys.put("special.staminaLight", 1.5);
+        keys.put("special.staminaMedium", 2.5);
+        keys.put("special.staminaHeavy", 3.5);
+        keys.put("special.staminaUltimate", 4.0);
+        keys.put("special.staminaInTheZone", 2.0);
+        keys.put("special.backKickStamina", 1.5);
         // A press for a special that waits is heard, twice a second at most.
         keys.put("special.notReadySoundSeconds", 0.5);
         keys.put("special.finalBlowBreakOffSeconds", null);
@@ -465,13 +675,12 @@ class SorceryConfigTest {
         // The Trickster's chase: first guesses of the clips' author, ChaseRulesTest has the rules.
         keys.put("special.chase.leaps", 3);
         keys.put("special.chase.leapsUncharged", 1);
-        keys.put("special.chase.focusShare", null);
         keys.put("special.chase.pauseSeconds", 2.0);
         keys.put("special.chase.catchUpBlocks", null);
         keys.put("special.chase.movementKeys", true);
         // What the specials become with Focus: first guesses.
         keys.put("strengthened.focusWindUpSeconds", 0.25);
-        keys.put("strengthened.lateCostsTimes", 2.0);
+        keys.put("strengthened.lateCostsCells", 1.0);
         keys.put("strengthened.slowFromSeconds", 0.7);
         keys.put("strengthened.startShare", 0.33);
         keys.put("strengthened.lateSeconds", 0.5);
@@ -482,6 +691,7 @@ class SorceryConfigTest {
         keys.put("strengthened.tornUpToHealth", 4.0);
         keys.put("strengthened.roomAboveBlocks", 3.0);
         keys.put("strengthened.lungeBlocks", 7.0);
+        keys.put("strengthened.lungeClimbsBlocks", 2.0);
         keys.put("strengthened.vanishBlocks", 10.0);
         keys.put("strengthened.vanishTurnsView", true);
         keys.put("strengthened.glideTurnsDegrees", 4.0);
@@ -490,10 +700,10 @@ class SorceryConfigTest {
         keys.put("strengthened.throwUpBlocks", 2.2);
         keys.put("strengthened.heapBlocks", 1.3);
         keys.put("strengthened.shotCrackBlocks", 12.0);
-        keys.put("strengthened.craterSeconds", 4.0);
+        keys.put("strengthened.geyserSeconds", 0.6);
         keys.put("strengthened.craterBlocks", 2.0);
-        keys.put("strengthened.craterSlowness", 3);
         keys.put("strengthened.topFindsBlocks", 6.0);
+        keys.put("strengthened.topPullsBlocks", 1.5);
         keys.put("strengthened.longLeapBlocks", 12.0);
         keys.put("strengthened.zoneShadowBlocks", 16.0);
         keys.put("strengthened.zoneRollerBlocks", 6.0);
@@ -505,14 +715,6 @@ class SorceryConfigTest {
         keys.put("strengthened.nextEnemyBlocks", 6.0);
         keys.put("strengthened.nextEnemySeconds", 0.6);
         keys.put("strengthened.nextEnemyLeaps", 5);
-        keys.put("notUsedYet.ladder.control.sparkKills", 5);
-        keys.put("notUsedYet.ladder.control.combatMinutes", 60);
-        keys.put("notUsedYet.ladder.mastery.advancements", List.of("minecraft:nether/obtain_blaze_rod"));
-        // Not a key of its own in the design doc: its "advancements" row says "plus any Cursed mob kill".
-        keys.put("notUsedYet.ladder.mastery.cursedMobKill", true);
-        keys.put("notUsedYet.ladder.mastery.combatMinutes", 60);
-        keys.put("notUsedYet.ladder.maximum.advancements", List.of("minecraft:end/root"));
-        keys.put("notUsedYet.ladder.maximum.combatMinutes", 120);
         keys.put("notUsedYet.technique.pointBudget", 21);
         // The doc's hud.bookIconPosition is left out on purpose: it is a display setting of one
         // player and belongs in a client config, not in this server config.
@@ -536,7 +738,7 @@ class SorceryConfigTest {
         keys.put("awakening.hpFraction", 0.5);
         keys.put("awakening.refusedRelicSeconds", 3.0);
         // Added by step 6.1 (CE Guard). Not in the design doc's section 12 yet; a first guess.
-        keys.put("guard.energy.shareForFullStamina", null);
+        keys.put("guard.energy.pointsPerStamina", 6.5);
         // The author's word: with the skill key cursed energy pays for the block.
         keys.put("guard.energy.pays", true);
         // Added with the parry of CE Guard; first guesses.
@@ -546,19 +748,26 @@ class SorceryConfigTest {
         keys.put("guard.parry.pushBlocks", null);
         // The author's pick: a parry charges the Focus.
         keys.put("guard.parry.chargesFocus", true);
+        keys.put("guard.parry.staminaRestore", 2.0);
         // A shot from far is waved aside.
         keys.put("guard.shots.wavedAside", true);
         keys.put("guard.shots.parryDodges", true);
         keys.put("guard.shots.parryWindowSeconds", null);
         // The author's word: what a Sorcerer may not use of Epic Fight's skills.
         keys.put("skills.forbidden", List.of("epicfight:forbidden_strength", "epicfight:stamina_pillager", "epicfight:adrenaline_fiend", "epicfight:emergency_escape",
-            "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality"));
+            "epicfight:demolition_leap", "epicfight:phantom_ascent", "epicfight:revelation", "epicfight:meteor_slam", "epicfight:hypervitality",
+            "epicfight:technician"));
         keys.put("skills.weaponSkills", false);
         // The empty slot for bare hands.
         keys.put("hotbar.emptySlot", true);
         // Battle mode takes it by itself.
         keys.put("hotbar.fistsInBattle", true);
         return keys;
+    }
+
+    private static void inEachProfile(Map<String, Object> keys, String path, Object balanced, Object canon) {
+        keys.put("profile.balanced." + path, balanced);
+        keys.put("profile.canon." + path, canon);
     }
 
     @Test
@@ -607,26 +816,20 @@ class SorceryConfigTest {
 
     @Test
     void everyProfileNumberOfTheConfigStartsAtTheNumberOfItsProfile() {
-        // One source for each number: the config takes its defaults from BalanceProfile.defaults().
+        // One source for each number: the config takes its defaults from BalanceProfile.number(...).
         for (BalanceProfile profile : BalanceProfile.values()) {
             String section = "profile." + profile.id() + ".";
-            BalanceProfile.Numbers numbers = profile.defaults();
-            assertEquals(numbers.energyLag(), defaultOf(section + "energyDamageLag"), 0.0001, profile.id());
-            assertEquals(numbers.energyEcho(), defaultOf(section + "energyDamageEcho"), 0.0001, profile.id());
-            assertEquals(numbers.energyRhythm(), defaultOf(section + "energyDamageRhythm"), 0.0001, profile.id());
-            assertEquals(numbers.energyMastery(), defaultOf(section + "energyDamageMastery"), 0.0001, profile.id());
-            assertEquals(numbers.ceGainOnHitDealt(), defaultOf(section + "ceGainOnHitDealt"), 0.0001, profile.id());
-            assertEquals(numbers.ceGainOnHitTaken(), defaultOf(section + "ceGainOnHitTaken"), 0.0001, profile.id());
+            for (ProfileNumber number : ProfileNumber.values()) {
+                assertEquals(profile.number(number), defaultOf(section + number.path()), 0.0001, profile.id() + ", " + number);
+            }
         }
     }
 
     @Test
-    void theWeakestSecondImpactIsStillWorthMoreThanAPlainPunch() {
-        // The energy left the fist and travels in the second impact. It must stay the bigger part, or a
-        // full Focus is not worth earning: the smallest energy of one (Lag) is more than the punch it follows.
+    void aPunchWithEnergyIsWorthAtLeastTwoPunches() {
+        // The fist deals its own damage and the second impact at least as much again: that is what a cell buys.
         for (BalanceProfile profile : BalanceProfile.values()) {
-            double punch = (1.0 + profile.damage(DamageKey.FIST_BONUS)) * profile.damage(DamageKey.FIST_MULTIPLIER);
-            assertTrue(defaultOf("profile." + profile.id() + ".energyDamageLag") > punch, profile.id());
+            assertTrue(defaultOf("profile." + profile.id() + ".steps.secondImpactPunchFactor") >= 1.0, profile.id());
         }
     }
 
@@ -654,25 +857,28 @@ class SorceryConfigTest {
     @Test
     void theReserveFitsIntoThePool() {
         // Design doc section 3: a relic gives "a small permanent CE reserve".
-        assertTrue(SorceryConfig.ENERGY.reserve.getDefault() > 0.0);
-        assertTrue(SorceryConfig.ENERGY.reserve.getDefault() <= SorceryConfig.ENERGY.capacity.getDefault());
+        assertTrue(SorceryConfig.ENERGY.reserveShare.getDefault() > 0.0);
+        assertTrue(SorceryConfig.ENERGY.reserveShare.getDefault() <= 1.0);
     }
 
     @Test
     void cursedEnergyComesBackMuchFasterBelowTheReserveThanAboveIt() {
         // The author's decision: fast up to the reserve, much slower up to the capacity.
-        assertTrue(SorceryConfig.ENERGY.regenToReserve.getDefault() >= 5.0 * SorceryConfig.ENERGY.regenOutOfCombat.getDefault());
+        for (BalanceProfile profile : BalanceProfile.values()) {
+            double fast = SorceryConfig.ENERGY.regenToReserveShare.getDefault() * profile.number(ProfileNumber.CE_CAPACITY);
+            double slow = SorceryConfig.ENERGY.regenOutOfCombat.getDefault() * profile.number(ProfileNumber.CE_REGEN_FACTOR);
+            assertTrue(fast >= 5.0 * slow, profile.id());
+        }
     }
 
     @Test
-    void eachStepOfTheStyleLadderHoldsOneMoreImpactThanTheStepBefore() {
-        // Plan decision 2.2: 1, 2, 3, 4 second impacts per full Focus.
-        assertEquals(1, SorceryConfig.DIVERGENT.impactsLag.getDefault().intValue());
-        assertEquals(2, SorceryConfig.DIVERGENT.impactsEcho.getDefault().intValue());
-        assertEquals(3, SorceryConfig.DIVERGENT.impactsRhythm.getDefault().intValue());
-        assertEquals(4, SorceryConfig.DIVERGENT.impactsMastery.getDefault().intValue());
-        // Lag fires from a Focus that leaked a little, and never from a half-full one.
-        assertTrue(SorceryConfig.DIVERGENT.lagMinFocus.getDefault() > 0.5 && SorceryConfig.DIVERGENT.lagMinFocus.getDefault() < 1.0);
+    void theFocusGrowsFromTwoToFourToSixCells() {
+        assertEquals(2, SorceryConfig.DIVERGENT.focusCellsLag.getDefault().intValue());
+        assertEquals(4, SorceryConfig.DIVERGENT.focusCellsEcho.getDefault().intValue());
+        assertEquals(4, SorceryConfig.DIVERGENT.focusCellsRhythm.getDefault().intValue());
+        assertEquals(6, SorceryConfig.DIVERGENT.focusCellsMastery.getDefault().intValue());
+        // A weapon in the hand can be charged from the first step on.
+        assertTrue(SorceryConfig.DIVERGENT.weaponHitCells.getDefault() <= SorceryConfig.DIVERGENT.focusCellsLag.getDefault());
     }
 
     @Test
@@ -727,7 +933,7 @@ class SorceryConfigTest {
     void theSectionsWithAnotherNameHaveItInTheLanguageFile() throws java.io.IOException {
         String language = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/assets/epicfight_sorcery/lang/en_us.json"));
-        for (List<String> section : List.of(List.of("profile"), List.of("profile", "canon", "damage", "divergent"))) {
+        for (List<String> section : List.of(List.of("profile"), List.of("profile", "canon", "damage", "divergent"), List.of("profile", "canon", "combat"))) {
             String name = SorceryConfig.SPEC.getLevelTranslationKey(section);
             assertTrue(name != null && language.contains("\"" + name + "\""), section + " is called " + name);
         }

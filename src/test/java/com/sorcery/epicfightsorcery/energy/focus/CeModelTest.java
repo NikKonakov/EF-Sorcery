@@ -26,11 +26,17 @@ class CeModelTest {
             1.0F,   // CE per point of damage dealt
             0.5F,   // CE per point of damage taken
             0.1F,   // CE per second out of combat, above the reserve: the slow part
-            1.5F,   // CE per second out of combat, below the reserve: the fast part
+            0.015F, // share of the capacity per second out of combat, below the reserve: the fast part
             100.0F, // capacity
-            30.0F,  // reserve
-            0.02F,  // Focus leak per second
-            6.0F);  // damage a weapon hit with a full Focus adds, before the weapon's share
+            0.3F,   // reserve, as a share of the capacity
+            0.02F,  // cells of the Focus that leak per second
+            6.0F,   // damage a weapon hit with a full Focus adds, before the weapon's share
+            1.0F);  // what every price is multiplied by
+    }
+
+    /** The defaults with another size of the bar, as a balance profile sets it. */
+    private static CeTuning withCapacity(float capacity, float skillPriceFactor) {
+        return new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 0.015F, capacity, 0.3F, 0.02F, 6.0F, skillPriceFactor);
     }
 
     // =====================================================================
@@ -298,7 +304,7 @@ class CeModelTest {
     @Test
     void theFastPartIsNeverSlowerThanTheSlowPart() {
         // A config with the two speeds swapped must not make the pool crawl below the reserve.
-        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 30.0F, 0.02F, 6.0F);
+        CeTuning swapped = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 2.0F, 0.0F, 100.0F, 0.3F, 0.02F, 6.0F, 1.0F);
         assertEquals(7.0F, CeModel.regen(5.0F, 30.0F, false, 20, swapped), CLOSE);
     }
 
@@ -334,7 +340,7 @@ class CeModelTest {
     @Test
     void oneTickLeaksATinyShareOfTheFocus() {
         // 0.02 per second is 0.001 per tick.
-        assertEquals(0.499F, CeModel.leakTick(0.5F, DEFAULTS), CLOSE);
+        assertEquals(0.499F, CeModel.leakTick(0.5F, 1, DEFAULTS), CLOSE);
     }
 
     @Test
@@ -342,7 +348,7 @@ class CeModelTest {
         float focus = 1.0F;
         int ticks = 0;
         while (focus > 0.0F && ticks < 100000) {
-            focus = CeModel.leakTick(focus, DEFAULTS);
+            focus = CeModel.leakTick(focus, 1, DEFAULTS);
             ticks++;
         }
         int seconds = ticks / CeTuning.TICKS_PER_SECOND;
@@ -351,14 +357,14 @@ class CeModelTest {
 
     @Test
     void theFocusNeverLeaksBelowEmpty() {
-        assertEquals(0.0F, CeModel.leakTick(0.0005F, DEFAULTS), 0.0F);
-        assertEquals(0.0F, CeModel.leakTick(0.0F, DEFAULTS), 0.0F);
+        assertEquals(0.0F, CeModel.leakTick(0.0005F, 1, DEFAULTS), 0.0F);
+        assertEquals(0.0F, CeModel.leakTick(0.0F, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void aLeakOfZeroKeepsTheFocusForGood() {
-        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 1.5F, 100.0F, 30.0F, 0.0F, 6.0F);
-        assertEquals(0.5F, CeModel.leakTick(0.5F, noLeak), 0.0F);
+        CeTuning noLeak = new CeTuning(7, 20, 0.70F, 1.0F, 0.5F, 0.1F, 0.015F, 100.0F, 0.3F, 0.0F, 6.0F, 1.0F);
+        assertEquals(0.5F, CeModel.leakTick(0.5F, 1, noLeak), 0.0F);
     }
 
     @Test
@@ -366,12 +372,19 @@ class CeModelTest {
         // The game leaks once a second and not every tick, to send fewer updates (step 2.6).
         float tickByTick = 0.5F;
         for (int tick = 0; tick < 20; tick++) {
-            tickByTick = CeModel.leakTick(tickByTick, DEFAULTS);
+            tickByTick = CeModel.leakTick(tickByTick, 1, DEFAULTS);
         }
-        assertEquals(0.48F, CeModel.leak(0.5F, 20, DEFAULTS), CLOSE);
-        assertEquals(tickByTick, CeModel.leak(0.5F, 20, DEFAULTS), CLOSE);
-        assertEquals(0.0F, CeModel.leak(0.01F, 20, DEFAULTS), 0.0F);
-        assertEquals(0.5F, CeModel.leak(0.5F, 0, DEFAULTS), 0.0F);
+        assertEquals(0.48F, CeModel.leak(0.5F, 20, 1, DEFAULTS), CLOSE);
+        assertEquals(tickByTick, CeModel.leak(0.5F, 20, 1, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.leak(0.01F, 20, 1, DEFAULTS), 0.0F);
+        assertEquals(0.5F, CeModel.leak(0.5F, 0, 1, DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aCellLeaksAsFastAtEveryStep() {
+        // The leak is given in cells. Four cells share the bar, so the bar shrinks a quarter as fast.
+        assertEquals(0.5F - 0.02F / 4, CeModel.leak(0.5F, 20, 4, DEFAULTS), CLOSE);
+        assertEquals(0.5F - 0.02F / 6, CeModel.leak(0.5F, 20, 6, DEFAULTS), CLOSE);
     }
 
     // =====================================================================
@@ -384,30 +397,30 @@ class CeModelTest {
     @Test
     void forTwentySecondsAfterChargingTheFocusKeepsItsLevel() {
         // Charged 1 second ago, then 10 and 20 seconds ago: nothing is lost yet.
-        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 20, 20, HOLD, DEFAULTS), 0.0F);
-        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 200, 20, HOLD, DEFAULTS), 0.0F);
-        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, HOLD, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 20, 20, HOLD, 1, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, 200, 20, HOLD, 1, DEFAULTS), 0.0F);
+        assertEquals(1.0F, CeModel.leakAfterHold(1.0F, HOLD, 20, HOLD, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void afterTheHoldTheFocusLeaksAsBefore() {
         // 21 seconds after charging: the first second of leak, 2% of a full Focus.
-        assertEquals(0.98F, CeModel.leakAfterHold(1.0F, HOLD + 20, 20, HOLD, DEFAULTS), CLOSE);
+        assertEquals(0.98F, CeModel.leakAfterHold(1.0F, HOLD + 20, 20, HOLD, 1, DEFAULTS), CLOSE);
         // Much later the hold changes nothing any more.
-        assertEquals(CeModel.leak(0.5F, 20, DEFAULTS), CeModel.leakAfterHold(0.5F, 5000, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(0.5F, 20, 1, DEFAULTS), CeModel.leakAfterHold(0.5F, 5000, 20, HOLD, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void aStepThatCrossesTheEndOfTheHoldLeaksOnlyForItsLaterPart() {
         // The step covers one second, and the hold ended half a second ago: 10 ticks of leak.
-        assertEquals(CeModel.leak(1.0F, 10, DEFAULTS), CeModel.leakAfterHold(1.0F, HOLD + 10, 20, HOLD, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(1.0F, 10, 1, DEFAULTS), CeModel.leakAfterHold(1.0F, HOLD + 10, 20, HOLD, 1, DEFAULTS), 0.0F);
     }
 
     @Test
     void aHoldOfZeroIsTheOldRuleTheLeakStartsAtOnce() {
-        assertEquals(CeModel.leak(1.0F, 20, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, 0, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(1.0F, 20, 1, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, 0, 1, DEFAULTS), 0.0F);
         // A negative hold from a broken config counts as none.
-        assertEquals(CeModel.leak(1.0F, 20, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, -5, DEFAULTS), 0.0F);
+        assertEquals(CeModel.leak(1.0F, 20, 1, DEFAULTS), CeModel.leakAfterHold(1.0F, 20, 20, -5, 1, DEFAULTS), 0.0F);
     }
 
     // =====================================================================
@@ -526,9 +539,48 @@ class CeModelTest {
     // ---- what cursed energy is spent on ----
 
     @Test
-    void aPriceIsAShareOfTheFullBar() {
-        assertEquals(45.0F, CeModel.priceOf(0.45F, DEFAULTS), CLOSE);
-        assertEquals(0.0F, CeModel.priceOf(-1.0F, DEFAULTS), 0.0F);
+    void aPriceIsPointsAndAShareOfTheFullBar() {
+        assertEquals(10.0F, CeModel.priceOf(CeCost.flat(10.0F), DEFAULTS), CLOSE);
+        assertEquals(45.0F, CeModel.priceOf(new CeCost(25.0F, 0.2F), DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.priceOf(new CeCost(-1.0F, -1.0F), DEFAULTS), 0.0F);
+        assertEquals(0.0F, CeModel.priceOf(new CeCost(Float.NaN, Float.NaN), DEFAULTS), 0.0F);
+    }
+
+    @Test
+    void aPlainPriceIsTheSameForEveryBarAndABigOneGrowsWithIt() {
+        CeTuning wide = withCapacity(140.0F, 1.0F);
+        assertEquals(10.0F, CeModel.priceOf(CeCost.flat(10.0F), wide), CLOSE, "a longer bar pays for more of them");
+        assertEquals(53.0F, CeModel.priceOf(new CeCost(25.0F, 0.2F), wide), CLOSE, "a burst keeps its weight");
+        CeTuning narrow = withCapacity(50.0F, 1.0F);
+        assertEquals(35.0F, CeModel.priceOf(new CeCost(25.0F, 0.2F), narrow), CLOSE);
+        assertTrue(CeModel.priceOf(new CeCost(25.0F, 0.2F), narrow) <= narrow.capacity(), "a small bar can still pay for a burst");
+    }
+
+    @Test
+    void aVowMultipliesWhatItIsAskedAbout() {
+        assertEquals(12.5F, CeModel.underAVow(25.0F, 0.5F), CLOSE);
+        assertEquals(25.0F, CeModel.underAVow(25.0F, 1.0F), 0.0F, "without a vow nothing changes");
+        assertEquals(0.0F, CeModel.underAVow(-5.0F, 2.0F), 0.0F);
+        assertEquals(0.0F, CeModel.underAVow(5.0F, Float.NaN), 0.0F);
+    }
+
+    @Test
+    void theProfileMultipliesTheWholePrice() {
+        CeTuning cheap = withCapacity(140.0F, 0.55F);
+        assertEquals(5.5F, CeModel.priceOf(CeCost.flat(10.0F), cheap), CLOSE);
+        assertEquals(29.15F, CeModel.priceOf(new CeCost(25.0F, 0.2F), cheap), CLOSE);
+        assertEquals(0.0F, CeModel.priceOf(CeCost.flat(10.0F), withCapacity(100.0F, -1.0F)), 0.0F, "no price ever pays you");
+    }
+
+    @Test
+    void theReserveAndItsReturnGrowWithTheBar() {
+        CeTuning wide = withCapacity(140.0F, 1.0F);
+        float reserve = CeModel.reserveOf(true, false, wide);
+        assertEquals(42.0F, reserve, CLOSE);
+        assertEquals(2.1F, CeModel.regen(0.0F, reserve, false, 20, wide), CLOSE);
+        assertEquals(35.0F, CeModel.shareOf(0.25F, wide), CLOSE);
+        assertEquals(0.0F, CeModel.shareOf(-0.25F, wide), 0.0F);
+        assertEquals(CeModel.reserveOf(true, false, DEFAULTS) / DEFAULTS.capacity(), reserve / wide.capacity(), CLOSE, "the same part of either bar");
     }
 
     @Test
@@ -559,23 +611,38 @@ class CeModelTest {
     @Test
     void aPoolThatRunsDownLosesTheSameForEverybodyAndLastsAsLongAsItHolds() {
         CeTuning tuning = DEFAULTS;
-        float aSecond = CeModel.priceOf(0.1F, tuning);
+        float aSecond = CeModel.priceOf(CeCost.flat(10.0F), tuning);
         float full = tuning.capacity();
-        assertEquals(full - aSecond, CeModel.afterRunningDown(full, 0.1F, 20, tuning), 0.001F, "a second takes a tenth of the full pool");
-        assertEquals(full * 0.1F - aSecond / 20.0F, CeModel.afterRunningDown(full * 0.1F, 0.1F, 1, tuning), 0.001F,
+        assertEquals(full - aSecond, CeModel.afterRunningDown(full, aSecond, 20), 0.001F, "a second takes a tenth of the full pool");
+        assertEquals(full * 0.1F - aSecond / 20.0F, CeModel.afterRunningDown(full * 0.1F, aSecond, 1), 0.001F,
             "a tenth of a pool loses in a tick what a full one loses");
-        assertEquals(0.0F, CeModel.afterRunningDown(aSecond / 40.0F, 0.1F, 1, tuning), 0.0F, "never below nothing");
-        assertEquals(full, CeModel.afterRunningDown(full, 0.1F, -3, tuning), 0.0F);
-        assertEquals(200, CeModel.ticksUntilEmpty(full, 0.1F, tuning), "a full pool is ten seconds");
-        assertEquals(20, CeModel.ticksUntilEmpty(full * 0.1F, 0.1F, tuning), "a tenth of it is one second: several times shorter");
-        assertEquals(0, CeModel.ticksUntilEmpty(0.0F, 0.1F, tuning));
-        assertEquals(Integer.MAX_VALUE, CeModel.ticksUntilEmpty(full, 0.0F, tuning), "a pool that does not run down never ends");
+        assertEquals(0.0F, CeModel.afterRunningDown(aSecond / 40.0F, aSecond, 1), 0.0F, "never below nothing");
+        assertEquals(full, CeModel.afterRunningDown(full, aSecond, -3), 0.0F);
+        assertEquals(200, CeModel.ticksUntilEmpty(full, aSecond), "a full pool is ten seconds");
+        assertEquals(20, CeModel.ticksUntilEmpty(full * 0.1F, aSecond), "a tenth of it is one second: several times shorter");
+        assertEquals(0, CeModel.ticksUntilEmpty(0.0F, aSecond));
+        assertEquals(Integer.MAX_VALUE, CeModel.ticksUntilEmpty(full, 0.0F), "a pool that does not run down never ends");
     }
 
     @Test
     void theGainFollowsTheNumbersOfTheSettings() {
-        CeTuning generous = new CeTuning(7, 20, 0.70F, 2.0F, 0.25F, 0.1F, 1.5F, 100.0F, 30.0F, 0.02F, 6.0F);
+        CeTuning generous = new CeTuning(7, 20, 0.70F, 2.0F, 0.25F, 0.1F, 0.015F, 100.0F, 0.3F, 0.02F, 6.0F, 1.0F);
         assertEquals(12.0F, CeModel.gainOnHitDealt(6.0F, 20.0F, 1.0F, generous), CLOSE, "two for each point he deals");
         assertEquals(1.5F, CeModel.gainOnHitTaken(6.0F, 20.0F, 1.0F, generous), CLOSE, "a quarter for each point he takes");
+    }
+
+    @Test
+    void bloodPaysOnlyWhatTheBarDoesNotHold() {
+        assertEquals(10.0F + 4.0F * 7.5F, CeModel.withBlood(10.0F, 4.0F, 7.5F), CLOSE);
+        assertEquals(10.0F, CeModel.withBlood(10.0F, -1.0F, 7.5F), CLOSE, "the last health is not for sale");
+        assertEquals(2.0F, CeModel.bloodFor(25.0F, 10.0F, 7.5F), CLOSE);
+        assertEquals(0.0F, CeModel.bloodFor(25.0F, 30.0F, 7.5F), 0.0F, "a full bar takes no blood");
+        assertEquals(0.0F, CeModel.bloodFor(25.0F, 10.0F, 0.0F), 0.0F);
+    }
+
+    @Test
+    void anotherShareGivesAnotherReserve() {
+        assertEquals(CeModel.shareOf(0.7F, DEFAULTS), CeModel.reserveOf(true, false, 0.7F, DEFAULTS), CLOSE);
+        assertEquals(0.0F, CeModel.reserveOf(false, false, 0.7F, DEFAULTS), 0.0F, "a Human without a relic has none");
     }
 }

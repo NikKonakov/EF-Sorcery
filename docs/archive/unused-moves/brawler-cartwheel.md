@@ -39,7 +39,7 @@ The author, December 26: "The Cartwheel Kick mostly does not suit me. We will us
 ## How to bring it back
 
 1. Take its line out of `combat/special/PutAside`.
-2. Give it a key: `SpecialRules.pick`, or a row in `combat/special/FollowUps`; a line in `SpecialCooldown.MOVES` if it goes on with a series, and a name for that setting.
+2. Give it a key: `SpecialRules.pick`, or an opening on its card in `combat/special/SpecialCard`; a line in `SpecialCooldown.MOVES` if it goes on with a series, and a name for that setting.
 3. For the newer drawing: move its clips into the game's folder and register them in place of the old ones, with the foot from 0.30 s on and the fist after it.
 
 The tests `CartwheelGameTests`, `SpecialRulesTest` and `PutAsideTest` name it and have to follow.

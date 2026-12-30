@@ -17,7 +17,10 @@ import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
+import com.sorcery.epicfightsorcery.energy.skills.Implosion;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -97,6 +100,12 @@ public final class FightingStyleEffects {
     private record Pending(ServerPlayer attacker, LivingEntity target, FightingStyle style,
                            FightingStyleRules.Finisher finisher, Reaction reaction, Kind kind, long gameTime) {}
 
+    /** How hard a push over so many blocks is for his weight ({@link Pushes}). */
+    @FunctionalInterface
+    private interface Force {
+        float of(HurtableEntityPatch<?> target, float blocks);
+    }
+
     /** Which blow brings a stun and a push of the style's own. */
     private enum Kind {
         LAST_HIT("Last hit", "Last hit of the combo"),
@@ -105,6 +114,8 @@ public final class FightingStyleEffects {
         ZONE("Zone", "Zone"),
         /** The same sweep with cursed energy in it ({@link Outburst}): whoever it meets is thrown on his back, and further. */
         OUTBURST("Outburst", "Outburst"),
+        /** With energy in it too, but it pulls them to his fists and stuns them there ({@link Implosion}). */
+        IMPLOSION("Implosion", "Implosion"),
         /** The Powerhouse's ram that meets somebody late ({@link SorceryStyleHits#RAM_DRAG}). */
         LATE_RAM("Late ram", "Ram that came late");
 
@@ -115,6 +126,19 @@ public final class FightingStyleEffects {
             this.word = word;
             this.words = words;
         }
+
+        /** The Zone in any of its forms: an answer to a block and no hit of a series. */
+        private boolean isZone() {
+            return this == ZONE || this.hasEnergy();
+        }
+
+        private boolean hasEnergy() {
+            return this == OUTBURST || this == IMPLOSION;
+        }
+    }
+
+    private static Kind zoneOf(ServerPlayer player) {
+        return StyleDefense.outburst(player).map(form -> form == OutburstForm.IMPLOSION ? Kind.IMPLOSION : Kind.OUTBURST).orElse(Kind.ZONE);
     }
 
     /** How the target takes the stun of a finisher: he flinches, bends over, or goes the way of the blow ({@link Stuns}). */
@@ -187,6 +211,9 @@ public final class FightingStyleEffects {
         if (!modifiers.isPlain()) {
             event.setAttackSpeed(FightingStyleRules.attackSpeed(event.getAttackSpeed(), modifiers));
         }
+        if (event.getEntityPatch().getOriginal() instanceof Player player) {
+            event.setAttackSpeed(event.getAttackSpeed() * RiskVow.handsFaster(player));
+        }
     }
 
     /**
@@ -227,7 +254,7 @@ public final class FightingStyleEffects {
 
         Optional<OrdinaryHit> outsideTheSeries = source.getAnimation() == null ? Optional.empty() : SorceryDefense.blowOf(source.getAnimation().registryName());
         Kind kind = outsideTheSeries.map(hit -> hit == OrdinaryHit.COUNTER ? Kind.COUNTER
-                : hit != OrdinaryHit.ZONE ? null : StyleDefense.isOutburst(player) ? Kind.OUTBURST : Kind.ZONE)
+                : hit != OrdinaryHit.ZONE ? null : zoneOf(player))
             .orElseGet(() -> isLastGroundHit(patch, source.getAnimation()) ? Kind.LAST_HIT : null);
         if (SorceryStyleHits.isLateRam(source.getAnimation()) && source.getAnimation().get() instanceof SprintHit drag) {
             source.attachDamageModifier(ValueModifier.multiplier(SorceryConfig.BALANCE.damage(DamageKey.RAM_LATE)));
@@ -252,6 +279,7 @@ public final class FightingStyleEffects {
             case COUNTER -> SorceryConfig.STYLE.defense(style.get()).answer();
             case ZONE -> new FightingStyleRules.Finisher(0.0F, SorceryConfig.STYLE.zonePushBlocks.get().floatValue());
             case OUTBURST -> Outburst.finisher();
+            case IMPLOSION -> Implosion.finisher(event.getTarget(), Implosion.heap(player));
             default -> SorceryConfig.STYLE.finisher(style.get());
         };
         if (finisher.isNone()) {
@@ -296,15 +324,24 @@ public final class FightingStyleEffects {
             return;
         }
         FightingStyleRules.Finisher finisher = noted.finisher();
-        // Whoever an Outburst throws down lies as long as his fall is drawn: no hold of a series is asked for him.
-        if (finisher.stuns() && noted.kind() != Kind.LATE_RAM && noted.kind() != Kind.OUTBURST) {
+        // Whoever an Outburst throws down lies as long as his fall is drawn, and an Implosion has a stun of its own: no hold of a series is asked for them.
+        if (finisher.stuns() && noted.kind() != Kind.LATE_RAM && !noted.kind().hasEnergy()) {
             float held = HoldStun.beforeLastHit(noted.attacker(), noted.target());
             finisher = new FightingStyleRules.Finisher(Math.max(finisher.stunSeconds(), held), finisher.knockbackBlocks());
         }
-        Finished done = finish(noted.target(), finisher, noted.reaction(), from != null ? from : noted.attacker().position());
+        if (noted.kind().hasEnergy()) {
+            Outburst.energyHurts(noted.attacker(), noted.target());
+            if (!noted.target().isAlive()) {
+                return;
+            }
+        }
+        boolean pulled = noted.kind() == Kind.IMPLOSION;
+        Vec3 pushedFrom = pulled ? Implosion.pushedFrom(noted.target(), Implosion.heap(noted.attacker())) : from != null ? from : noted.attacker().position();
+        // Whoever is pulled to a place must not fly past it, however light he is.
+        Finished done = finish(noted.target(), finisher, noted.reaction(), pushedFrom, pulled ? Pushes::strengthNear : Pushes::strength);
         if (noted.kind() == Kind.COUNTER) {
             HoldStun.seriesOver(noted.target()); // A counter is no hit of the series: no special may prolong its stun.
-        } else if (noted.kind() != Kind.ZONE && noted.kind() != Kind.OUTBURST) {
+        } else if (!noted.kind().isZone()) {
             HoldStun.afterLastHit(noted.attacker(), noted.target()); // A Zone ends no series: he may go on with the first hit of one.
         }
         // Remembered for the test panel; the rules are done with this hit.
@@ -396,6 +433,10 @@ public final class FightingStyleEffects {
      * @param from     where the push comes from, normally the attacker's position
      */
     public static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, Reaction reaction, Vec3 from) {
+        return finish(target, finisher, reaction, from, Pushes::strength);
+    }
+
+    private static Finished finish(LivingEntity target, FightingStyleRules.Finisher finisher, Reaction reaction, Vec3 from, Force force) {
         boolean stunned = false;
         if (finisher.stuns()) {
             stunned = reaction.stun(target, finisher.stunSeconds());
@@ -407,7 +448,7 @@ public final class FightingStyleEffects {
         if (finisher.pushes()) {
             HurtableEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, HurtableEntityPatch.class);
             if (patch != null) {
-                strength = Pushes.strength(patch, finisher.knockbackBlocks());
+                strength = force.of(patch, finisher.knockbackBlocks());
                 // Takes the target's knockback resistance off by itself.
                 patch.knockBackEntity(from, strength);
             }

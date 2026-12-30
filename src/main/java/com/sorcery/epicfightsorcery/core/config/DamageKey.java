@@ -23,11 +23,11 @@ import javax.annotation.Nullable;
  * <p>
  * How the numbers work together, before armor:
  * <pre>
- * plain punch   = (1 + fistDamageBonus) x fistDamageMultiplier        3.75 damage; the 1 is what a Human's fist deals
+ * plain punch   = (1 + fistDamageBonus) x fistDamageMultiplier x the step's share        3.75 damage at the last step; the 1 is what a Human's fist deals
  * a blow        = plain punch x everyBlow of the style x the blow's own number
  * second impact = the profile's energy damage x secondImpact of the style
  * </pre>
- * The energy damage (six numbers beside "damage" in the same profile) was there before and stays where it is.
+ * The share of a step and what the energy is worth stand beside "damage" in the same profile ({@link ProfileNumber}).
  * <p>
  * A new special needs no line here: {@link SpecialHit#style} and {@link SpecialHit#defaultDamage} are enough, and a name
  * for its key in {@code en_us.json}. Plain Java without a Minecraft import; {@code DamageKeyTest} proves the start values.
@@ -45,10 +45,12 @@ public final class DamageKey {
         "What a full Focus adds to a hit with a weapon, before the weapon's share below: 6 x 0.6 = 3.6. A bare hand gets its energy in the second impact instead.");
     public static final DamageKey WEAPON_SHARE = new DamageKey(null, "efficiency", 0.6, 0.0, 1.0,
         "The share of the number above a weapon really adds. 1.0 = all of it.");
-    public static final DamageKey RUBBLE_BLOCK = new DamageKey(null, "rubbleBlock", 12.0, 0.0, 1000.0,
+    public static final DamageKey RUBBLE_BLOCK = new DamageKey(null, "rubbleBlock", 11.0, 0.0, 1000.0,
         "The Rubble with one block: what the stone deals to each it meets, in points of health before armor (2 = one heart). First value, for the balance stage.");
-    public static final DamageKey RUBBLE_CHUNK = new DamageKey(null, "rubbleChunk", 18.0, 0.0, 1000.0,
+    public static final DamageKey RUBBLE_CHUNK = new DamageKey(null, "rubbleChunk", 16.5, 0.0, 1000.0,
         "The same for its strengthened form, the big chunk.");
+    public static final DamageKey OUTBURST_ENERGY = new DamageKey(null, "outburstEnergy", 3.0, 0.0, 1000.0,
+        "The Outburst: what the cursed energy in the sweep deals on top of the blow of the Zone, to each it meets. First value, for the balance stage.");
 
     // ---- by style ----
     private static final Map<FightingStyle, DamageKey> EVERY_BLOW = new EnumMap<>(FightingStyle.class);
@@ -84,7 +86,7 @@ public final class DamageKey {
                     SPECIAL.put(hit, new DamageKey(style, hit.key(), hit.defaultDamage(), 0.0, 100.0, "Special move."));
                 }
             }
-            SECOND_IMPACT.put(style, new DamageKey(style, "secondImpact", style == FightingStyle.FOLDING ? 1.5 : 1.0, 0.1, 10.0,
+            SECOND_IMPACT.put(style, new DamageKey(style, "secondImpact", style == FightingStyle.FOLDING ? 1.25 : 1.0, 0.1, 10.0,
                 "The second impact of this style: a multiplier on the energy damage of the profile. 1.0 = unchanged."));
         }
         LAST_HIT_SPLASH = new DamageKey(FightingStyle.BRACED, "lastHitSplash", 0.4, 0.0, 10.0,
@@ -247,10 +249,11 @@ public final class DamageKey {
     String[] comment(BalanceProfile profile) {
         List<String> lines = new ArrayList<>(words);
         if (isBlow()) {
-            double punch = (1.0 + profile.damage(FIST_BONUS)) * profile.damage(FIST_MULTIPLIER) * profile.damage(everyBlow(style));
+            double punch = (1.0 + profile.damage(FIST_BONUS)) * profile.damage(FIST_MULTIPLIER) * profile.damage(everyBlow(style))
+                * profile.number(ProfileNumber.PUNCH_BLACK_FLASH);
             double start = profile.damage(this);
             lines.add("Counted in plain punches: 1.0 = one plain punch of this style, 2.0 = twice as much.");
-            lines.add(String.format(Locale.ROOT, "With the start values %s = %.1f damage before armor.", start, punch * start));
+            lines.add(String.format(Locale.ROOT, "With the start values %s = %.1f damage before armor at the last step, Black Flash; less before it (steps.punch...).", start, punch * start));
         }
         return lines.toArray(String[]::new);
     }

@@ -170,7 +170,7 @@ public final class FocusComesGameTests {
             fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
             SpecialCooldowns.clear(fight.player);
             fight.with(EntityType.HUSK, 0.8, 0.0);
-            SorceryPlayers.get(fight.player).setFocus(0.5F);
+            SorceryPlayers.get(fight.player).setFocus(TestPlayers.cells(fight.player, 1.5F));
             FocusSignals.forget(fight.player);
             FocusCharge.setKeyHeld(fight.player, pressedAt == NEVER);
             boolean[] rushes = {false};
@@ -181,7 +181,7 @@ public final class FocusComesGameTests {
                 rushes[0] |= plays(fight.patch, SorcerySpecials.CHASE_RUSH);
             });
             float told = FocusSignals.lastTooLittle(fight.player);
-            fight.isOver((pressedAt == NEVER ? "pressed before it" : "pressed in it") + ", rushes " + rushes[0] + ", told of " + told, !rushes[0] && fight.impacts() == 1 && told > 0.6F, wrong);
+            fight.isOver((pressedAt == NEVER ? "pressed before it" : "pressed in it") + ", rushes " + rushes[0] + ", told of " + told, !rushes[0] && fight.impacts() == 1 && Math.abs(told - TestPlayers.cells(fight.player, 2.0F)) < 0.01F, wrong);
         }
         done(helper, wrong);
     }
@@ -190,16 +190,16 @@ public final class FocusComesGameTests {
     @GameTest(template = "empty")
     public static void theRingIsOpenForThePushOffThatGetsItsImpactAlone(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (float focus : new float[] {0.2F, 0.5F, 1.0F}) {
+        for (float cells : new float[] {0.8F, 1.5F, 6.0F}) {
             FormFight fight = fight(helper, FightingStyle.FOLDING);
             fight.player.setData(SorceryAttachments.CHASE, new ChaseState());
             SpecialCooldowns.clear(fight.player);
             fight.with(EntityType.HUSK, 0.8, 0.0);
-            SorceryPlayers.get(fight.player).setFocus(focus);
+            SorceryPlayers.get(fight.player).setFocus(TestPlayers.cells(fight.player, cells));
             FocusCharge.setKeyHeld(fight.player, false);
             boolean[] open = {false};
             fight.starts(SpecialMove.CHASE_OFF).goesOn(FormFight.TICKS, tick -> open[0] |= tick == 1 && Chasing.isTheRingOpen(fight.player));
-            fight.isOver("Focus " + focus + ", the ring is open: " + open[0], open[0] == focus > 0.4F, wrong);
+            fight.isOver(cells + " cells, the ring is open: " + open[0], open[0] == cells > 1.0F, wrong);
         }
         done(helper, wrong);
     }

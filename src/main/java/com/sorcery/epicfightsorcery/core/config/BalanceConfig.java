@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.core.config;
 
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,16 +17,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class BalanceConfig {
     // ---- balance ----
     public final ModConfigSpec.EnumValue<BalanceProfile> inUse;
-    /**
-     * The numbers of every profile, in the order of {@link BalanceProfile#values()}: one config
-     * section each. Read them through {@link #profileNumbers}.
-     */
-    private final Map<BalanceProfile, ProfileKeys> profileKeys = new EnumMap<>(BalanceProfile.class);
-
-    /** The six config values of one profile. */
-    private record ProfileKeys(ModConfigSpec.DoubleValue energyLag, ModConfigSpec.DoubleValue energyEcho,
-                               ModConfigSpec.DoubleValue energyRhythm, ModConfigSpec.DoubleValue energyMastery,
-                               ModConfigSpec.DoubleValue ceGainOnHitDealt, ModConfigSpec.DoubleValue ceGainOnHitTaken) {}
+    /** The numbers of every profile that are no damage. The list of them is {@link ProfileNumber}; read one through {@link #number}. */
+    private final Map<BalanceProfile, Map<ProfileNumber, ModConfigSpec.ConfigValue<? extends Number>>> numbers = new EnumMap<>(BalanceProfile.class);
 
     /**
      * The damage of every blow, for each profile on its own. The list of them is {@link DamageKey};
@@ -46,27 +39,14 @@ public final class BalanceConfig {
         builder.pop();
 
         builder.comment("The numbers of each balance profile. Only the profile named by balance.profile is used.",
-            "energyDamage: the damage of the second impacts that one full Focus pays for, added up, before armor.",
-            "A step that splits a full Focus over several impacts splits this damage the same way.",
-            "The step is the Sorcerer's place on the style ladder (section steps).",
+            "steps: what a punch is worth at each step, and a cell of the Focus. economy: how much energy there is, how fast it comes and what it buys.",
+            "blackFlash: how soon Black Flash comes and what it does. combat: what the rules of a fight are.",
+            "How many cells each step has by itself is in the section steps of this file, beside the profiles.",
             "damage: the damage of every blow, for each fighting style. A change counts from the next hit.",
             "All of these are calculated first guesses; nobody has measured them in game.").translation(ConfigFile.MENU_NAME + "profiles").push("profile");
         for (BalanceProfile profile : BalanceProfile.values()) {
-            BalanceProfile.Numbers defaults = profile.defaults();
             builder.push(profile.id());
-            profileKeys.put(profile, new ProfileKeys(
-                file.track(builder.comment("Energy damage per full Focus at the step Lag (one impact).")
-                    .defineInRange("energyDamageLag", defaults.energyLag(), 0.0, 1000.0)),
-                file.track(builder.comment("Energy damage per full Focus at the step Echo (two impacts).")
-                    .defineInRange("energyDamageEcho", defaults.energyEcho(), 0.0, 1000.0)),
-                file.track(builder.comment("Energy damage per full Focus at the step Rhythm (three impacts).")
-                    .defineInRange("energyDamageRhythm", defaults.energyRhythm(), 0.0, 1000.0)),
-                file.track(builder.comment("Energy damage per full Focus at the step Mastery (four impacts).")
-                    .defineInRange("energyDamageMastery", defaults.energyMastery(), 0.0, 1000.0)),
-                file.track(builder.comment("Cursed energy gained per point of damage a melee hit deals.")
-                    .defineInRange("ceGainOnHitDealt", defaults.ceGainOnHitDealt(), 0.0, 1000.0)),
-                file.track(builder.comment("Cursed energy gained per point of damage taken. Keep it below ceGainOnHitDealt.")
-                    .defineInRange("ceGainOnHitTaken", defaults.ceGainOnHitTaken(), 0.0, 1000.0))));
+            numbers(file, profile);
             damage(file, profile);
             builder.pop();
         }
@@ -79,18 +59,47 @@ public final class BalanceConfig {
     }
 
     /**
-     * The numbers of one profile as the config has them right now. Call it only while a world
-     * is running.
+     * One number of the profile in use, as the config has it right now: a change in the menu or another profile counts at
+     * once. Call it only while a world is running.
+     */
+    public float number(ProfileNumber number) {
+        return number(profile(), number).floatValue();
+    }
+
+    /**
+     * The setting behind a number of the profile in use, for a tester who changes it while he plays. Not for a whole number.
+     * With no world running no profile is in use; then it is the one of Balanced, whose name and limits are the same.
+     */
+    public ModConfigSpec.DoubleValue setting(ProfileNumber number) {
+        BalanceProfile profile = SorceryConfig.SPEC.isLoaded() ? profile() : BalanceProfile.BALANCED;
+        return (ModConfigSpec.DoubleValue) numbers.get(profile).get(number);
+    }
+
+    /** So many seconds of rest of a special or of a skill of cursed energy, in the profile in use. */
+    public double rest(double seconds) {
+        return seconds * number(ProfileNumber.COOLDOWN);
+    }
+
+    /** A moment a player has to hit, a parry for example, so many seconds long: how long it is in the profile in use. */
+    public double timingWindow(double seconds) {
+        return seconds * number(ProfileNumber.TIMING_WINDOW);
+    }
+
+    private Number number(BalanceProfile profile, ProfileNumber number) {
+        return numbers.get(profile).get(number).get();
+    }
+
+    /**
+     * The numbers of one profile the rules of the Focus take together, as the config has them right now. Call it only while a
+     * world is running.
      */
     public BalanceProfile.Numbers profileNumbers(BalanceProfile profile) {
-        ProfileKeys keys = profileKeys.get(profile);
-        return new BalanceProfile.Numbers(
-            keys.energyLag().get().floatValue(),
-            keys.energyEcho().get().floatValue(),
-            keys.energyRhythm().get().floatValue(),
-            keys.energyMastery().get().floatValue(),
-            keys.ceGainOnHitDealt().get().floatValue(),
-            keys.ceGainOnHitTaken().get().floatValue());
+        return BalanceProfile.Numbers.of(number -> number(profile, number).doubleValue());
+    }
+
+    /** The numbers of the profile in use. Call it only while a world is running. */
+    public BalanceProfile.Numbers numbers() {
+        return profileNumbers(profile());
     }
 
     /**
@@ -120,9 +129,52 @@ public final class BalanceConfig {
         return key == null ? (float) hit.defaultDamage() : damage(key);
     }
 
-    /** What one plain punch of this style takes from somebody without armor: a bare hand counts as 1 before the numbers of the profile. */
-    public float plainPunch(FightingStyle style) {
-        return (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER) * damage(DamageKey.everyBlow(style));
+    /**
+     * What one plain punch of this style takes from somebody without armor at this step of the style ladder: a bare hand counts
+     * as 1 before the numbers of the profile.
+     */
+    public float plainPunch(FightingStyle style, StyleStep step) {
+        return plainPunches().at(step) * damage(DamageKey.everyBlow(style));
+    }
+
+    /**
+     * The same before the fighting style, for every step: what the energy of the Focus is counted in, because the second impact
+     * has a number of its own for each style.
+     */
+    public StagePunches plainPunches() {
+        float whole = (1.0F + damage(DamageKey.FIST_BONUS)) * damage(DamageKey.FIST_MULTIPLIER);
+        return StagePunches.of(step -> whole * punchFactor(step));
+    }
+
+    /** What every blow of the bare hands is multiplied by at this step of the style ladder. */
+    public float punchFactor(StyleStep step) {
+        return number(ProfileNumber.punchAt(step));
+    }
+
+    /** Defines what one profile has beside its damage: a section for each {@link ProfileNumber.Section}, and the numbers beside them. */
+    private void numbers(ConfigFile file, BalanceProfile profile) {
+        ModConfigSpec.Builder builder = file.builder();
+        Map<ProfileNumber, ModConfigSpec.ConfigValue<? extends Number>> values = new EnumMap<>(ProfileNumber.class);
+        for (ProfileNumber.Section section : ProfileNumber.Section.values()) {
+            boolean ownSection = !section.path().isEmpty();
+            if (ownSection) {
+                builder.comment(section.comment());
+                section.menuName().ifPresent(name -> builder.translation(ConfigFile.MENU_NAME + name));
+                builder.push(section.path());
+            }
+            for (ProfileNumber number : section.numbers()) {
+                double start = profile.number(number);
+                builder.comment(number.comment());
+                // A value with a decimal point and one without are two kinds for NeoForge, and an old file has the cells as a whole number.
+                values.put(number, number.isWhole()
+                    ? file.track(builder.defineInRange(number.key(), (int) start, (int) number.least(), (int) number.most()))
+                    : file.track(builder.defineInRange(number.key(), start, number.least(), number.most())));
+            }
+            if (ownSection) {
+                builder.pop();
+            }
+        }
+        numbers.put(profile, values);
     }
 
     /**

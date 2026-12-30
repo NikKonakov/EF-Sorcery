@@ -6,7 +6,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.fist.FightingStyleRules;
 import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
-import com.sorcery.epicfightsorcery.combat.fist.RunAim;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
@@ -585,8 +584,9 @@ public final class StyleHitGameTests {
     public static void theKneeOutOfARunMeetsWhoeverIsLowBesideHimOrWalks(GameTestHelper helper) {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_wide_knee", FightingStyle.FOLDING);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
-        // The knee and his own steering alone: he does not turn to anybody by himself (RunAimGameTests).
-        RunAim.toggleForTest(player);
+        // The knee and his own steering alone: with no reach for it he does not turn to anybody by himself (RunAimGameTests).
+        double aims = SorceryConfig.STYLE.sprintAimBlocks.get();
+        SorceryConfig.STYLE.sprintAimBlocks.set(0.0);
         List<String> wrong = new ArrayList<>();
         SpecialMoveGameTests.runway(helper, Blocks.STONE, 8, null);
         for (EntityType<? extends Mob> type : List.of(EntityType.ZOMBIE, EntityType.SLIME, EntityType.SPIDER, EntityType.SILVERFISH)) {
@@ -607,7 +607,7 @@ public final class StyleHitGameTests {
             }
         }
         boolean farAside = kneeMeets(helper, patch, EntityType.ZOMBIE, new Vec3(2.0, 0.0, 3.0), Vec3.ZERO);
-        RunAim.toggleForTest(player);
+        SorceryConfig.STYLE.sprintAimBlocks.set(aims);
         SpecialMoveGameTests.runway(helper, Blocks.AIR, 8, null);
         player.setYRot(0.0F);
         SorceryPlayers.get(player).reset();
@@ -1015,8 +1015,7 @@ public final class StyleHitGameTests {
             swing(player, patch, hit);
             byItsNumber[0] = lostBy(bare);
         });
-        float expected = 0.8F * (1.0F + SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)) * SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)
-            * SorceryConfig.BALANCE.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+        float expected = 0.8F * SorceryConfig.BALANCE.plainPunch(FightingStyle.BRACED, data.getStyleStep());
 
         floor.forEach(block -> level.setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
         Mob overTheAir = put(helper, EntityType.HUSK, new Vec3(-1.65, 0.0, 1.2));
@@ -1029,7 +1028,7 @@ public final class StyleHitGameTests {
         helper.assertTrue(Math.abs(byItsNumber[0] - expected) < 0.002F, "the splash at 0.8 punches took " + byItsNumber[0] + ", expected " + expected);
         helper.assertTrue(push < 0.05, "the splash pushed the husk: " + push);
         helper.assertTrue(villagerLost == 0.0F, "the splash hurt a villager: " + villagerLost);
-        helper.assertTrue(Math.abs(focusAfterBoth - 0.5F) < 0.001F, "one swing at Echo left a Focus of " + focusAfterBoth);
+        helper.assertTrue(Math.abs(focusAfterBoth - 0.75F) < 0.001F, "one swing at Echo left a Focus of " + focusAfterBoth);
         helper.assertTrue(aloneLost > 0.0F && focusAfterSplash == 1.0F, "a splash alone took " + aloneLost + " and left a Focus of " + focusAfterSplash);
         helper.assertTrue(airLost == 0.0F, "a splash without a floor took " + airLost);
         helper.succeed();
@@ -1148,8 +1147,8 @@ public final class StyleHitGameTests {
         player.getData(SorceryAttachments.COMBAT_STATE).clear();
         data.reset();
         helper.assertTrue(firstLost > 0.0F && secondLost > 0.0F, "the first lost " + firstLost + ", the second " + secondLost);
-        helper.assertTrue(Math.abs(focusLeft - 0.5F) < 0.001F, "the Focus left is " + focusLeft);
-        helper.assertTrue(lyingLost == 0.0F && standingLost > 0.0F && Math.abs(focusLeftThen - 0.5F) < 0.001F,
+        helper.assertTrue(Math.abs(focusLeft - 0.75F) < 0.001F, "the Focus left is " + focusLeft);
+        helper.assertTrue(lyingLost == 0.0F && standingLost > 0.0F && Math.abs(focusLeftThen - 0.75F) < 0.001F,
             "beside one on the floor, who lost " + lyingLost + ": the other lost " + standingLost + ", the Focus left is " + focusLeftThen);
         helper.succeed();
     }

@@ -62,6 +62,17 @@ public final class JumpAtEnemyRules {
         return new Flight(Math.max(0.0, away) / goesAhead(ticks, floor), up, height, ticks);
     }
 
+    /**
+     * The speed ahead of somebody who is in the air already and is thrown up from there, so that he comes down at a place.
+     *
+     * @param away   blocks to that place, level
+     * @param higher blocks up to its floor, below 0 = it lies lower
+     * @param height how high he is thrown
+     */
+    static double aheadFor(double away, double higher, double height) {
+        return flight(away, higher, height, 1.0).ahead();
+    }
+
     /** Where he is after so many ticks. */
     public static Place after(Flight flight, int ticks, double floor) {
         double y = 0.0;

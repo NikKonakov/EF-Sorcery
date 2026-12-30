@@ -7,12 +7,14 @@ import com.sorcery.epicfightsorcery.combat.fist.OrdinaryHit;
 import com.sorcery.epicfightsorcery.combat.special.PutAside;
 import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialBlows;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.DamageKey;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -20,6 +22,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.Outburst;
 import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
@@ -30,11 +33,9 @@ import com.sorcery.epicfightsorcery.registry.SorceryWeaponHits;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -175,12 +176,12 @@ public final class DamageConfigGameTests {
         helper.succeed();
     }
 
-    /** Every value of the config that is a damage, by its key: those of {@link DamageKey} and the energy damage of the steps. */
+    /** Every value of the config that is a damage, by its key: those of {@link DamageKey} and what a cell of the Focus is worth. */
     private static Map<String, ModConfigSpec.DoubleValue> damageNumbers() {
         Map<String, ModConfigSpec.DoubleValue> numbers = new LinkedHashMap<>();
         for (ModConfigSpec.ConfigValue<?> value : SorceryConfig.all()) {
             String key = SorceryConfig.keyOf(value);
-            if (key.startsWith("profile.") && (key.contains(".damage.") || key.contains(".energyDamage"))) {
+            if (key.startsWith("profile.") && (key.contains(".damage.") || key.endsWith(".secondImpactPunchFactor"))) {
                 numbers.put(key, (ModConfigSpec.DoubleValue) value);
             }
         }
@@ -194,10 +195,14 @@ public final class DamageConfigGameTests {
             return numbers.get("profile." + profile.id() + "." + key).get().floatValue();
         }
 
-        /** One plain punch of this style: a fist of 1. */
-        float punch(FightingStyle style) {
-            return (1.0F + number("damage.common.fistDamageBonus")) * number("damage.common.fistDamageMultiplier")
-                * number("damage." + style.id() + ".everyBlow");
+        /** One plain punch of this style at this step of the ladder: a fist of 1. */
+        float punch(FightingStyle style, StyleStep step) {
+            return fist(step) * number("damage." + style.id() + ".everyBlow");
+        }
+
+        /** The same before the number of the style. */
+        float fist(StyleStep step) {
+            return (1.0F + number("damage.common.fistDamageBonus")) * number("damage.common.fistDamageMultiplier") * (float) profile.number(ProfileNumber.punchAt(step));
         }
     }
 
@@ -213,7 +218,7 @@ public final class DamageConfigGameTests {
             for (OrdinaryHit hit : OrdinaryHit.values()) {
                 StaticAnimation clip = clips.get(hit.ordinal());
                 compare(book, style.id() + " " + hit.key(), lostTo(helper, data, mob -> strike(patch, clip, mob)),
-                    book.punch(style) * book.number(section + hit.key()), wrong);
+                    book.punch(style, data.getStyleStep()) * book.number(section + hit.key()), wrong);
             }
 
             for (SpecialHit hit : SpecialHit.values()) {
@@ -223,15 +228,16 @@ public final class DamageConfigGameTests {
                     player.setData(SorceryAttachments.SPECIAL_CAST, SpecialCast.none());
                     float lost = lostTo(helper, data, mob ->
                         SpecialBlows.during(patch, hit, () -> strike(patch, SorcerySpecials.FINAL_BLOW.get(), mob)));
-                    compare(book, hit.key(), lost, book.punch(style) * book.number(section + hit.key()), wrong);
+                    compare(book, hit.key(), lost, book.punch(style, data.getStyleStep()) * book.number(section + hit.key()), wrong);
                 }
             }
 
-            // Black Flash has no number of its own: its second impact is that of Mastery.
-            for (StyleStep step : EnumSet.range(StyleStep.LAG, StyleStep.MASTERY)) {
-                String name = step.name().charAt(0) + step.name().substring(1).toLowerCase(Locale.ROOT);
-                compare(book, style.id() + " second impact at " + name, lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, 1.0F)),
-                    book.number("energyDamage" + name) * book.number(section + "secondImpact"), wrong);
+            // One cell is worth as much as the punch of the step.
+            for (StyleStep step : StyleStep.values()) {
+                data.setStyleStep(step);
+                float cell = TestPlayers.cells(player, 1.0F);
+                compare(book, style.id() + " second impact at " + step.id(), lostTo(helper, data, mob -> DivergentFist.strike(player, mob, step, cell)),
+                    book.fist(step) * book.number("steps.secondImpactPunchFactor") * book.number(section + "secondImpact"), wrong);
             }
         }
 
@@ -241,12 +247,13 @@ public final class DamageConfigGameTests {
             compare(book, "the Rubble, " + form.shownName(), lostTo(helper, data, mob -> Rubble.meets(stone, player, mob)),
                 book.number(form.damage().path()), wrong);
         }
+        compare(book, "the energy of an Outburst", lostTo(helper, data, mob -> Outburst.energyHurts(player, mob)), book.number(DamageKey.OUTBURST_ENERGY.path()), wrong);
 
         // Loot in the hand is still a fist (FocusCharge.carrierOf), so the same numbers count.
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ROTTEN_FLESH));
         AttackAnimation first = SorceryStyleHits.of(data.getFightingStyle()).inEpicFightsOrder()[0].get();
         compare(book, "a punch with loot in the hand", lostTo(helper, data, mob -> strike(patch, first, mob)),
-            book.punch(data.getFightingStyle()) * book.number("damage." + data.getFightingStyle().id() + ".hit1"), wrong);
+            book.punch(data.getFightingStyle(), data.getStyleStep()) * book.number("damage." + data.getFightingStyle().id() + ".hit1"), wrong);
 
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         player.setItemInHand(InteractionHand.MAIN_HAND, sword);
@@ -302,8 +309,7 @@ public final class DamageConfigGameTests {
         ServerPlayer player = SpecialMoveGameTests.sorcerer(helper, "sorcery_test_floor_damage", FightingStyle.BRACED);
         ServerPlayerPatch patch = SpecialMoveGameTests.patchOf(helper, player);
         SorceryPlayers.get(player).setFocus(0.0F);
-        float punch = (1.0F + SorceryConfig.BALANCE.damage(DamageKey.FIST_BONUS)) * SorceryConfig.BALANCE.damage(DamageKey.FIST_MULTIPLIER)
-            * SorceryConfig.BALANCE.damage(DamageKey.everyBlow(FightingStyle.BRACED));
+        float punch = SorceryConfig.BALANCE.plainPunch(FightingStyle.BRACED, SorceryPlayers.get(player).getStyleStep());
         List<String> wrong = new ArrayList<>();
 
         with(Map.of(DamageKey.of(SpecialHit.GROUND_BLOW), 2.0, DamageKey.of(SpecialHit.GROUND_SPLASH), 0.5), () -> {
@@ -330,7 +336,9 @@ public final class DamageConfigGameTests {
         }
 
         SorceryPlayers.get(player).setStyleStep(StyleStep.MASTERY);
-        float wave = SorceryConfig.BALANCE.profileNumbers(SorceryConfig.BALANCE.profile()).energyOfStep(4) * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
+        // Every cell the move takes is worth one punch.
+        float wave = SpecialCard.of(SpecialMove.GROUND_BLOW).focusCells() * SorceryConfig.divergentTuning().plainPunch().at(StyleStep.MASTERY) * SorceryConfig.BALANCE.numbers().secondImpactPunchFactor()
+            * SorceryConfig.BALANCE.damage(DamageKey.secondImpact(FightingStyle.BRACED));
         for (double share : new double[] {0.5, 0.2}) {
             with(Map.of(DamageKey.WAVE_OTHERS_SHARE, share), () -> {
                 SorceryPlayers.get(player).setFocus(1.0F);

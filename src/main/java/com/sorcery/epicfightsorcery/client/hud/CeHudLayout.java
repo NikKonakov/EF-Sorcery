@@ -118,8 +118,8 @@ public final class CeHudLayout {
 
     /**
      * Where the marks that split the Focus bar into equal parts are (build plan decision 4.10):
-     * one part for each second impact a full Focus holds at the Sorcerer's step of the style
-     * ladder, so 1 to 4 parts with the default config. Each mark is one dark column of the
+     * one part for each cell that the Focus has at the Sorcerer's step of the style
+     * ladder, so 2 to 8 parts. Each mark is one dark column of the
      * bar's inside, counted from its left edge.
      *
      * @return the columns of the marks from left to right, one fewer than the parts; empty for

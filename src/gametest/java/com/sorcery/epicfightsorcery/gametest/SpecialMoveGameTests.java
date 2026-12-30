@@ -29,6 +29,8 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialBlows;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
@@ -155,6 +157,11 @@ public final class SpecialMoveGameTests {
      * than there, so that no zombie of the one test stands in the way of the other.
      */
     static final Vec3 FIELD = new Vec3(40.5, 100.0, 40.5);
+    /**
+     * Over the field, where no test builds. Tests of one batch share the field, and one may have its floor there just now: whoever asks what a key gives in the
+     * air stands here, or the answer goes by which tests run beside it, and that differs from computer to computer.
+     */
+    static final Vec3 HIGH_OVER_THE_FIELD = FIELD.add(0.0, 60.0, 0.0);
 
     static ServerPlayer sorcerer(GameTestHelper helper, String name, FightingStyle style) {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
@@ -164,6 +171,9 @@ public final class SpecialMoveGameTests {
         TestPlayers.ordinaryPlay(player);
         data.reset();
         data.awaken();
+        TestPlayers.hasHisSkills(player);
+        // At Lag, Base has three of its specials. That has tests of its own (SkillTreeGameTests).
+        data.setStyleStep(StyleStep.ECHO);
         data.setFightingStyle(style);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -354,10 +364,16 @@ public final class SpecialMoveGameTests {
         ServerPlayer player = sorcerer(helper, "sorcery_test_special_icon", FightingStyle.DIVERGENT);
         SorceryData data = SorceryPlayers.get(player);
         ServerPlayerPatch patch = patchOf(helper, player);
+        player.setPos(HIGH_OVER_THE_FIELD);
         for (FightingStyle style : FightingStyle.values()) {
             data.setFightingStyle(style);
             player.setOnGround(true);
             showsAndGives(helper, patch, style.id() + " standing", STANDING.get(style));
+            // Taken away on the tab "Specials" of the test menu, the key gives nothing there, and nothing else in its place.
+            SpecialForms.Cell cell = new SpecialForms.Cell(STANDING.get(style), SpecialCard.Form.ORDINARY);
+            SpecialForms.flip(player, cell);
+            helper.assertTrue(SpecialPress.moveNow(patch).isEmpty(), style.id() + " standing: switched off, the key gives " + SpecialPress.moveNow(patch));
+            SpecialForms.flip(player, cell);
             player.setOnGround(false);
             showsAndGives(helper, patch, style.id() + " in the air", IN_THE_AIR.get(style));
         }
@@ -1867,7 +1883,7 @@ public final class SpecialMoveGameTests {
             far.discard();
             float focus = data.getFocus();
             int impacts = DivergentFist.waiting(player);
-            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1) || Math.abs(focus - (stopped ? 1.0F : 0.0F)) > 0.002F || impacts != 0) {
+            if (!waved[0] || losses.size() != (stopped ? 0 : 1) || !stopped && !(push > 0.1) || !TestPlayers.paid(focus, stopped ? 0 : 3) || impacts != 0) {
                 wrong.add("stopped at " + stopsAt + ": second movement " + waved[0] + ", the husk lost " + losses + ", push " + push + ", Focus " + focus
                     + ", late impacts " + impacts);
             }
@@ -2228,7 +2244,7 @@ public final class SpecialMoveGameTests {
 
     /**
      * After a hit of the series: the one in front of him is only shoved aside, stays on his feet and stunned, and
-     * the series begins again with its first hit, which finds him without a turn. The one beside him flies off. A second sweep
+     * the series goes on with its third hit, which finds him without a turn. The one beside him flies off. A second sweep
      * in the same series does the same once more.
      */
     @GameTest(template = "empty")
@@ -2262,7 +2278,7 @@ public final class SpecialMoveGameTests {
             // Shoved to the player's left he whips to his own right.
             AnimationAccessor<WhipAnimation> whirl = left ? SorceryStyleHits.WHIRLED_TO_HIS_RIGHT : SorceryStyleHits.WHIRLED_TO_HIS_LEFT;
             boolean[] whirled = {false};
-            String second = missOfTheNextHit(patch, hits.get(0), near, () -> {
+            String second = missOfTheNextHit(patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), near, () -> {
                 tickWith(patch, crowd);
                 whirled[0] |= plays(EpicFightCapabilities.getEntityPatch(near, LivingEntityPatch.class), whirl) && HoldStun.stunLeft(near) >= longerStun() - 2;
             });
@@ -2273,7 +2289,7 @@ public final class SpecialMoveGameTests {
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             // And once more round him.
             player.setPos(stepped.add(seenFrom(left ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS, left, 1.2, -0.25)));
-            String third = missOfTheNextHit(patch, hits.get(0), near, () -> tickWith(patch, crowd));
+            String third = missOfTheNextHit(patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), near, () -> tickWith(patch, crowd));
             if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands
                     || !whirled[0]) {
                 wrong.add((left ? "left" : "right") + ": first hit [" + first + "], second after the sweep [" + second + "], the near one went " + nearWent
@@ -2353,7 +2369,7 @@ public final class SpecialMoveGameTests {
             player.setPos(FIELD.add(seenFrom(0.0F, left, 1.2, -0.25)));
             Vec3[] ends = new Vec3[places.length];
             boolean[] fell = {false};
-            String second = missOfTheNextHit(patch, hits.get(0), stays, () -> {
+            String second = missOfTheNextHit(patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), stays, () -> {
                 tick.run();
                 if (plays(patch, left ? SorcerySpecials.SIDE_SWEEP_LEFT : SorcerySpecials.SIDE_SWEEP_RIGHT)) {
                     for (int index = 0; index < places.length; index++) {
@@ -2921,7 +2937,7 @@ public final class SpecialMoveGameTests {
     /**
      * The author's rule: every special with cursed energy belongs to Mastery, without exception. Before it a full
      * Focus and the energy key change nothing about the special of any style, and a press waits for the next blow. At Mastery
-     * the special takes all of the Focus, the Trickster's his third, and has its energy in a part of its own, so no late impact follows.
+     * the special takes its cells of the Focus and has its energy in a part of its own, so no late impact follows.
      */
     @GameTest(template = "empty")
     public static void onlyAtMasteryASpecialCarriesEnergy(GameTestHelper helper) {
@@ -2952,8 +2968,8 @@ public final class SpecialMoveGameTests {
                 DivergentFist.forgetAfterDeath(player);
                 zombie.discard();
                 boolean energy = step.isAtLeast(StyleStep.MASTERY);
-                float expected = !energy ? 1.0F : move.isLeap() ? 2.0F / 3.0F : 0.0F;
-                if (!hit || impacts != 0 || Math.abs(left - expected) > 0.002F || waits == energy) {
+                int cells = energy ? SpecialCard.of(move).focusCells() : 0;
+                if (!hit || impacts != 0 || !TestPlayers.paid(left, cells) || energy && cells == 0 || waits == energy) {
                     wrong.add(move.id() + " at " + step.id() + ": hit " + hit + ", impacts " + impacts + ", Focus left " + left + ", the press waits " + waits);
                 }
             }

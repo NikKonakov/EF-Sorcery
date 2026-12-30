@@ -23,18 +23,20 @@ public final class EnergyRules {
 
     /**
      * Thorns: what a blow gives back to whoever struck the raised guard. A share of the blow the guard stopped, more for a parry,
-     * never above {@code most}, and never his last point of health: thorns prick, they do not kill.
+     * never above {@code most}. A block never takes his last point of health: it pricks. A parry was timed, so it may kill.
      *
      * @param blow           the damage the guard stopped
      * @param share          {@code thornsShare}
      * @param parried        the block was a parry
      * @param parryFactor    {@code thornsParryFactor}: how many times as much a parry gives back
      * @param most           {@code thornsMost}: the most one blow gives back
+     * @param parryKills     {@code thornsParryKills}
      * @param attackerHealth what the attacker has left
      */
-    public static float thorns(float blow, float share, boolean parried, float parryFactor, float most, float attackerHealth) {
+    public static float thorns(float blow, float share, boolean parried, float parryFactor, float most, boolean parryKills, float attackerHealth) {
         float back = atLeastZero(blow) * atLeastZero(share) * (parried ? atLeastZero(parryFactor) : 1.0F);
-        return Math.max(0.0F, Math.min(Math.min(back, atLeastZero(most)), attackerHealth - 1.0F));
+        float allowed = Math.min(back, atLeastZero(most));
+        return parried && parryKills ? allowed : Math.max(0.0F, Math.min(allowed, attackerHealth - 1.0F));
     }
 
     /**
@@ -46,6 +48,37 @@ public final class EnergyRules {
      */
     public static float pierced(float blow, float share, float most) {
         return Math.min(atLeastZero(blow) * atLeastZero(share), atLeastZero(most));
+    }
+
+    /**
+     * Stored pulse: what the guard holds after one more blow.
+     *
+     * @param had     what it holds already
+     * @param blow    the damage of the blow it stopped
+     * @param share   {@code storedPulseShare}
+     * @param parried a parry keeps more
+     * @param factor  {@code thornsParryFactor}
+     * @param most    {@code storedPulseMost}
+     */
+    public static float stored(float had, float blow, float share, boolean parried, float factor, float most) {
+        float more = atLeastZero(blow) * atLeastZero(share) * (parried ? atLeastZero(factor) : 1.0F);
+        // A setting made smaller in the middle of a guard takes nothing away from it.
+        return Math.max(atLeastZero(had), Math.min(atLeastZero(had) + more, atLeastZero(most)));
+    }
+
+    /**
+     * Phantom reach: does he stand in the lane straight ahead?
+     *
+     * @param dx        from the one who strikes to him
+     * @param dz        the same along the other axis
+     * @param wayX      where the blow goes, with {@code wayZ} one block long
+     * @param halfLane  half the width of the lane
+     * @param bodyWidth how wide he is
+     */
+    public static boolean isInLane(double dx, double dz, double wayX, double wayZ, double halfLane, double bodyWidth) {
+        double ahead = dx * wayX + dz * wayZ;
+        double aside = Math.abs(dx * wayZ - dz * wayX);
+        return ahead > 0.0 && aside <= halfLane + bodyWidth / 2.0;
     }
 
     /**
@@ -68,6 +101,26 @@ public final class EnergyRules {
      */
     public static boolean fliesFastEnough(double blocksATick, double blocksASecondMin) {
         return blocksATick > 0.0 && blocksATick * 20.0 >= blocksASecondMin;
+    }
+
+    /** A press of the energy key that is over sooner is a quick tap: shorter than what counts as holding it. */
+    private static final int QUICK_TAP_TICKS = 6;
+    /** Two presses of the skill key so close together are one double tap. */
+    private static final int DOUBLE_TAP_TICKS = 8;
+
+    /** The Energy Surge: was it only a tap? Below 0 means that the press was used up already. */
+    public static boolean isQuickTap(long ticksDown) {
+        return ticksDown >= 0 && ticksDown < QUICK_TAP_TICKS;
+    }
+
+    /** The Cursed Sense: is this press the second one of a double tap? @param before the game time of the press before, or {@link #NEVER_USED} */
+    public static boolean isSecondTap(long now, long before) {
+        return before != NEVER_USED && now >= before && now - before <= DOUBLE_TAP_TICKS;
+    }
+
+    /** The Cursed Shroud: cells of Focus for the damage it kept off. @param damagePerCell {@code cursedShroudDamagePerCell}; 0 = none */
+    public static float cellsOf(float damage, float damagePerCell) {
+        return damagePerCell > 0.0F ? atLeastZero(damage) / damagePerCell : 0.0F;
     }
 
     /** {@link #rested}: this skill was never used. */
@@ -95,6 +148,18 @@ public final class EnergyRules {
     /** The same as a span of time; {@link Rest#OVER} when it may be used again. */
     public static Rest rest(long now, long usedAt, int restTicks) {
         return rested(now, usedAt, restTicks) ? Rest.OVER : new Rest(usedAt, usedAt + restTicks);
+    }
+
+    /**
+     * The Warding Ring: how far it is from a place inside a circle to its edge, along a level way.
+     *
+     * @param x    the place, seen from the middle, and {@code z} with it
+     * @param wayX the way, one block long, and {@code wayZ} with it
+     */
+    public static double toTheEdge(double x, double z, double wayX, double wayZ, double reach) {
+        double along = x * wayX + z * wayZ;
+        double left = reach * reach - (x * x + z * z) + along * along;
+        return left <= 0.0 ? 0.0 : Math.max(0.0, Math.sqrt(left) - along);
     }
 
     /** A number that cannot be used, such as NaN, counts as 0. */

@@ -3,9 +3,16 @@ package com.sorcery.epicfightsorcery.combat.cooldown;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.energy.skills.AfterimageFeint;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
+import com.sorcery.epicfightsorcery.energy.skills.CursedPresence;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.CursedShroud;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySurge;
+import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +37,13 @@ public enum Cooldown {
     OUTBURST("Zone and Outburst", true, StyleDefense::zoneRest, StyleDefense::endZoneRest),
     BREAK_FREE("Break free", true, BreakFree::rest, BreakFree::endRest),
     CURSED_SPRINT("Cursed sprint", true, CursedRun::rest, CursedRun::endRest),
-    BORROWED_TIME("Borrowed time", true, BorrowedTime::rest, BorrowedTime::endRest);
+    BORROWED_TIME("Borrowed time", true, BorrowedTime::rest, BorrowedTime::endRest),
+    WARDING_RING("Warding ring", true, WardingRing::rest, WardingRing::endRest),
+    /** Both directions share it. */
+    ENERGY_SURGE("Energy surge", true, EnergySurge::rest, EnergySurge::endRest),
+    CURSED_PRESENCE("Cursed presence", true, CursedPresence::rest, CursedPresence::endRest),
+    CURSED_SHROUD("Cursed shroud", true, CursedShroud::rest, CursedShroud::endRest),
+    AFTERIMAGE_FEINT("Afterimage feint", true, AfterimageFeint::rest, AfterimageFeint::endRest);
 
     private final String shownName;
     private final boolean told;
@@ -69,6 +82,24 @@ public enum Cooldown {
     /** Both sides, as above. */
     public boolean isReady(Player player) {
         return this.of(player).isOver(player.level().getGameTime());
+    }
+
+    /** The rest this skill of cursed energy shares or has for itself; empty for one that never rests. */
+    public static Optional<Cooldown> of(EnergySkill skill) {
+        return Optional.ofNullable(switch (skill) {
+            case CURSED_DASH_FORWARD -> DASH;
+            case CURSED_SIDE_DODGES -> DODGES;
+            case OUTBURST -> OUTBURST;
+            case BREAK_FREE -> BREAK_FREE;
+            case CURSED_SPRINT -> CURSED_SPRINT;
+            case BORROWED_TIME -> BORROWED_TIME;
+            case WARDING_RING -> WARDING_RING;
+            case ENERGY_SURGE, SURGE_BACK -> ENERGY_SURGE;
+            case CURSED_PRESENCE -> CURSED_PRESENCE;
+            case CURSED_SHROUD -> CURSED_SHROUD;
+            case AFTERIMAGE_FEINT -> AFTERIMAGE_FEINT;
+            default -> null;
+        });
     }
 
     /** Server. It is ready at once. */

@@ -18,10 +18,13 @@ import org.junit.jupiter.api.Test;
 /** The Trickster's chase: which leap comes, and how long it goes on. Plain Java, no Minecraft needed. */
 class ChaseRulesTest {
 
-    /** Three leaps when each is paid, one plain leap without, a third of the Focus each, two seconds. */
-    private static final Limits LIMITS = new Limits(3, 1, 1.0F / 3.0F, 40, true);
+    /** Three leaps when each is paid, one plain leap without, two seconds. */
+    private static final Limits LIMITS = new Limits(3, 1, 40, true);
 
-    /** The energy key is on and the Focus holds a leap's share; and not. */
+    /** What the push-off and its rush cost together where the Focus has four cells. */
+    private static final float BOTH = 0.5F;
+
+    /** The energy key is on and the Focus holds a leap's cell; and not. */
     private static final boolean PAID = true;
     private static final boolean PLAIN = false;
 
@@ -60,31 +63,20 @@ class ChaseRulesTest {
 
     @Test
     void theLongRushNeedsThePriceOfTwoLeapsAndRoomForOneMore() {
-        assertTrue(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.0F, LIMITS));
-        assertTrue(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 2.0F * LIMITS.focusShare(), LIMITS));
-        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.9F * LIMITS.focusShare(), LIMITS));
-        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, false, false, 1.0F, LIMITS), "without the energy key");
-        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, true, 1.0F, LIMITS), "the last leap of a chase");
-        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_FORWARD, true, false, 1.0F, LIMITS));
-    }
-
-    @Test
-    void aLeapHasOnePriceAndALateOneIsDearerButNeverMoreThanAFullFocus() {
-        float share = LIMITS.focusShare();
-        assertEquals(share, ChaseRules.price(false, 1.0F, LIMITS));
-        assertEquals(2.0F * share, ChaseRules.price(false, 2.0F, LIMITS));
-        assertEquals(2.0F * share, ChaseRules.price(true, 1.0F, LIMITS), "the push-off and its rush");
-        Limits dear = new Limits(3, 1, 0.6F, 40, true);
-        assertEquals(1.0F, ChaseRules.price(false, 2.0F, dear));
-        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.0F, dear), "no Focus holds two such leaps");
+        assertTrue(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 1.0F, BOTH));
+        assertTrue(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, BOTH, BOTH));
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, false, 0.45F, BOTH));
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, false, false, 1.0F, BOTH), "without the energy key");
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_OFF, true, true, 1.0F, BOTH), "the last leap of a chase");
+        assertFalse(ChaseRules.rushFollows(SpecialMove.CHASE_FORWARD, true, false, 1.0F, BOTH));
     }
 
     /** Two leaps are done and one more hit has landed: the flip alone would still fit, the rush after it would not, so both begin a new chase. */
     @Test
     void thePushOffWithItsRushIsNeverTheLastLeapAfterAHit() {
-        assertEquals(2, ChaseRules.leapsIn(SpecialMove.CHASE_OFF, true, 1.0F, LIMITS));
-        assertEquals(1, ChaseRules.leapsIn(SpecialMove.CHASE_OFF, true, 0.5F, LIMITS));
-        assertEquals(1, ChaseRules.leapsIn(SpecialMove.CHASE_FORWARD, true, 1.0F, LIMITS));
+        assertEquals(2, ChaseRules.leapsIn(SpecialMove.CHASE_OFF, true, 1.0F, BOTH));
+        assertEquals(1, ChaseRules.leapsIn(SpecialMove.CHASE_OFF, true, 0.3F, BOTH));
+        assertEquals(1, ChaseRules.leapsIn(SpecialMove.CHASE_FORWARD, true, 1.0F, BOTH));
         for (int together : new int[] {1, 2}) {
             ChaseState chase = hitAt1000(PAID);
             chase.leapBegins(SpecialMove.CHASE_FORWARD, PAID, 1005L, LIMITS);
@@ -177,14 +169,14 @@ class ChaseRulesTest {
         assertFalse(last.waitsForEnergy(), "the chase has had all its leaps");
 
         ChaseState twoPlain = new ChaseState();
-        Limits generous = new Limits(3, 2, 1.0F / 3.0F, 40, true);
+        Limits generous = new Limits(3, 2, 40, true);
         twoPlain.hitLanded(Opening.COMBO, PLAIN, 1000L, generous);
         twoPlain.leapBegins(SpecialMove.CHASE_FORWARD, PLAIN, 1005L, generous);
         twoPlain.leapLanded(STANDS, PLAIN, 1010L, generous);
         assertFalse(twoPlain.waitsForEnergy(), "the second leap is plain too: it needs no key");
 
         ChaseState nonePlain = new ChaseState();
-        Limits strict = new Limits(3, 0, 1.0F / 3.0F, 40, true);
+        Limits strict = new Limits(3, 0, 40, true);
         nonePlain.hitLanded(Opening.COMBO, PLAIN, 1000L, strict);
         assertNull(nonePlain.choice(), "with no plain leaps in the config the first leap needs the key too");
         assertTrue(nonePlain.waitsForEnergy(), "so it waits for the key alone already after an ordinary hit");
@@ -210,7 +202,7 @@ class ChaseRulesTest {
         chase.hitBlocked(PAID, 1025L, LIMITS);
         assertNull(chase.choice().with(Held.LEFT));
         ChaseState noKeys = new ChaseState();
-        noKeys.hitBlocked(PAID, 1000L, new Limits(3, 1, 0.3F, 40, false));
+        noKeys.hitBlocked(PAID, 1000L, new Limits(3, 1, 40, false));
         assertNull(noKeys.choice());
     }
 
@@ -248,7 +240,7 @@ class ChaseRulesTest {
     @Test
     void theSwitchInTheConfigTakesTheKeysAway() {
         ChaseState chase = new ChaseState();
-        chase.hitLanded(Opening.COMBO, PAID, 1000L, new Limits(3, 1, 0.3F, 40, false));
+        chase.hitLanded(Opening.COMBO, PAID, 1000L, new Limits(3, 1, 40, false));
         assertEquals(SpecialMove.CHASE_FORWARD, chase.choice().with(Held.BACK));
     }
 
@@ -564,13 +556,13 @@ class ChaseRulesTest {
 
     @Test
     void theNumbersCanBeChanged() {
-        Limits none = new Limits(1, 0, 0.5F, 40, true);
+        Limits none = new Limits(1, 0, 40, true);
         assertTrue(ChaseRules.goesOn(0, true, none));
         assertFalse(ChaseRules.goesOn(1, true, none));
         assertFalse(ChaseRules.goesOn(0, false, none));
         assertTrue(ChaseRules.laysDown(1, none));
         // Never more leaps without Focus than with it.
-        assertFalse(ChaseRules.goesOn(2, false, new Limits(2, 5, 0.5F, 40, true)));
+        assertFalse(ChaseRules.goesOn(2, false, new Limits(2, 5, 40, true)));
     }
 
     /** Three leaps are in the air or missed, none has ended the chase yet. The next blow finds no room in it, so it opens the first leap of a new one. */

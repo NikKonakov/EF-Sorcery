@@ -163,7 +163,7 @@ public enum SpecialHit {
      */
     CHASE_ROUND("chaseSideKick", 2.5, 2.0, SpecialHit.STAGGER_SECONDS, SpecialHit.BREAKS),
     CHASE_OFF("chaseOff", 1.9, 1.6, SpecialHit.STAGGER_SECONDS),
-    /** What follows the push-off for a second share of the Focus: the long rush back at him. The fist sends him off to the side. */
+    /** What follows the push-off when he has pressed the energy key: the long rush back at him. The fist sends him off to the side. */
     CHASE_RUSH("chaseRush", 4.2, 4.0, SpecialHit.KNOCKDOWN, 2.0),
     CHASE_LOW("chaseLow", 1.8, 0.4, SpecialHit.STAGGER_SECONDS),
     /** The first leap of a chase no hit has opened: the kick of {@link #CHASE_FORWARD} after a wind-up one can see. */

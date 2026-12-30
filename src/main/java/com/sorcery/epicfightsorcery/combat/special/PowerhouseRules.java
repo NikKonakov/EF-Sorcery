@@ -7,26 +7,10 @@ package com.sorcery.epicfightsorcery.combat.special;
 public final class PowerhouseRules {
     private PowerhouseRules() {}
 
-    /** Whoever the flying one only brushes is met too. */
-    private static final double BRUSHES = 0.2;
     /** In the heap: the next one stands so many blocks beside the one before, a second row so many behind the first, and three make a row. */
     private static final double BESIDE = 0.7;
     private static final double ROW = 0.7;
     private static final int IN_A_ROW = 3;
-
-    /**
-     * Will somebody whom a blow throws fly into another one?
-     *
-     * @param along  blocks behind him along the way he flies; below 0 is on the player's side
-     * @param aside  blocks beside that way
-     * @param width  how wide he is
-     * @param others how wide the other one is
-     * @param flies  blocks he flies
-     */
-    public static boolean isInHisWay(double along, double aside, double width, double others, double flies) {
-        double bodies = (width + others) / 2.0;
-        return along > 0.0 && along - bodies <= flies && aside <= bodies + BRUSHES;
-    }
 
     /** Somebody's place seen by the Powerhouse. @param ahead blocks in front of him @param aside blocks to his right */
     public record Place(double ahead, double aside) {}

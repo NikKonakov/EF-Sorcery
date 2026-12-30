@@ -16,7 +16,7 @@ public final class CeGuardRules {
     /**
      * What one block costs after cursed energy has paid its share.
      *
-     * @param energyPaid  what the energy bar pays, as a share of the full bar
+     * @param energyPaid  the cursed energy it takes
      * @param staminaCost the stamina the player still pays; 0 when the energy covered it all
      */
     public record Payment(float energyPaid, float staminaCost) {}
@@ -25,23 +25,19 @@ public final class CeGuardRules {
      * Splits the stamina cost of one block between cursed energy and the stamina bar. The energy
      * pays first, down to its last drop.
      *
-     * @param staminaCost         what the block costs
-     * @param energy              the energy now, as a share of the full bar
-     * @param maxStamina          the player's full stamina bar
-     * @param energyForAllStamina the share of the full energy bar that pays for as much as a full
-     *                            stamina bar (config {@code guard.energy.shareForFullStamina})
+     * @param staminaCost      what the block costs
+     * @param energy           the cursed energy he has
+     * @param energyPerStamina the cursed energy that pays for one point of stamina
      */
-    public static Payment pay(float staminaCost, float energy, float maxStamina, float energyForAllStamina) {
+    public static Payment pay(float staminaCost, float energy, float energyPerStamina) {
         // "x > 0 ? x : 0" also turns NaN ("not a number") into 0, which Math.max would pass on.
         float cost = staminaCost > 0.0F ? staminaCost : 0.0F;
         float held = energy > 0.0F ? energy : 0.0F;
-        // Stamina that one full energy bar is worth.
-        float worth = energyForAllStamina > 0.0F ? maxStamina / energyForAllStamina : 0.0F;
-        if (cost == 0.0F || held == 0.0F || !(worth > 0.0F)) {
+        if (cost == 0.0F || held == 0.0F || !(energyPerStamina > 0.0F)) {
             return new Payment(0.0F, cost);
         }
-        float covered = Math.min(cost, held * worth);
-        return new Payment(Math.min(held, covered / worth), cost - covered);
+        float covered = Math.min(cost, held / energyPerStamina);
+        return new Payment(Math.min(held, covered * energyPerStamina), cost - covered);
     }
 
     /**

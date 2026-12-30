@@ -9,9 +9,11 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.sorcery.epicfightsorcery.combat.guard.GuardDebug;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.dev.testui.RunLengths;
 import com.sorcery.epicfightsorcery.dev.testui.TestDial;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
@@ -39,7 +41,8 @@ final class TestCommand {
             .then(targeted(Commands.literal("guard"), TestCommand::guard))
             .then(freeze())
             .then(length())
-            .then(set());
+            .then(set())
+            .then(form());
         for (TestSwitch each : TestSwitch.values()) {
             test.then(targeted(Commands.literal(each.word()), (context, target) -> flip(context, target, each)));
         }
@@ -108,6 +111,21 @@ final class TestCommand {
         return set;
     }
 
+    /** {@code /sorcery test form <special> ordinary|focus|zone|flash}: takes this form of the special away, or gives it back ({@link SpecialForms}). */
+    private static LiteralArgumentBuilder<CommandSourceStack> form() {
+        LiteralArgumentBuilder<CommandSourceStack> form = Commands.literal("form");
+        // A second literal of the same name joins the first one, so each special is one word with its forms behind it.
+        for (SpecialForms.Cell each : SpecialForms.all()) {
+            form.then(Commands.literal(each.move().id()).then(targeted(Commands.literal(each.form().word()), (context, target) -> {
+                turnsOnWithASwitch(target);
+                boolean has = SpecialForms.flip(target, each);
+                say(context, FightLogText.moveName(each.move().id()) + ", " + each.form().word() + (has ? ": on for " : ": off for ") + name(target) + ".");
+                return 1;
+            })));
+        }
+        return form;
+    }
+
     private static FightingStyle styleOf(CommandSourceStack source) {
         return source.getPlayer() == null ? FightingStyle.DIVERGENT : SorceryPlayers.get(source.getPlayer()).getFightingStyle();
     }
@@ -127,13 +145,17 @@ final class TestCommand {
     }
 
     private static int flip(CommandContext<CommandSourceStack> context, ServerPlayer target, TestSwitch which) {
-        if (!TestUi.isOn(target)) {
-            // A switch does nothing without test mode, and nobody would see why.
-            TestUi.setOn(target, true);
-        }
+        turnsOnWithASwitch(target);
         boolean on = which.flip(target);
         say(context, which.shownName() + (on ? " is on for " : " is off for ") + name(target) + "." + (on ? whyUnseen(target, which) : ""));
         return 1;
+    }
+
+    /** A switch does nothing without test mode, and nobody would see why. */
+    private static void turnsOnWithASwitch(ServerPlayer target) {
+        if (!TestUi.isOn(target)) {
+            TestUi.setOn(target, true);
+        }
     }
 
     /** Why a switch that is on does nothing yet, as a second short sentence, or empty. */

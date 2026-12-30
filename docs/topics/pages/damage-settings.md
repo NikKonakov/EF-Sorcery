@@ -21,7 +21,7 @@ As of: December 29, 2026. PR 115 read at `57f99f33`.
 | Work | What it gives | State |
 |---|---|---|
 | **One number for each blow** | Hits, specials and counters: `profile.<name>.damage.<style>` | `main`, `core/config/DamageKey`, `combat/fist/OrdinaryHit`, `combat/special/SpecialHit` |
-| **Balance profile** | Balanced can be played; a profile names only what differs | `main`, `core/config/BalanceProfile` |
+| **Balance profile** | Balanced and Canon can be played, switched on F7 (tab Config) or with `/sorcery config profile`; a profile names only what differs | `main`, `core/config/BalanceProfile` |
 | **Who is struck, how is he** | A line for the tester: stunned, guard broken, health | `main`, `dev/testui/EnemyWatch` |
 | **Settings by subject** | One class for each subject | `main` (#114), more in PR 115 |
 

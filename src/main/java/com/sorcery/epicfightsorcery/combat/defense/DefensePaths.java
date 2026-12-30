@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.combat.defense;
 
 import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.energy.vow.CrushingTide;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -61,7 +62,7 @@ public final class DefensePaths {
             if (!self.isLinkAnimation()) {
                 Vec3f end = path.getInterpolatedTranslation(self.getTotalTime());
                 float drawn = Math.max(Math.abs(end.x), Math.abs(end.z));
-                float stretch = drawn > 0.0F ? blocks.get() / drawn : 1.0F;
+                float stretch = drawn > 0.0F ? blocks.get() * CrushingTide.dodgeShare(patch) / drawn : 1.0F;
                 for (Keyframe key : path.getKeyframes()) {
                     Vec3f at = key.transform().translation();
                     at.x *= stretch;

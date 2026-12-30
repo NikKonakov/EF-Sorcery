@@ -128,7 +128,7 @@ class MixinTargetsTest {
                     "no method " + said.get("value") + method.desc);
                 case "Accessor" -> this.want(this.target.fields.stream().anyMatch(one -> one.name.equals(said.get("value"))
                     && one.desc.equals(Type.getReturnType(method.desc).getDescriptor())), "no field " + said.get("value"));
-                case "Inject", "ModifyArg", "ModifyExpressionValue", "WrapOperation", "WrapWithCondition", "WrapMethod" ->
+                case "Inject", "ModifyArg", "ModifyExpressionValue", "ModifyReturnValue", "WrapOperation", "WrapWithCondition", "WrapMethod" ->
                     this.injector(method, type.substring(type.lastIndexOf('.') + 1), said);
                 case "Unique", "Override" -> {
                     continue;
@@ -186,6 +186,10 @@ class MixinTargetsTest {
         }
         if (kind.equals("Inject")) {
             this.inject(handler, said, into, where);
+        } else if (kind.equals("ModifyReturnValue")) {
+            Type answer = Type.getReturnType(into.desc);
+            this.want(where.equals("RETURN") && Type.getReturnType(handler.desc).equals(answer), handler.name + " does not change what " + into.name + " answers");
+            this.wantHead(handler, into, List.of(answer));
         } else {
             this.want(met instanceof MethodInsnNode, handler.name + " changes a call and names none");
             if (met instanceof MethodInsnNode call) {

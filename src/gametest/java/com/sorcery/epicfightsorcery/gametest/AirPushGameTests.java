@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.energy.skills.AirPushes;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJumpRules;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryBodyClips;
 import java.util.ArrayList;
@@ -74,7 +75,7 @@ public final class AirPushGameTests {
         List<String> wrong = new ArrayList<>();
         ServerPlayerPatch patch = jumped(helper);
         ServerPlayer player = patch.getOriginal();
-        float price = config().airPushPrice.get().floatValue() * SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.AIR_PUSHES.price();
         double up = CursedJumpRules.speedFor(config().airPushBlocks.get());
         if (shown(player) != 2) {
             wrong.add("after a jump " + shown(player) + " pushes are left");
@@ -136,7 +137,7 @@ public final class AirPushGameTests {
             wrong.add("one without the skill key");
         }
         SkillKey.setHeld(player, true);
-        SorceryPlayers.get(player).setCursedEnergy(config().airPushPrice.get().floatValue() * SorceryConfig.ceTuning().capacity() * 0.9F);
+        SorceryPlayers.get(player).setCursedEnergy(EnergySkill.AIR_PUSHES.price() * 0.9F);
         if (shown(player) != 0 || AirPushes.push(player, Vec3.ZERO)) {
             wrong.add("one without the energy");
         }

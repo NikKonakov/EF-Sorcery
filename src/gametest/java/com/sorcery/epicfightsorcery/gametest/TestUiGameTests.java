@@ -8,11 +8,14 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.guard.SorcererSkills;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitKind;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
-import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -31,9 +34,12 @@ import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -68,6 +74,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 // Without this line NeoForge would look for the structure "testuigametests.empty" instead of "empty".
 @PrefixGameTestTemplate(false)
 public final class TestUiGameTests {
+    /** These are no marks for the test: they write what he has in his save, and other switches change with them ({@code SkillTreeGameTests}, {@code AncientVowGameTests}). */
+    private static final Set<TestSwitch> WRITE_HIS_PROGRESS = EnumSet.of(TestSwitch.WHOLE_TREE, TestSwitch.STILL_CORE, TestSwitch.ASH_AND_BLOOD, TestSwitch.WEIGHTLESSNESS,
+        TestSwitch.BLIND_SIGHT, TestSwitch.OVERTIME, TestSwitch.CRUSHING_TIDE);
 
     private TestUiGameTests() {
     }
@@ -100,17 +109,16 @@ public final class TestUiGameTests {
     @GameTest(template = "empty")
     public static void everyTestSwitchGoesOnAndOffAndTheClientHearsOfIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.standIn(helper, "sorcery-test-switches");
-        // Every stand-in presses for each leap, or most of the other tests would go on by themselves.
-        LeapsGoOn.switchForTest(player, true);
         for (TestSwitch each : TestSwitch.values()) {
             helper.assertTrue(!each.isChanged(player), each + " is not as usual for a player who never pressed it");
         }
+        List<TestSwitch> marks = Arrays.stream(TestSwitch.values()).filter(each -> !WRITE_HIS_PROGRESS.contains(each)).toList();
         TestPanel.Snapshot usual = TestPanelSources.snapshot(player);
-        for (TestSwitch each : TestSwitch.values()) {
+        for (TestSwitch each : marks) {
             boolean was = each.isOn(player);
             helper.assertTrue(each.flip(player) != was && each.isChanged(player), each + " did not go the other way");
             TestPanel.Snapshot sent = TestPanelSources.snapshot(player);
-            for (TestSwitch other : TestSwitch.values()) {
+            for (TestSwitch other : marks) {
                 helper.assertTrue(other.isOnIn(sent) == (other.isOnIn(usual) != (other == each)), "with " + each + " pressed the client is told a wrong state of " + other);
             }
             helper.assertTrue(each.flip(player) == was && !each.isChanged(player), each + " did not come back");
@@ -179,7 +187,10 @@ public final class TestUiGameTests {
         TestUi.resetSwitches(player);
         TestSwitch.ZONE.flip(player);
         TestSwitch.NO_COOLDOWNS.flip(player);
+        SpecialForms.Cell form = new SpecialForms.Cell(SpecialMove.SLIDE, SpecialCard.Form.WITH_FOCUS);
+        SpecialForms.flip(player, form);
         KeptSwitches.remember(player);
+        SpecialForms.allBack(player);
         // As for a new entity: what the features keep in memory is not there.
         player.removeData(SorceryAttachments.NO_ZONE_FOR_TEST);
         player.removeData(SorceryAttachments.NO_COOLDOWNS_FOR_TEST);
@@ -187,6 +198,7 @@ public final class TestUiGameTests {
         KeptSwitches.giveBack(player);
         helper.assertTrue(TestSwitch.ZONE.isChanged(player) && TestSwitch.NO_COOLDOWNS.isOn(player),
             "back in the world the Zone is " + (TestSwitch.ZONE.isOn(player) ? "on" : "off") + " and the cooldowns are " + (TestSwitch.NO_COOLDOWNS.isOn(player) ? "off" : "on"));
+        helper.assertTrue(SpecialForms.wordsOff(player).equals(List.of(form.word())), "of the forms switched off he has back " + SpecialForms.wordsOff(player));
         // One that came through by itself is not pressed a second time.
         KeptSwitches.giveBack(player);
         helper.assertTrue(TestSwitch.ZONE.isChanged(player) && TestSwitch.NO_COOLDOWNS.isOn(player), "a switch that was still his went back");
@@ -195,6 +207,7 @@ public final class TestUiGameTests {
         helper.assertTrue(!player.hasData(SorceryAttachments.TEST_SWITCHES), "after a reset the list of his switches is still written down");
         KeptSwitches.giveBack(player);
         helper.assertTrue(!TestSwitch.ZONE.isChanged(player) && !TestSwitch.NO_COOLDOWNS.isChanged(player), "after a reset a switch came back");
+        helper.assertTrue(SpecialForms.wordsOff(player).isEmpty(), "after a reset a form of a special is still switched off");
         // And one he switches back by hand leaves nothing written either.
         TestSwitch.ZONE.flip(player);
         KeptSwitches.remember(player);
@@ -364,12 +377,12 @@ public final class TestUiGameTests {
         helper.assertTrue(player.hasPermissions(Commands.LEVEL_GAMEMASTERS), "the player of the test did not become an operator");
         TestPlayers.forgetReceived(player);
         try {
+            TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             for (TestSwitch each : TestSwitch.values()) {
                 boolean was = each.isOn(player);
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test " + each.word()));
                 helper.assertTrue(TestUi.isOn(player) && each.isOn(player) != was, "the button for " + each + " did not switch it");
             }
-            TestPlayers.sendFromClient(player, new MenuCommandPayload("path sorcerer"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("stage echo"));
             TestPlayers.sendFromClient(player, new MenuCommandPayload("style brawler"));
             // For the whole server, so the one the settings begin with comes last, before another test sees it.
@@ -377,6 +390,10 @@ public final class TestUiGameTests {
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test freeze " + set.word()));
                 helper.assertTrue(SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent()
                     && Math.abs(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
+            }
+            for (BalanceProfile profile : List.of(BalanceProfile.CANON, BalanceProfile.BALANCED)) {
+                TestPlayers.sendFromClient(player, new MenuCommandPayload("config profile " + profile.id()));
+                helper.assertTrue(SorceryConfig.BALANCE.profile() == profile, "the button did not put the world on the profile " + profile.id());
             }
             // For the whole server too, and back again.
             for (double times : new double[] {2.0, 0.5, TestDial.DODGE_REST.usual()}) {
@@ -457,6 +474,13 @@ public final class TestUiGameTests {
         String ce = value(sorcerer, "Cursed energy", "CE");
         helper.assertTrue(ce != null && ce.startsWith("42.0 / "), "the CE row does not show the player's cursed energy: " + ce);
         helper.assertTrue("50%".equals(value(sorcerer, "Focus", "Focus")), "the Focus row does not show the player's Focus");
+        String profile = value(sorcerer, "Cursed energy", "Balance profile");
+        helper.assertTrue(profile != null && profile.startsWith(SorceryConfig.BALANCE.profile().id() + ":"), "the panel does not name the balance profile in use: " + profile);
+        String atLag = value(sorcerer, "Cursed energy", "Fist at this step");
+        data.setStyleStep(StyleStep.BLACK_FLASH);
+        String atTheTop = value(TestPanelSources.snapshot(player), "Cursed energy", "Fist at this step");
+        helper.assertTrue(atLag != null && atTheTop != null && atLag.startsWith("x") && !atLag.equals(atTheTop), "the fist of the step does not grow on the panel: " + atLag + ", " + atTheTop);
+        helper.assertTrue(value(sorcerer, "Epic Fight", "Max stamina") != null, "the panel does not show the most stamina the player can have");
         helper.assertTrue("no".equals(value(sorcerer, "Cursed energy", "In combat")), "a player who fights nobody is shown in combat");
         helper.assertTrue(sorcerer.rowCount() >= 20, "the panel has only " + sorcerer.rowCount() + " rows");
 
@@ -487,8 +511,8 @@ public final class TestUiGameTests {
         helper.assertTrue(value(before, "Focus", "Focus holds for") != null, "the Focus group does not say how long the Focus holds");
         helper.assertTrue("none".equals(value(before, "Divergent Fist", "Impacts on their way")), "an impact is on its way before any punch");
         helper.assertTrue("none yet".equals(value(before, "Divergent Fist", "Last impact")), "there is a last impact before any punch");
-        String price = value(before, "Divergent Fist", "Price of a punch");
-        helper.assertTrue(price != null && price.endsWith("% of the Focus"), "the Divergent Fist group does not show the price of a punch: " + price);
+        String price = value(before, "Divergent Fist", "Energy of one cell");
+        helper.assertTrue(price != null, "the Divergent Fist group does not show what a cell of the Focus is worth");
         // The step and the way to the next one have a group of their own (combat/fist/StyleLadder).
         String step = value(before, "Style ladder", "Step");
         helper.assertTrue(step != null && step.startsWith("lag, "), "the Style ladder group does not show the step a new Sorcerer is on: " + step);

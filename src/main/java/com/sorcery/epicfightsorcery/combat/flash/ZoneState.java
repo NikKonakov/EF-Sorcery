@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.combat.flash;
 
 import com.sorcery.epicfightsorcery.combat.flash.FlashMove.Situation;
-import java.util.HashSet;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -26,6 +28,9 @@ public final class ZoneState {
         WAKES
     }
 
+    /** After so many Black Flashes with one move in one Zone its key is crossed out on the seal of the special slot ({@code client/SealStamps}). */
+    static final int USED_UP = 2;
+
     private int waitsTicks;
     private int opensTicks;
     private int ticksLeft;
@@ -38,8 +43,8 @@ public final class ZoneState {
     private int sleepTicks;
     /** For a tester: no time passes in it and nothing takes any. */
     private boolean isEndless;
-    /** What has landed a Black Flash in this Zone, the one that opened it counted. Empty stands for the ordinary attack. */
-    private final Set<Optional<FlashMove>> used = new HashSet<>();
+    /** How many Black Flashes each move has landed in this Zone, the one that opened it counted. Empty stands for the ordinary attack. */
+    private final Map<Optional<FlashMove>, Integer> used = new HashMap<>();
 
     /** He is in the Zone right now. */
     public boolean isIn() {
@@ -77,7 +82,16 @@ public final class ZoneState {
 
     /** Would a Black Flash with this move be the first one of that move in this Zone? */
     public boolean isNew(Optional<FlashMove> move) {
-        return !used.contains(move);
+        return !used.containsKey(move);
+    }
+
+    /** The specials that have landed {@link #USED_UP} Black Flashes in the Zone he is in. For the picture only: no rule asks this. */
+    public Set<FlashMove> usedUp() {
+        Set<FlashMove> twice = EnumSet.noneOf(FlashMove.class);
+        if (isIn()) {
+            used.forEach((move, times) -> move.filter(any -> times >= USED_UP).ifPresent(twice::add));
+        }
+        return twice;
     }
 
     /** Black Flashes in this Zone, the one that opens it counted; 0 outside it. */
@@ -119,7 +133,7 @@ public final class ZoneState {
         }
         if (isIn()) {
             flashes++;
-            ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, used.add(move), tuning);
+            ticksLeft = ZoneModel.afterNextFlash(ticksLeft, situation, used.merge(move, 1, Integer::sum) == 1, tuning);
             whole = ZoneModel.whole(whole, ticksLeft);
             standsTicks = Math.max(standsTicks, afterTicks);
             windsUp = false;
@@ -133,7 +147,7 @@ public final class ZoneState {
         }
         flashes = 1;
         used.clear();
-        used.add(move);
+        used.put(move, 1);
         sleepTicks = 0;
         // At least one tick: the Zone begins with a tick and never in the middle of a blow.
         waitsTicks = Math.max(1, afterTicks);

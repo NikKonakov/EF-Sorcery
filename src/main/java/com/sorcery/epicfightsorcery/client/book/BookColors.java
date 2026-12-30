@@ -16,6 +16,8 @@ final class BookColors {
 
     static final int BOX = 0xFF161026;
     static final int BOX_HOVER = 0xFF2B2145;
+    /** The ground of a box with a skill the player has chosen, so that it stands out from one he could choose. */
+    static final int BOX_TAKEN = 0xFF5A4012;
 
     static final int TEXT = 0xFFE6E0F0;
     static final int TEXT_DIM = 0xFFA098B4;

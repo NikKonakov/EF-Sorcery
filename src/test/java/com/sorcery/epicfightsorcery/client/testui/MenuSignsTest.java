@@ -40,9 +40,9 @@ class MenuSignsTest {
         for (String words : onSkills) {
             assertHasSign("skills", words);
         }
-        String[] onFight = {"Tear tiny", "Fight stance", "Series anew", "Second hook", "Focus specials", "Leaps go on", "Late Focus", "By the move", "Knee blows", "Voices", "Dig blocks", "Run hit aims",
-            "Ram from afar", "Run endings", "Weapon styles", "Answer stance", "Side dodges", "Energy block", "Still in stances", "Stance entries",
-            "Full gauge", "Needs Focus", "Series end", "First flash", "At a shooter", "Zone", "Zone rest", "New moves", "Zone specials", "Zone waits",
+        String[] onFight = {"Fight stance", "Focus specials", "Voices", "Dig blocks",
+            "Weapon styles", "Answer stance", "Energy block", "Still in stances", "Stance entries",
+            "Full gauge", "Series end", "First flash", "Zone", "Zone specials", "Zone waits",
             "Flash check", "Zone music", "Attack zone now", "Endless Zone"};
         for (String words : onFight) {
             assertHasSign("fight", words);
@@ -62,6 +62,8 @@ class MenuSignsTest {
         assertNotSame(MenuSigns.of("fight", "Black Flash"), MenuSigns.of("set", "Black Flash"), "the rule, and the step of the style");
         assertNotSame(MenuSigns.of("", "On"), MenuSigns.of("view", "On"), "test mode, and the camera");
         assertHasSign("config", "Reset all");
+        assertHasSign("config", "Balanced");
+        assertHasSign("config", "Canon");
         assertHasSign("more", "Reset all");
         assertNull(MenuSigns.of("more", "Outburst"));
         assertNull(MenuSigns.of("fight", "A button nobody drew yet"));

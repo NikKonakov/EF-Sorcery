@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery;
 
 import com.sorcery.epicfightsorcery.combat.cooldown.Cooldowns;
+import com.sorcery.epicfightsorcery.combat.defense.DamageTaken;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.divergent.TimedHit;
 import com.sorcery.epicfightsorcery.combat.fist.MountedLanding;
@@ -16,18 +17,33 @@ import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.skills.AfterimageFeint;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
+import com.sorcery.epicfightsorcery.energy.skills.CursedPresence;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
+import com.sorcery.epicfightsorcery.energy.skills.CursedShroud;
 import com.sorcery.epicfightsorcery.energy.skills.EnergyPanel;
+import com.sorcery.epicfightsorcery.energy.skills.CrushingTouch;
+import com.sorcery.epicfightsorcery.energy.skills.HeavyGround;
+import com.sorcery.epicfightsorcery.energy.skills.KeptShot;
 import com.sorcery.epicfightsorcery.energy.skills.Pierce;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
+import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
+import com.sorcery.epicfightsorcery.energy.skills.SkyHang;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
+import com.sorcery.epicfightsorcery.energy.skills.SurfaceStride;
 import com.sorcery.epicfightsorcery.energy.skills.Thorns;
+import com.sorcery.epicfightsorcery.energy.skills.WallVault;
+import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
+import com.sorcery.epicfightsorcery.energy.vow.VowDamage;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVows;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -70,16 +86,32 @@ final class SorceryFightSetup {
         // The skills of cursed energy. The Outburst, the cursed dash and breaking free have no event of their own:
         // the Zone, the dash and the dodge key ask them.
         Thorns.register();
+        StoredPulse.register();
         Ricochet.register();
+        KeptShot.register();
+        SentShot.register();
         Pierce.register();
+        CrushingTouch.register();
         CursedRun.register();
         StartedSkills.register();
         CursedJump.register();
         Rubble.register();
         Redirect.register();
         Rebound.register();
+        DamageTaken.register();
         BorrowedTime.register();
+        WardingRing.register();
+        CursedPresence.register();
+        CursedShroud.register();
+        AfterimageFeint.register();
+        SurfaceStride.register();
+        WallVault.register();
+        SkyHang.register();
+        HeavyGround.register();
         EnergyPanel.register();
+        SkillTreeChanges.register();
+        AncientVows.register();
+        VowDamage.register();
         // Everything that has to wait, in one list: told to the player's client, for the icons, the test panel and "No cooldowns".
         Cooldowns.register(NeoForge.EVENT_BUS);
         SkillTrials.register();

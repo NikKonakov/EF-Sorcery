@@ -42,15 +42,18 @@ src/main/java/com/sorcery/epicfightsorcery/
 │   └── hotbar/                  # the empty slot beside a Sorcerer's hotbar: bare hands whatever he picks up
 ├── energy/                      # cursed energy: how it is gained and what it is spent on
 │   ├── focus/                   # cursed energy and the Focus: gain, the energy key, hold, the blow with energy
-│   └── skills/                  # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
+│   ├── skills/                  # the skills of cursed energy: what the violet bar is spent on, one class for each (Outburst, Thorns, Break free, Quick legs, Ricochet, Pierce, Rubble, Rebound, Borrowed time, the Warding ring, the Energy surge, the Cursed presence, shroud and sense, the Surface stride, the Wall vault, the Sky hang, the Heavy ground, the Living bomb, the Afterimage feint, the Risk vow, the Cursed jump with its pushes off the air and the jump at an enemy; and the Redirect, kept as an idea and off)
+│   └── vow/                     # what the Ancient Vows change in a fight, one class for each
 ├── progress/                    # how a player becomes a Sorcerer and grows
 │   ├── feat/                    # feats: the registry and how one is earned
 │   ├── book/                    # the Sorcery book: path choice rule, what the tabs show
+│   ├── tree/                    # the skill tree: its nodes, the rules of the points, and what a press on Confirm does
+│   ├── vow/                     # the Ancient Vows: which are found, the one slot, where the scrolls come from
 │   ├── awakening/               # the awakening kill and Reinforcement
 │   └── hint/                    # hints at a later version: the line a dying Cursed mob sometimes says
 ├── world/                       # what the mod adds to the world
-│   ├── item/                    # the Cursed Relic, the Sorcery Book as an item
-│   ├── entity/                  # the Cursed mobs, and the stone of the Rubble
+│   ├── item/                    # the Cursed Relic, the Sorcery Book as an item, the scrolls of the Ancient Vows
+│   ├── entity/                  # the Cursed mobs, the stone of the Rubble, and the image of the Afterimage feint
 │   └── spawn/                   # natural spawning of Cursed mobs, set-up of milestone M5
 ├── effects/                     # what the server tells clients to show and play
 │   ├── moments/                 # one message that tells clients what a move with cursed energy did, to draw it

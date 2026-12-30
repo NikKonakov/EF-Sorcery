@@ -43,10 +43,17 @@ import com.sorcery.epicfightsorcery.energy.skills.CursedRunState;
 import com.sorcery.epicfightsorcery.energy.skills.Debt;
 import com.sorcery.epicfightsorcery.energy.skills.EnergyRules;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.HeavyGroundState;
+import com.sorcery.epicfightsorcery.energy.skills.KeptShot;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.ReboundRules.AtTheWall;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
+import com.sorcery.epicfightsorcery.energy.skills.SentShot;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKeyState;
+import com.sorcery.epicfightsorcery.energy.skills.StrideState;
+import com.sorcery.epicfightsorcery.energy.skills.WallVaultState;
+import com.sorcery.epicfightsorcery.energy.skills.WardingRing;
+import com.sorcery.epicfightsorcery.energy.vow.OvertimeClock;
 import com.sorcery.epicfightsorcery.progress.hint.LastWordsState;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import java.util.EnumSet;
@@ -156,13 +163,6 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<EnergySkill>>> SKILL_TRIALS =
         REGISTRY.register("skill_trials", () -> AttachmentType.<Set<EnergySkill>>builder(() -> EnumSet.noneOf(EnergySkill.class)).build());
 
-    /**
-     * {@code epicfight_sorcery:rubble_chunk_for_test}: on the server, whether this tester throws the strengthened form of the Rubble, the big chunk
-     * ({@code energy/skills/Rubble}, {@code dev/testui/TestSwitch}). Unsaved, like {@link #SKILL_TRIALS}.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> RUBBLE_CHUNK_FOR_TEST =
-        REGISTRY.register("rubble_chunk_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
     /** {@code epicfight_sorcery:rubble_in_his_hands}: on the server, the stone this player lifts now ({@code energy/skills/Rubble}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<RubbleStone>>> RUBBLE_IN_HIS_HANDS =
         REGISTRY.register("rubble_in_his_hands", () -> AttachmentType.<Optional<RubbleStone>>builder(() -> Optional.empty()).build());
@@ -229,6 +229,18 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<HoldRules>> HOLD_RULES =
         REGISTRY.register("hold_rules", () -> AttachmentType.builder(() -> new HoldRules()).build());
+
+    /** {@code epicfight_sorcery:stored_pulse}: on the server, what the player's guard has kept of the blows it stopped, in points of health ({@code energy/skills/StoredPulse}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> STORED_PULSE =
+        REGISTRY.register("stored_pulse", () -> AttachmentType.builder(() -> 0.0F).build());
+
+    /** {@code epicfight_sorcery:shot_in_orb}: on the server, the shot that waits at the player's shoulder ({@code energy/skills/KeptShot}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<KeptShot.InOrb>>> SHOT_IN_ORB =
+        REGISTRY.register("shot_in_orb", () -> AttachmentType.<Optional<KeptShot.InOrb>>builder(() -> Optional.empty()).build());
+
+    /** {@code epicfight_sorcery:sent_shot}: on the server, on a shot: how much of its damage it does since a player sent it off ({@code energy/skills/SentShot}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<SentShot.Strength>>> SENT_SHOT =
+        REGISTRY.register("sent_shot", () -> AttachmentType.<Optional<SentShot.Strength>>builder(() -> Optional.empty()).build());
 
     /** {@code epicfight_sorcery:held_still}: on the server, on somebody Epic Fight does not animate: ticks he is still held ({@code combat/rules/HeldStill}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HELD_STILL =
@@ -331,21 +343,6 @@ public final class SorceryAttachments {
      */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_ZONE_FOR_TEST =
         REGISTRY.register("no_zone_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:zone_by_blows_for_test}: on the server, whether blows fill the gauge of this player in the Zone too, in place
-     * of a rest ({@code /sorcery test zonerest}, a test tool; {@code combat/flash/Zone}). Unsaved, and carried over a death there.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ZONE_BY_BLOWS_FOR_TEST =
-        REGISTRY.register("zone_by_blows_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
-
-    /**
-     * {@code epicfight_sorcery:zone_moves_alike_for_test}: on the server, whether a Black Flash of this player with a new move lengthens the
-     * Zone no more than one with a repeated move ({@code /sorcery test zonemoves}, a test tool; {@code combat/flash/Zone}). Unsaved, and carried over
-     * a death there.
-     */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> ZONE_MOVES_ALIKE_FOR_TEST =
-        REGISTRY.register("zone_moves_alike_for_test", () -> AttachmentType.builder(() -> Boolean.FALSE).build());
 
     /**
      * {@code epicfight_sorcery:no_series_flash_for_test}: on the server, whether the end of a series is never a Black Flash for this player
@@ -500,6 +497,17 @@ public final class SorceryAttachments {
         REGISTRY.register("energy_paid_at", () -> AttachmentType.<Long>builder(() -> CeModel.NEVER_PAID).build());
 
     /**
+     * {@code epicfight_sorcery:burns_until}: on the server, the game time until which this player's skills are stronger because he paid one with
+     * his blood ({@code energy/vow/AshAndBlood}). Unsaved.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> BURNS_UNTIL =
+        REGISTRY.register("burns_until", () -> AttachmentType.<Long>builder(() -> Long.MIN_VALUE).build());
+
+    /** {@code epicfight_sorcery:overtime}: on the server, how long this player's fight has lasted, for the vow of Overtime ({@code energy/vow/Overtime}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<OvertimeClock>> OVERTIME =
+        REGISTRY.register("overtime", () -> AttachmentType.builder(OvertimeClock::new).build());
+
+    /**
      * {@code epicfight_sorcery:energy_ran_down_at}: on the server, the game time of the last tick in which this player's pool
      * ran down as a clock ({@code energy/focus/CursedEnergy.runDown}, for borrowed time). In that tick and the next nothing fills the
      * pool, neither a hit nor time. Unsaved.
@@ -564,6 +572,80 @@ public final class SorceryAttachments {
             .serialize(Codec.LONG)
             .copyOnDeath()
             .build());
+
+    /** {@code epicfight_sorcery:warding_ring}: on the server, the ring this player has drawn on the ground ({@code energy/skills/WardingRing}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<WardingRing.Drawn>>> WARDING_RING =
+        REGISTRY.register("warding_ring", () -> AttachmentType.<Optional<WardingRing.Drawn>>builder(() -> Optional.empty()).build());
+
+    /**
+     * {@code epicfight_sorcery:ring_drawn_at}: the game time at which this player drew the last ring, from which it rests.
+     * Saved, and kept after death: neither a relog nor a death ends the rest.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> RING_DRAWN_AT =
+        REGISTRY.register("ring_drawn_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:surged_at}: the game time of the last Energy surge ({@code energy/skills/EnergySurge}), from which it rests. Saved, and kept after death: neither a relog nor a death ends the rest. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SURGED_AT =
+        REGISTRY.register("surged_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:presence_at}: the game time of the last Cursed presence ({@code energy/skills/CursedPresence}), from which it rests. Saved, and kept after death: neither a relog nor a death ends the rest. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> PRESENCE_AT =
+        REGISTRY.register("presence_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:hushed_until}: on the server, on a creeper: until this game time its fuse burns backwards. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> HUSHED_UNTIL =
+        REGISTRY.register("hushed_until", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
+    /** {@code epicfight_sorcery:shrouded_at}: the game time of the last Cursed shroud ({@code energy/skills/CursedShroud}), from which it rests. Saved, and kept after death: neither a relog nor a death ends the rest. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SHROUDED_AT =
+        REGISTRY.register("shrouded_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:feinted_at}: the game time of the last Afterimage feint ({@code energy/skills/AfterimageFeint}), from which it rests. Saved, and kept after death, like that of the shroud. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> FEINTED_AT =
+        REGISTRY.register("feinted_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
+    /** {@code epicfight_sorcery:shrouded_until}: on the server, the game time at which the shroud round this player ends. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SHROUDED_UNTIL =
+        REGISTRY.register("shrouded_until", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
+    /** {@code epicfight_sorcery:sneaked}: on the server, there while the sneak key was down in the tick before. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> SNEAKED =
+        REGISTRY.register("sneaked", () -> AttachmentType.<Boolean>builder(() -> false).build());
+
+    /** {@code epicfight_sorcery:skill_key_down_at}: on the server, the game time of the first of two taps of the skill key ({@code energy/skills/CursedSense}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SKILL_KEY_DOWN_AT =
+        REGISTRY.register("skill_key_down_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());
+
+    /** {@code epicfight_sorcery:strides}: on both sides, whether a fluid carries this player ({@code energy/skills/SurfaceStride}); there while he has the skill key on. Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<StrideState>> STRIDES =
+        REGISTRY.register("strides", () -> AttachmentType.builder(() -> new StrideState()).build());
+
+    /** {@code epicfight_sorcery:wall_vault}: on the server, his kicks off walls until he lands ({@code energy/skills/WallVault}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<WallVaultState>> WALL_VAULT =
+        REGISTRY.register("wall_vault", () -> AttachmentType.builder(() -> new WallVaultState()).build());
+
+    /** {@code epicfight_sorcery:heavy_ground}: on the server, how high he was and the mire he has made ({@code energy/skills/HeavyGround}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<HeavyGroundState>> HEAVY_GROUND =
+        REGISTRY.register("heavy_ground", () -> AttachmentType.builder(() -> new HeavyGroundState()).build());
+
+    /** {@code epicfight_sorcery:sky_hangs}: on the server, how many blows have held him up since he left the ground ({@code energy/skills/SkyHang}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> SKY_HANGS =
+        REGISTRY.register("sky_hangs", () -> AttachmentType.<Integer>builder(() -> 0).build());
 
     /**
      * {@code epicfight_sorcery:endless}: on the server, which meters of this player never run out

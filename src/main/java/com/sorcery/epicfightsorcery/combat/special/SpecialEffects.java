@@ -68,7 +68,7 @@ public final class SpecialEffects {
     }
 
     /** The shield or the guard he holds up is down. Whatever the blow does to him comes after it. */
-    static void guardGoesDown(LivingEntity target) {
+    public static void guardGoesDown(LivingEntity target) {
         target.stopUsingItem();
         if (target instanceof ServerPlayer player && EpicFightCapabilities.getServerPlayerPatch(player) instanceof ServerPlayerPatch patch
                 && patch.getHoldingSkill() instanceof GuardSkill guard) {

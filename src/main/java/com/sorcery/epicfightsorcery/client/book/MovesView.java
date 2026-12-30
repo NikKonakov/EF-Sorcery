@@ -130,18 +130,18 @@ final class MovesView {
 
     /**
      * @param letters     of the game's font, for the names that burn; empty when another font takes its place
-     * @param flashIsOpen has he the step Black Flash? Before that the book does not say its name
+     * @param step        his step of the style ladder: the page has the moves he has by then, and before Black Flash it does not say that name
      * @param left        the page's corner on the screen
      */
-    MovesView(Font font, UiAccent accent, FightingStyle style, MoveOrder order, FocusShown focus, Optional<FontLetters> letters, boolean flashIsOpen, int left, int top) {
+    MovesView(Font font, UiAccent accent, FightingStyle style, MoveOrder order, FocusShown focus, Optional<FontLetters> letters, StyleStep step, int left, int top) {
         this.font = font;
         this.accent = accent;
         this.style = style;
         this.order = order;
-        this.columns = columnsOf(order.sections(GuideMove.of(style, SorceryConfig.SPECIAL::breaksBlock)));
-        this.lines = MovesPage.of(style);
+        this.columns = columnsOf(order.sections(GuideMove.of(style, step, SorceryConfig.SPECIAL::breaksBlock)));
+        this.lines = MovesPage.of(style, step);
         this.focus = focus;
-        this.flashIsOpen = flashIsOpen;
+        this.flashIsOpen = step.isAtLeast(StyleStep.BLACK_FLASH);
         this.columns.stream().flatMap(List::stream).flatMap(section -> section.moves().stream()).filter(move -> !move.isHit() && Strengthened.changes(move.special()))
             .forEach(move -> this.withFocus.put(move.special(), new BurningName(font, letters, Component.translatable(move.line().nameKey()).getString(),
                 Component.translatable(move.line().focusNameKey()).getString(), this.changesInTheZone(move), move.special().ordinal())));

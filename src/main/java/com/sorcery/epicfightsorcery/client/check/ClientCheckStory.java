@@ -122,6 +122,9 @@ final class ClientCheckStory {
     /** Seconds in the clip of the three blows after the knee at which one of them has just landed. */
     private static final List<Float> KNEE_BLOWS_AT = List.of(0.22F, 0.52F, 0.80F);
     private static final int BOOK_TABS = 4;
+    /** On the page of the skill tree, from the corner of its button "Confirm": the first skill of Attack and of Mobility. */
+    private static final List<Integer> TREE_DRAFT_X = List.of(-158, 22);
+    private static final int TREE_FIRST_ROW_UP = 135;
     /** Counted among the buttons of the book: after the tabs come the views of the Style page. */
     private static final int STYLE_TAB = 2;
     private static final List<Integer> STYLE_VIEWS = List.of(BOOK_TABS + 1, BOOK_TABS + 2);
@@ -159,6 +162,7 @@ final class ClientCheckStory {
         story.edgeOfTheScreen();
         story.testMenu();
         story.book();
+        story.skillTree();
         story.movesInTheBook();
         story.weapons();
     }
@@ -190,6 +194,7 @@ final class ClientCheckStory {
         stands(0);
         check.command("sorcery path sorcerer");
         check.command("sorcery stage mastery");
+        check.command("sorcery test tree");
         for (String endless : List.of("focus", "energy", "stamina", "cooldowns")) {
             check.command("sorcery test " + endless);
         }
@@ -659,6 +664,8 @@ final class ClientCheckStory {
     /** A plain jump and two pushes off the air, one with each leg, with the real keys: a new press of the jump key each time. */
     private void airPushes() {
         stands(0);
+        // The Air master has a third push, and both legs have shown theirs by then.
+        check.command("sorcery test airmaster");
         // Whoever was teleported hangs in the air for a tick, and nobody jumps there.
         check.pause(SECOND / 2);
         check.hold(SkillKeyClient.KEY);
@@ -827,6 +834,8 @@ final class ClientCheckStory {
         check.until("the dark picture was drawn once before the first Black Flash", 1, BlackFlashView::isReady);
         check.command("sorcery test gauge");
         meets();
+        check.pause(SECOND);
+        check.picture("gauge-is-full");
         check.hold(ChargeKey.CHARGE);
         special("black-flash", 6 * SECOND);
         check.letGo(ChargeKey.CHARGE);
@@ -840,21 +849,20 @@ final class ClientCheckStory {
         check.letGo(ChargeKey.CHARGE);
         check.until("the longer Zone after a second Black Flash", 3 * SECOND, () -> secondsOfTheZone() > zoneBefore);
         blackFlashThrows();
-        meets();
-        blackFlashAtOneWhoStays("black-flash-goes-through");
-        // The gauge sleeps now, and only the wire at the edge and the bolts on his back say that the Zone goes on.
+        // That was the last one of this Zone. The gauge sleeps now, and only the edge of the screen and what he wears on his back say that the Zone goes on.
         check.pause(SECOND);
         check.pictures("zone-without-a-gauge");
-        // One Zone holds four of them: the fifth needs a new one.
-        check.command("sorcery test zone");
-        check.command("sorcery test zone");
+        newZone();
+        meets();
+        blackFlashAtOneWhoStays("black-flash-goes-through");
         meetsFree(FREE_ENEMY.formatted(A_RUN_AWAY));
         check.command("attribute @e[type=epicfight_sorcery:cursed_husk,limit=1] minecraft:generic.knockback_resistance base set 1");
         blackFlashAtOneWhoStays("black-flash-stays-in");
+        newZone();
         blackFlashAtAShooter();
         zoneGlide();
         check.command("sorcery test gauge");
-        // In the Zone the next Black Flash is ready by itself after a rest: then the list of the moves that would be one stands over the special's icon.
+        // In the Zone the next Black Flash is ready by itself after a rest: then the special's slot is broken open and the stamps of its keys are bright.
         nextBlackFlashIsReady();
         check.pause(5);
         check.picture("flash-moves");
@@ -867,6 +875,12 @@ final class ClientCheckStory {
         zoneBreach();
         check.command("sorcery test camera");
         check.command(CLEAR);
+    }
+
+    /** One Zone holds only a few Black Flashes (the balance profile says how many): this one ends, and the next Black Flash opens another. */
+    private void newZone() {
+        check.command("sorcery test zone");
+        check.command("sorcery test zone");
     }
 
     /** The red of his heart and the wire of the Zone at the same edge. */
@@ -961,9 +975,7 @@ final class ClientCheckStory {
 
     /** A Zone of its own for this style, somebody so far away, and a press of the special key at the end of a run, without Focus. @param name of the pictures */
     private void specialOfTheZone(String name, FightingStyle style, double away) {
-        // One Zone holds four Black Flashes, and the one of the scene before may still be there.
-        check.command("sorcery test zone");
-        check.command("sorcery test zone");
+        newZone();
         check.command("sorcery test gauge");
         meets();
         check.hold(ChargeKey.CHARGE);
@@ -1158,7 +1170,7 @@ final class ClientCheckStory {
         check.until("a quick dash comes while he runs", SECOND, () -> isInAQuick(DefenseMove.DASH));
         check.pause(SECOND);
         check.until("the skill key and the dash cost one price, and no cursed sprint came with them", 1, () -> !CursedRun.isRunning(GAME.player)
-            && SorceryPlayers.view(GAME.player).cursedEnergy() > (1.0F - 1.5F * EnergySkill.QUICK_LEGS.price()) * SorceryConfig.ceTuning().capacity());
+            && SorceryPlayers.view(GAME.player).cursedEnergy() > SorceryConfig.ceTuning().capacity() - 1.5F * EnergySkill.CURSED_DASH_FORWARD.price());
         check.letGo(GAME.options.keySprint);
         check.letGo(GAME.options.keyUp);
         check.letGo(SkillKeyClient.KEY);
@@ -1168,6 +1180,8 @@ final class ClientCheckStory {
 
     /** He runs and holds the skill key: the cursed sprint. Out of it the cursed jump, and out of the next one the quick dash. */
     private void cursedSprint() {
+        // The story is long and he never eats: with three drumsticks left the game itself forbids him to run.
+        check.command("effect give @s minecraft:saturation 1 19");
         stands(0);
         check.hold(GAME.options.keyUp);
         check.hold(GAME.options.keySprint);
@@ -1317,6 +1331,32 @@ final class ClientCheckStory {
             check.picture("book-style-" + (view - BOOK_TABS + 1));
         }
         closes();
+    }
+
+    /** Every point free: two skills drafted, then confirmed. After it he has every skill again, which the moves of the rest of the story need. */
+    private void skillTree() {
+        check.command("sorcery test tree");
+        check.tap(BookKeys.OPEN_BOOK);
+        opens(SorceryBookScreen.class);
+        presses(BOOK_TABS - 1);
+        check.picture("book-tree-free");
+        check.run("drafts two skills", () -> onTheScreen(screen -> {
+            AbstractButton confirm = screen.children().stream().filter(AbstractButton.class::isInstance).map(AbstractButton.class::cast).skip(BOOK_TABS).findFirst().orElseThrow();
+            for (int x : TREE_DRAFT_X) {
+                screen.mouseClicked(confirm.getX() + x, confirm.getY() - TREE_FIRST_ROW_UP, 0);
+            }
+        }));
+        check.pause(5);
+        check.picture("book-tree-draft");
+        presses(BOOK_TABS);
+        check.picture("book-tree-confirmed");
+        check.run("he has the two skills", () -> {
+            if (GAME.player == null || SorceryPlayers.skillTree(GAME.player).nodes().size() != TREE_DRAFT_X.size()) {
+                check.problem("a press on Confirm did not give him the two skills he had drafted");
+            }
+        });
+        closes();
+        check.command("sorcery test tree");
     }
 
     /** The Moves page of every style as it is, while the names turn, and with the energy key held. */

@@ -124,18 +124,14 @@ public final class SpecialBlows {
         return !isStriking(player) || blow.givesEnergy();
     }
 
-    /**
-     * The part of a full Focus the blow that is landing takes, 0 to 1, for a leap of the Trickster's
-     * chase; 0 for every other special, whose price follows the style ladder.
-     */
-    public static float focusPart(ServerPlayer player) {
-        SpecialCast cast = SpecialMoves.castOf(player);
-        return isStriking(player) && cast.move != null && cast.move.isLeap() ? SpecialCharge.needed(player, cast) : 0.0F;
+    /** What the blow that is landing takes from the Focus for its energy, 0 to 1. Asked only while {@link #isStriking}. */
+    public static float price(ServerPlayer player) {
+        return SpecialCharge.needed(player, SpecialMoves.castOf(player));
     }
 
-    /** How many times the usual price that is, for the same energy: more after a late press ({@link LatePress}). */
-    public static float timesTheUsualPrice(ServerPlayer player) {
-        return isStriking(player) ? LatePress.times(SpecialMoves.castOf(player)) : 1.0F;
+    /** What the energy is worth that this blow has paid so much for: without what a late press costs more ({@link LatePress}). */
+    public static float worth(ServerPlayer player, float paid) {
+        return LatePress.worth(SpecialMoves.castOf(player), paid);
     }
 
     /** True while the blow that is landing is the last leap of a chase. {@code HitStop} asks: it weighs more. */
@@ -216,7 +212,7 @@ public final class SpecialBlows {
             cast.lastBlow = now.hit();
         }
         float share = shareOf(cast, now.hit(), event.getTarget());
-        boolean blockBroken = goesThroughAGuard(now.hit(), event.getTarget()) && isGuardingAgainst(event.getTarget(), now.player());
+        boolean blockBroken = goesThroughAGuard(now.player(), cast, now.hit(), event.getTarget()) && isGuardingAgainst(event.getTarget(), now.player());
         if (blockBroken) {
             blockBroken(now.player(), event.getTarget());
         }
@@ -378,9 +374,9 @@ public final class SpecialBlows {
         return attacker.position().subtract(target.position()).normalize().dot(look) > 0.0;
     }
 
-    /** Does this blow pass a raised guard of this one? By its setting; and nobody who has been thrown up and is off his feet holds off the blow that is drawn for him there. */
-    static boolean goesThroughAGuard(SpecialHit hit, Entity target) {
-        return SorceryConfig.SPECIAL.breaksBlock(hit)
+    /** Does this blow pass a raised guard of this one? By its setting, or by the Focus in it ({@link Strengthened#goesThroughAGuard}); and nobody who has been thrown up and is off his feet holds off the blow that is drawn for him there. */
+    static boolean goesThroughAGuard(ServerPlayer player, SpecialCast cast, SpecialHit hit, Entity target) {
+        return SorceryConfig.SPECIAL.breaksBlock(hit) || Strengthened.goesThroughAGuard(player, cast, hit)
             || hit.throwsOutOfTheAir() && target instanceof LivingEntity struck && !struck.onGround() && Stuns.isKnockedDown(struck);
     }
 

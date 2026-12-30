@@ -160,7 +160,7 @@ Directions change a special: none, left or right, back, sneak (section 10 to 13)
 | Cursed energy, spent | The skill key (section 18) | Built |
 | Real fight | A hostile mob that fights him. Never players, dummies, spawner mobs, creative or peaceful. Test mode lifts this | Built |
 | Focus, dials | Two dials in F7: how many divisions, and how many blows fill one | Next |
-| Price of a move | Shown as beads at the slot and as a white piece on the two bars. Weak side: two places at once add motion in a fight | Next |
+| Price of a move | Shown as beads at the slot and as a white piece on the two bars. Weak side: two places at once add motion in a fight | Beads built, bars next |
 | Specials that spend Focus | A strengthened one twice as much | Balance stage |
 
 ## 8. Strengthened attack and the steps
@@ -197,7 +197,7 @@ Directions change a special: none, left or right, back, sneak (section 10 to 13)
 
 - Each style has its own stance, walk, run, idle scenes, sounds, series, specials, block and dodges. Built.
 - 31 specials are in play: 34 in the code, three of them put aside. Leap Up and Leap Down are counted. The four Zone specials come on top.
-- Every set has a hit out of a run, a combo extender and an ender. Base has no extender today; its Return Blow becomes one (Next).
+- Every set has a hit out of a run, a combo extender and an ender. Base's is its Return Blow.
 - Styles with weapons: written, switched off. Later.
 
 How to read the tables of sections 10 to 13:
@@ -223,9 +223,9 @@ How to read the tables of sections 10 to 13:
 | Special | When | Kind | What it does | With Focus | Black Flash |
 | --- | --- | --- | --- | --- | --- |
 | Two-Hand Push | Standing | Neutral only | Pushes away everyone in front | Parting Push: the one he looks at stays, the others fly | No |
-| Flying Kick | Running | Neutral only | Throws the enemy; a miss rolls on | Second impact | Yes |
+| Flying Kick | Running | Neutral only | Throws the enemy; a miss rolls on | Breaching Kick: it goes through a block, and the second impact lands late | Yes |
 | Axe Kick | In the air | Neutral only | Hurts all close by; breaks a block | Double Axe Kick: the heel falls twice | No |
-| Return Blow | After a hit | Today: always ends. Next: goes on after hits 1 to 3, ends after hit 4. It is Base's extender; its strength is set at the balance stage | Stops a blow from the front, then three blows. Rests | Echoing Blow: each blow lands again | Yes |
+| Return Blow | After a hit | Goes on after hits 1 to 3, ends after hit 4. It is Base's extender | Stops a blow from the front, then three blows. Rests | Echoing Blow: each blow lands again, and the last one goes through a block | Yes |
 | Back Kick | After a hit, with left or right | Ends | A safe roll for stamina, then throws the enemy | Vault Kick: he pushes off and lands far away | No |
 | Answer Stance | Sneak | Waits | Waits for a blow from the front; answers with Return Blow's blows. Shares Return Blow's rest | Echoing Stance | With Return Blow |
 | Zone Breach (Zone special) | Running, in the Zone | Neutral only | A run behind the guard, a straight blow | | Yes, without Focus |
@@ -246,7 +246,7 @@ Put aside: Guard Crash.
 | --- | --- | --- | --- | --- | --- |
 | Final Blow | Standing | Neutral only | Two seconds of wind-up that no hit stops; goes through a block. Today his own block breaks it off; Next: only the dodge key, and only in its first second | Piercing Blow: bursts out of the enemy's back, hits those behind | Yes |
 | Slide | Running | Neutral only | Both feet throw the enemy | Vanishing Sprint: he is gone, then behind them; throws up, Air Kick follows | No |
-| Air Kick | In the air | Neutral only | Throws far | Chasing Kick: he lands and lunges after them | No |
+| Air Kick | In the air | Neutral only | Throws far | Chasing Kick: he lands and lunges after them, up a step of 2 blocks too | No |
 | Rising Knee | After a hit; after a blocked hit | Goes on | Opens a guard; the series goes on. Rests | Knee and Fists: three blows follow | No |
 | Liver Blow | After a hit, with left or right | Goes on; ends after hit 4 | Round the enemy, a hook; the series goes on. Rests | Double Liver Blow: a second hook from behind | Yes, each hook |
 | Rising Uppercut | After the last hit | Ends | Throws the enemy up; breaks a block | Sky Uppercut: Air Kick at the top | No |
@@ -271,9 +271,9 @@ Put aside: Cartwheel Kick.
 | Dropkick | Running | Neutral only | Throws far; breaks a block | Cannonball Kick: the enemy flies into others. Alone: second impact | Yes |
 | Lariat | In the air | Neutral only | Fells all in front | Onto the Head: onto a head, then the elbow straight down | No |
 | Elbow Drop | After a long fall | Neutral only | The higher, the harder | Earthquake Drop: one stays down, the others fly up | No |
-| Shoulder Shove | After a hit | Ends | Throws, they keep standing; at a wall a long stun | Second impact | No |
+| Shoulder Shove | After a hit | Ends | Throws, they keep standing; at a wall a long stun | Battering Shove: the enemy flies into others | Yes |
 | Side Sweep | After a hit, with left or right | Goes on; ends out of a dodge | Throws all to that side; in a series the target stays. Rests | Raking Sweep: rakes them into one heap | No |
-| Hammer | After the last hit | Ends | Into the floor; goes through a block | Crater Hammer: the crater stays and slows | Yes |
+| Hammer | After the last hit | Ends | Into the floor; goes through a block | Crater Hammer: stone shoots up out of the crater | Yes |
 | Brace and Answer | Sneak | Waits | A blow hurts but cannot move him; he answers twice as hard. Rests | Cracking Answer: answers a shot with a crack in the ground | Yes |
 | Zone Roller (Zone special) | Running, in the Zone | Neutral only | Shoulder first through all ahead | | Yes, without Focus |
 
@@ -289,7 +289,7 @@ Put aside: Cartwheel Kick.
 
 | Special | When | Kind | What it does | With Focus | Black Flash |
 | --- | --- | --- | --- | --- | --- |
-| Spinning Top | Standing | Neutral only | Throws one, hurts all close by; breaks a block | Travelling Top: he steers it through all in front | No |
+| Spinning Top | Standing | Neutral only | Throws one, hurts all close by; breaks a block | Travelling Top: he steers it through all in front and drags them along | No |
 | Long Leap | Running | Neutral only | The enemy stays near | Leap Overhead: over whoever is in front | No |
 | Ground Stomp | In the air | Neutral only | Throws one, hurts all close by; breaks a block | Far Stomp: a far leap to where he looks | No |
 | Leap Forward | After a hit | Goes on | Reaches an enemy thrown off. Rests | Leap After Leap: several by themselves; Leap Up and Leap Down follow | No |
@@ -341,7 +341,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Kinds of specials | Goes on, ends, neutral only: shown in the book and at the slot. A neutral special does not come out while the enemy still reels from the last blow | Next |
 | Cancel | Only a move prepared 2 s or more can be cancelled, by the dodge key | Next |
 | Stagger times | All rebalanced | Next |
-| Partial reset | After every extender the series goes on with hit 3. One number for each extender says with which hit: 1 is a full reset, 3 a half one. Today the series starts anew. Weak side: an extender right after hit 1 skips hit 2, so it pays most after hit 3 | Next |
+| Partial reset | After every extender the series goes on with hit 3. One number for each extender says with which hit: 1 is a full reset, 3 a half one. Weak side: an extender right after hit 1 skips hit 2, so it pays most after hit 3 | Built |
 | After an extender | The series may still end with a special; the same after the Focus follow-up; after the follow-up's hit 3 an extender may still be put in | Next |
 | When a move protects him | A special's wind-up is open. From the start of its move to the blow he can be hurt but not knocked out of it. After a hit the same until he is free; a miss gives nothing. Final Blow cannot be knocked out from the press on. Some moves have lines of their own | Built |
 | The same as data | One line per form: kind, from, to, condition. No change in play. Weak side: a number does not move the picture | Quality |
@@ -361,7 +361,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | The first one | At Mastery, by chance: 1%, plus 1% for each try that failed; a try is a timed hit or a delivering special on a real enemy, at most one per 30 s of fight; the 40th is certain | Built |
 | The gauge | 12 pieces: ordinary hit 1, special 2, a special out of the series one piece more, parry or dodged blow 2, timed hit 3, answer to a shot 4. A blow repeated among the last six gives a third | Built |
 | Losing it | A blow taken costs by its share of health; after 3 s without action it drains in 20 s | Built |
-| Full | Locked for 8 s, safe from blows too; half is left if it goes unused. Lightning in the corners of the screen, a list of the moves that would deliver | Built |
+| Full | Locked for 8 s, safe from blows too; half is left if it goes unused. The special's slot breaks open, its ink shows the time left and stamps show the keys that deliver | Built |
 | Delivering | 16 specials (the tables above), with the energy key and enough Focus; the Focus stays. The stances need no Focus. Also the last hit of a series with a timed tap | Built |
 | The blow | Five plain punches of damage more (times 1.5 for an ender); the picture stands 1.4 s; the enemy flies, stays or the ground cracks, by the kind of move | Built |
 | The mark | About 10 s the struck one is a third slower and hits a third softer | Built |
@@ -389,7 +389,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Losing it | A blow taken costs 1 s; it ends on time, on death, on leaving battle mode | Built |
 | After it | The gauge takes nothing for as long as the Zone has lasted | Built |
 | Seen by others | Bolts stand out of his back, one per second left | Built |
-| Seen by him | One black lightning round the screen, its corners as thick as the gauge is full | Built |
+| Seen by him | One black lightning round the screen, thick for half a second when the gauge gets full; the gauge is ink at the special's slot | Built |
 | Time on the body | Four looks to choose: spikes (default), a ring of balls, tails that crumble, rings on the arms. The bolts of before can be chosen too | Built |
 | Music | A piece of its own in the Zone; a resource pack can replace it | Built. Fight music: Later |
 | Zone ender | *Zone Finale: Total Collapse* — burns remaining Zone seconds and back-spikes into one 20-block finishing Black Flash, alongside 7 other Zone variations & exclusives ([moveset.md](moveset.md), row 461) | Next |
@@ -492,12 +492,12 @@ Not built:
 | Stamina bar | With a mark at the price of one dodge; guard sign | Built |
 | Special's slot | The icon of the special the key would give; a frame that says ordinary, strengthened or Zone | Built |
 | Skill row | Windows of the skills and their rests | Built |
-| Black Flash | Lightning in the screen's corners; the list of delivering moves | Built |
+| Black Flash | One seal at the special's slot: ink for the gauge, stamps for the keys, a glow when a press is one | Built |
 | Combat icon | A sign above the crosshair in battle mode | Built. Next: four looks, talismans as default, four stages each |
 | Screen-edge signs | Low health, the direction of a hit, a full Focus | Built |
 | Empty slot | A tenth cell beside the hotbar | Built |
 | One style for everything | Fitted to the book; the book itself stays untouched | Next |
-| Name of the move and what it takes | Beads at the slot, the same price lit on the bars | Next |
+| Name of the move and what it takes | Beads at the slot, the same price lit on the bars | Beads built, the rest next |
 | Built from numbers | A change is a number in the code, not a new drawing | Next |
 | Signs | Read in third person; one sign for each fact; plain, not ornate | Decided |
 
@@ -560,7 +560,7 @@ Not built:
 **The game's own texts and code were read; nothing was measured in play for this page.**
 
 - Names and lines of moves, styles, skills and pages: `src/main/resources/assets/epicfight_sorcery/lang/en_us.json`.
-- Which key gives which special: `combat/special/SpecialRules` and `combat/special/FollowUps`.
+- Which key gives which special: its card, `combat/special/SpecialCard`; when it may begin: `combat/special/SpecialRules`.
 - Numbers: the defaults in `core/config/`.
 - Reasons for single rules: the rows in `docs/plan/decisions/`. Where this page says "Next", the row there still describes the game of today.
 

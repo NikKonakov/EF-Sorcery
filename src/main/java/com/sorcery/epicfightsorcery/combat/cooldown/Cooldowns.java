@@ -4,7 +4,6 @@ import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
-import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.EnumMap;
@@ -73,9 +72,9 @@ public final class Cooldowns {
                 rests.put(cooldown, rest);
             }
         }
-        CooldownsPayload news = new CooldownsPayload(rests, SkillTrials.of(player), CursedRun.isTurnedForTest(player));
+        CooldownsPayload news = new CooldownsPayload(rests, SkillTrials.of(player));
         CooldownsPayload known = told(player);
-        if (news.equals(new CooldownsPayload(stillGoOn(known.rests(), now), known.turned(), known.isRunTurned()))) {
+        if (news.equals(new CooldownsPayload(stillGoOn(known.rests(), now), known.turned()))) {
             return false;
         }
         player.setData(SorceryAttachments.COOLDOWNS_TOLD, news);

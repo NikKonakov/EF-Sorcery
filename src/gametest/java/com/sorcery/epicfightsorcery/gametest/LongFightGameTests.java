@@ -87,6 +87,8 @@ public final class LongFightGameTests {
      */
     private static final int LONGEST_LOCK = 200;
     private static final int LONGEST_STUN = 300;
+    /** The stun of a golem's blow is over by then. */
+    private static final int OF_ANOTHERS_BLOW = 60;
     private static final int ENEMIES = 3;
     /**
      * So often he sets out for a Black Flash: until he is in the Zone, or for half of that time, his gauge and his Focus stay full, he keeps the energy key down and
@@ -404,6 +406,12 @@ public final class LongFightGameTests {
             return patch == null ? "none" : String.valueOf(patch.getAnimator().getPlayerFor(null).getRealAnimation().registryName());
         }
 
+        /** An iron golem goes on hitting husks and pillagers when the player has long stopped, and reeling from that is nothing he left behind. */
+        private boolean wasJustHitByAnother(Mob enemy) {
+            LivingEntity by = enemy.getLastHurtByMob();
+            return by != null && by != player && enemy.tickCount - enemy.getLastHurtByMobTimestamp() <= OF_ANOTHERS_BLOW;
+        }
+
         private static boolean isWithin(float value, float most) {
             return value >= 0.0F && value <= most + A_LITTLE;
         }
@@ -445,8 +453,10 @@ public final class LongFightGameTests {
             }
             is(differ.isEmpty(), "left on him: " + differ);
             for (Mob enemy : enemies) {
-                is(!enemy.isAlive() || !TrainingDummy.isStunned(enemy) && !HeldStill.isHeld(enemy) && !enemy.isNoGravity() && !enemy.noPhysics && !enemy.isNoAi(),
-                    "a " + enemy.getType().toShortString() + " is not free again");
+                boolean stunned = TrainingDummy.isStunned(enemy) && !wasJustHitByAnother(enemy);
+                is(!enemy.isAlive() || !stunned && !HeldStill.isHeld(enemy) && !enemy.isNoGravity() && !enemy.noPhysics && !enemy.isNoAi(),
+                    "a " + enemy.getType().toShortString() + " is not free again: stunned " + stunned + " in " + clipOf(enemy) + ", held still " + HeldStill.isHeld(enemy)
+                        + ", no gravity " + enemy.isNoGravity() + ", goes through walls " + enemy.noPhysics + ", no thoughts " + enemy.isNoAi() + ", last hurt by " + enemy.getLastHurtByMob());
             }
             ends();
             // Else it has tested nothing.

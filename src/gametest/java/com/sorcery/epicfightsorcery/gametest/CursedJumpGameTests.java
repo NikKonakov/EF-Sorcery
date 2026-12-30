@@ -92,7 +92,7 @@ public final class CursedJumpGameTests {
     public static void theLongerHeChargesTheHigherAndTheDearerTheJump(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.CURSED_JUMP.price() * full;
+        float price = EnergySkill.CURSED_JUMP.price();
         double least = config().cursedJumpLeastPrice.get();
         for (FightingStyle style : FightingStyle.values()) {
             for (int charge : new int[] {1, IN_THE_CROUCH, HALF_WAY, fullCharge() + 10}) {
@@ -177,7 +177,7 @@ public final class CursedJumpGameTests {
     @GameTest(template = "empty")
     public static void whoCannotPayOrDoesNotStandChargesNothing(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        float price = EnergySkill.CURSED_JUMP.price() * SorceryConfig.ceTuning().capacity();
+        float price = EnergySkill.CURSED_JUMP.price();
         ServerPlayerPatch patch = jumper(helper, FightingStyle.STEP_IN);
         ServerPlayer player = patch.getOriginal();
         SkillKey.setHeld(player, false);

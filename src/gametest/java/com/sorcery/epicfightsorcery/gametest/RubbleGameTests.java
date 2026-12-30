@@ -1,11 +1,13 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.RubbleForm;
@@ -45,7 +47,7 @@ public final class RubbleGameTests {
     private static ServerPlayerPatch lifter(GameTestHelper helper, FightingStyle style, float shareOfTheBar) {
         ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_rubble", style);
         ServerPlayer player = patch.getOriginal();
-        player.removeData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST);
+        SkillTrials.forget(player, EnergySkill.RUBBLE_CHUNK);
         player.removeData(SorceryAttachments.RUBBLE_IN_HIS_HANDS);
         SorceryPlayers.get(player).setCursedEnergy(shareOfTheBar * SorceryConfig.ceTuning().capacity());
         SkillKey.setHeld(player, true);
@@ -59,7 +61,7 @@ public final class RubbleGameTests {
             stone.discard();
         }
         player.removeData(SorceryAttachments.RUBBLE_IN_HIS_HANDS);
-        player.removeData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST);
+        SkillTrials.forget(player, EnergySkill.RUBBLE_CHUNK);
         SkillKey.setHeld(player, false);
         DefenseGameTests.leave(patch);
     }
@@ -130,7 +132,7 @@ public final class RubbleGameTests {
                 patch.preTick();
             }
             float paid = full - energy(player);
-            float price = EnergySkill.RUBBLE.price() * full * (form == RubbleForm.CHUNK ? SorceryConfig.ENERGY_SKILLS.rubbleChunkPriceTimes.get().floatValue() : 1.0F);
+            float price = (form == RubbleForm.CHUNK ? EnergySkill.RUBBLE_CHUNK : EnergySkill.RUBBLE).price();
             boolean flies = stone.stage() == RubbleStone.Stage.FLYING && Rubble.inHisHands(player) == null;
             float before = husk.getHealth();
             for (int tick = 0; tick < MORE_TICKS_THAN_THE_MOVE && !stone.isRemoved(); tick++) {
@@ -152,7 +154,10 @@ public final class RubbleGameTests {
         helper.succeed();
     }
 
-    /** A blow that hurts him breaks it off and the stone falls to pieces; fire does not. Broken off before the charge it has cost nothing. */
+    /**
+     * A blow that hurts him breaks it off and the stone falls on whoever struck: he is stunned and loses nothing. From farther away it only falls to pieces. Fire
+     * does not break it off. Broken off before the charge it has cost nothing.
+     */
     @GameTest(template = "empty")
     public static void aBlowBreaksItOff(GameTestHelper helper) {
         ServerPlayerPatch patch = lifter(helper, FightingStyle.BRACED, 1.0F);
@@ -166,9 +171,58 @@ public final class RubbleGameTests {
         CommonHooks.onLivingDamagePost(player, new DamageContainer(player.damageSources().mobAttack(zombie), 1.0F));
         boolean over = stone != null && stone.isRemoved() && !lifts(patch, RubbleForm.BLOCK) && Rubble.inHisHands(player) == null;
         boolean free = energy(player) == full;
+        boolean onHim = TrainingDummy.isStunned(zombie) && zombie.getHealth() == zombie.getMaxHealth();
         zombie.discard();
         leave(patch);
-        helper.assertTrue(fireLeavesIt && over && free, "fire leaves it: " + fireLeavesIt + ", a blow breaks it off: " + over + ", nothing paid: " + free);
+
+        ServerPlayerPatch again = lifter(helper, FightingStyle.BRACED, 1.0F);
+        Mob far = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, SorceryConfig.ENERGY_SKILLS.rubbleDropReach.get() + 1.0);
+        DefenseGameTests.specialKey(again);
+        RubbleStone second = tornOut(again);
+        CommonHooks.onLivingDamagePost(again.getOriginal(), new DamageContainer(player.damageSources().mobAttack(far), 1.0F));
+        boolean notFromFar = second != null && second.isRemoved() && !TrainingDummy.isStunned(far);
+        far.discard();
+        leave(again);
+        helper.assertTrue(fireLeavesIt && over && free && onHim && notFromFar, "fire leaves it: " + fireLeavesIt + ", a blow breaks it off: " + over + ", nothing paid: " + free
+            + ", it stuns whoever struck and does not hurt him: " + onHim + ", not from far: " + notFromFar);
+        helper.succeed();
+    }
+
+    /**
+     * The big chunk: until the energy goes in a blow breaks it off like the small stone, and from then on it hurts him and he throws all the same.
+     * Nothing protects the small stone at any time.
+     */
+    @GameTest(template = "empty")
+    public static void onceChargedNoBlowStopsTheBigChunk(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        for (RubbleForm form : RubbleForm.values()) {
+            for (boolean early : new boolean[] {true, false}) {
+                ServerPlayerPatch patch = lifter(helper, FightingStyle.BRACED, 1.0F);
+                ServerPlayer player = patch.getOriginal();
+                if (form == RubbleForm.CHUNK && !TestSwitch.RUBBLE_CHUNK.flip(player)) {
+                    wrong.add("the switch did not give him the chunk");
+                }
+                Mob zombie = SpecialMoveGameTests.put(helper, EntityType.ZOMBIE, 1.2);
+                float full = energy(player);
+                DefenseGameTests.specialKey(patch);
+                RubbleStone stone = tornOut(patch);
+                for (int tick = 0; tick < MORE_TICKS_THAN_THE_MOVE && !early && energy(player) == full; tick++) {
+                    patch.preTick();
+                }
+                // The tick in which the energy goes in may be the one before the protection begins.
+                patch.preTick();
+                boolean meant = form == RubbleForm.CHUNK && !early;
+                boolean protectedNow = SpecialProtection.cannotBeBrokenOff(player);
+                CommonHooks.onLivingDamagePost(player, new DamageContainer(player.damageSources().mobAttack(zombie), 1.0F));
+                boolean goesOn = stone != null && !stone.isRemoved() && lifts(patch, form);
+                if (stone == null || protectedNow != meant || goesOn != meant) {
+                    wrong.add(form + (early ? " before" : " after") + " the charge: protected " + protectedNow + ", goes on after a blow " + goesOn);
+                }
+                zombie.discard();
+                leave(patch);
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 

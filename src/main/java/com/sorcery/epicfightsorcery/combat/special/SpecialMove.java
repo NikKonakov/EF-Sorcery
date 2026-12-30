@@ -1,7 +1,12 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -10,7 +15,8 @@ import java.util.stream.Stream;
  * Epic Fight's own key for a weapon's skill, starts all of them; which one comes depends on the
  * style and on what the player is doing ({@link SpecialRules#pick}).
  * <p>
- * Each move names here what belongs to it alone: its phases and its blows. Its clips are in {@code registry/SpecialClips}.
+ * Each move names here what belongs to it alone: its phases and its blows. Its clips are in {@code registry/SpecialClips}; its key, its price, its part in a
+ * series and what protects him are on its card ({@link SpecialCard}).
  * <p>
  * Plain Java without a Minecraft import, so the rules can be tested without the game.
  */
@@ -22,7 +28,7 @@ public enum SpecialMove {
     /** Plain style, in the air: the leg goes up beside his head and the heel comes down with the whole fall on the enemy and on the floor. */
     AXE_KICK("axe_kick", SpecialPhases.AXE_KICK, SpecialHit.AXE_KICK),
     /** Plain style, after a hit of its series: a short block, then the answer: right jab, left jab, and a right hook that throws the enemy to his left. */
-    RETURN_BLOW("return_blow", SpecialPhases.RETURN_BLOW, 0.15F, 0.50F, SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT),
+    RETURN_BLOW("return_blow", SpecialPhases.RETURN_BLOW, SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT),
     /**
      * Plain style, with "sneak" held, standing or after a hit of its series: he waits behind his raised forearms. A blow from the front that he catches
      * there costs him nothing, and the three blows of {@link #RETURN_BLOW} follow by themselves ({@link AnswerStance}).
@@ -34,7 +40,7 @@ public enum SpecialMove {
      */
     BACK_KICK("back_kick", SpecialPhases.BACK_KICK, SpecialHit.BACK_KICK),
     /** Plain style, running: covered by both forearms he runs the enemy over: one collision, no punch. */
-    GUARD_CRASH("guard_crash", SpecialPhases.GUARD_CRASH, 0.40F, 1.85F, SpecialHit.CRASH_RAM),
+    GUARD_CRASH("guard_crash", SpecialPhases.GUARD_CRASH, SpecialHit.CRASH_RAM),
     /** Step-in, standing: long wind-up, one lunge, one straight. */
     FINAL_BLOW("final_blow", SpecialPhases.FINAL_BLOW, SpecialHit.FINAL_BLOW),
     /** Step-in, running: a slide. Whoever the sole touches gets a kick with both feet. */
@@ -107,10 +113,11 @@ public enum SpecialMove {
     /** Folding, standing, no hit has landed: a second of wind-up, then a spinning top on his hands; the last kick throws everybody round him. */
     CHASE_TOP("chase_top", SpecialPhases.CHASE_TOP, quickOnesAndALast(List.of(), 5, SpecialHit.CHASE_TOP_KICK, SpecialHit.CHASE_TOP));
 
+    private static final Set<SpecialPhases> END_HEAVILY = Arrays.stream(values()).filter(move -> move.hits.getLast().isHeavy()).map(SpecialMove::phases)
+        .collect(Collectors.toUnmodifiableSet());
+
     private final String id;
     private final SpecialPhases phases;
-    private final float blockFrom;
-    private final float blockUntil;
     private final List<SpecialHit> hits;
 
     SpecialMove(String id, SpecialPhases phases, SpecialHit... hits) {
@@ -118,19 +125,8 @@ public enum SpecialMove {
     }
 
     SpecialMove(String id, SpecialPhases phases, List<SpecialHit> hits) {
-        this(id, phases, 0.0F, 0.0F, hits);
-    }
-
-    /** With the forearms up between two moments of its first clip, in seconds ({@link #blocksAt}). */
-    SpecialMove(String id, SpecialPhases phases, float blockFrom, float blockUntil, SpecialHit... hits) {
-        this(id, phases, blockFrom, blockUntil, List.of(hits));
-    }
-
-    SpecialMove(String id, SpecialPhases phases, float blockFrom, float blockUntil, List<SpecialHit> hits) {
         this.id = id;
         this.phases = phases;
-        this.blockFrom = blockFrom;
-        this.blockUntil = blockUntil;
         this.hits = hits;
     }
 
@@ -157,6 +153,11 @@ public enum SpecialMove {
         return phases;
     }
 
+    /** Is the last blow of the move with these phases a heavy one? Asked for every picture of a clip. */
+    static boolean endsHeavily(SpecialPhases phases) {
+        return END_HEAVILY.contains(phases);
+    }
+
     /** What one enemy gets who takes the whole move, blow by blow. */
     public List<SpecialHit> hits() {
         return hits;
@@ -172,21 +173,17 @@ public enum SpecialMove {
 
     /** Does he stand and wait for the enemy's blow? With none, or a late one, he has lost time. Its answer is a Black Flash without Focus too. */
     public boolean waitsForABlow() {
-        return this == ANSWER_STANCE || this == COUNTER_BARRAGE || this == BRACE_ANSWER;
+        return SpecialCard.of(this).waitsForABlow();
     }
 
     /** Is it another move in the Zone ({@link ZoneMove})? For the book, which marks it; the server asks the form itself. */
     public boolean hasAFormInTheZone() {
-        return ZoneMove.inPlaceOf(this).isPresent();
+        return SpecialCard.of(this).inTheZone().isPresent();
     }
 
     /** True for the leaps of the Trickster's chase ({@link ChaseRules}). */
     public boolean isLeap() {
-        return switch (this) {
-            case CHASE_START, CHASE_FORWARD, CHASE_UP, CHASE_STORM, CHASE_DOWN, CHASE_ROUND, CHASE_OFF, CHASE_LOW, CHASE_HEADBUTT,
-                 CHASE_STOMP, CHASE_TOP -> true;
-            default -> false;
-        };
+        return SpecialCard.of(this).style() == FightingStyle.FOLDING;
     }
 
     /**
@@ -195,6 +192,6 @@ public enum SpecialMove {
      * @param clipSeconds how far the move's first clip has played
      */
     public boolean blocksAt(float clipSeconds) {
-        return clipSeconds >= blockFrom && clipSeconds < blockUntil;
+        return SpecialCard.of(this).forearms().areUpAt(clipSeconds);
     }
 }

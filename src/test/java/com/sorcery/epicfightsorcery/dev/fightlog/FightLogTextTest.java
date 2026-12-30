@@ -70,8 +70,8 @@ class FightLogTextTest {
         assertEquals("Second impact: 6.0 to Zombie, no stun",
             FightLogText.secondImpact("Zombie", 6.0F, false, 0.8F, false, -1L));
         assertEquals("Second impact stopped: Zombie took none of 6.0", FightLogText.secondImpactStopped("Zombie", 6.0F));
-        assertEquals("Divergent Fist: impact in 1.0 s, Focus 20% spent", FightLogText.techniqueFires(0.2F, 20));
-        assertEquals("Divergent Fist did not fire: Focus 50%, needs 90%", FightLogText.techniqueFocusTooLow(0.5F, 0.9F));
+        assertEquals("Divergent Fist: impact in 1.0 s for 1 of 4 cells", FightLogText.techniqueFires("1 of 4 cells", 20));
+        assertEquals("Divergent Fist did not fire: 0.6 of 4 cells, needs 1", FightLogText.techniqueFocusTooLow("0.6 of 4 cells", "1"));
         assertEquals("Divergent Fist: the punch killed the target, Focus kept", FightLogText.techniqueNoImpact(true));
         assertEquals("Divergent Fist: the punch dealt no damage, Focus kept", FightLogText.techniqueNoImpact(false));
         assertEquals("Second impact lost: the target is gone, Focus kept", FightLogText.secondImpactLost(true));

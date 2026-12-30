@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** What everybody is told about a Zone: right at every moment, although a message goes out only when something happens to it. */
 class ZoneViewTest {
 
-    private static final ZoneTuning T = ZoneTuning.START;
+    private static final ZoneTuning T = RoundNumbers.ZONE;
     private static final float CLOSE = 0.0001F;
     private static final long NOW = 1000L;
 

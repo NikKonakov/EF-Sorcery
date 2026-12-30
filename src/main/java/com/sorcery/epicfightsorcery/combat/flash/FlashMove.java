@@ -63,7 +63,7 @@ public enum FlashMove {
     HEADBUTT(SpecialHit.CHASE_HEADBUTT, Situation.SERIES, Type.ENDER),
     /** Trickster, after a side dodge or a hit with a side key: round the enemy and into his back. */
     KICK_FROM_BEHIND(SpecialHit.CHASE_ROUND, Situation.DEFENCE, Type.EXTENDER),
-    /** Trickster: Push Off, then the long rush back at the enemy, for a second share of his Focus. The farthest flight and the longest recovery of all. */
+    /** Trickster: Push Off, then the long rush back at the enemy, for two cells of the Focus together. The farthest flight and the longest recovery of all. */
     LONG_RUSH(SpecialHit.CHASE_RUSH, Situation.SIGNATURE, Type.ENDER),
     /**
      * Trickster, out of a run, only in the Zone: a long stance, then he is gone and there again in front of the one enemy he has picked. Without

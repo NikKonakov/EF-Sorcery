@@ -1,6 +1,9 @@
 package com.sorcery.epicfightsorcery.core.config;
 
 import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
+import java.util.EnumMap;
+import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -19,16 +22,16 @@ public final class DivergentConfig {
 
     // ---- divergent fist ----
     public final ModConfigSpec.DoubleValue delaySeconds;
-    // The damage of an impact is in the profiles (energyDamage per step). The price of a punch is 1 divided by steps.impacts<Step>,
-    // and the least Focus for it is steps.lagMinFocus.
+    // The damage of an impact is in the profiles (steps.secondImpactPunchFactor). Its price is one cell of the Focus.
     public final ModConfigSpec.DoubleValue stunSeconds;
 
     // ---- the style ladder: Lag, Echo, Rhythm, Mastery (build plan block 2; not in the design doc) ----
-    public final ModConfigSpec.DoubleValue lagMinFocus;
-    public final ModConfigSpec.IntValue impactsLag;
-    public final ModConfigSpec.IntValue impactsEcho;
-    public final ModConfigSpec.IntValue impactsRhythm;
-    public final ModConfigSpec.IntValue impactsMastery;
+    public final ModConfigSpec.IntValue focusCellsLag;
+    public final ModConfigSpec.IntValue focusCellsEcho;
+    public final ModConfigSpec.IntValue focusCellsRhythm;
+    public final ModConfigSpec.IntValue focusCellsMastery;
+    private final Map<StyleStep, ModConfigSpec.DoubleValue> extraStamina = new EnumMap<>(StyleStep.class);
+    public final ModConfigSpec.IntValue weaponHitCells;
     public final ModConfigSpec.IntValue echoKills;
     public final ModConfigSpec.IntValue rhythmKillsPerSpecial;
     public final ModConfigSpec.DoubleValue rhythmKillSeconds;
@@ -53,30 +56,34 @@ public final class DivergentConfig {
             .defineInRange("impactStunSeconds", 0.8, 0.0, 5.0));
         builder.pop();
 
-        builder.comment("The style ladder: how well a Sorcerer knows the bare-hand style. The steps Lag, Echo, Rhythm and Mastery; Black Flash after them holds as many as Mastery.",
-            "Every Sorcerer starts at Lag and every move works from Lag. A higher step splits one full Focus into more",
-            "second impacts, and the energy of the whole Focus grows with the step (profile.<name>.energy<Step>).",
-            "The price of one punch is 1 divided by the impacts of the step. With less in the Focus, the punch takes nothing.",
+        builder.comment("The style ladder: how well a Sorcerer knows the bare-hand style. The steps Lag, Echo, Rhythm and Mastery; Black Flash after them has as many cells as Mastery.",
+            "Every Sorcerer starts at Lag and every move works from Lag. The Focus is a magazine of cells, and a higher step has more.",
+            "A cell is worth the same at every step (profile.<name>.steps) and fills as fast. A punch with energy costs one,",
+            "a special with its new part two to four. With less in the Focus, a move takes nothing and stays ordinary.",
+            "The balance profile can add cells (profile.<name>.economy.extraFocusCells). There are never more than 8.",
             "A punch sends its energy only with the energy key (section energyKey); without it the punch is plain.",
             "The progress is one for all fighting styles, and only a real fight counts (section combat).",
             "All of these are first guesses of the plan of 2026-12-21; nobody has measured them in game.").push("steps");
-        lagMinFocus = file.track(builder
-            .comment("Lag: how full the Focus must be for a punch to carry energy (1.0 = completely full). The punch then takes",
-                "all that is there. 0.9 leaves a few seconds of the Focus's leak once its hold (focus.holdSeconds) is over.",
-                "It only matters while Lag holds one impact per Focus. This was divergent.sparkMinFocus until 2026-12-22.")
-            .defineInRange("lagMinFocus", 0.9, 0.01, 1.0));
-        impactsLag = file.track(builder
-            .comment("Lag: second impacts one full Focus holds. 1 = a punch takes the whole Focus.")
-            .defineInRange("impactsLag", 1, 1, 10));
-        impactsEcho = file.track(builder
-            .comment("Echo: second impacts one full Focus holds. 2 = a punch takes half of it, and two stuns can overlap.")
-            .defineInRange("impactsEcho", 2, 1, 10));
-        impactsRhythm = file.track(builder
-            .comment("Rhythm: second impacts one full Focus holds.")
-            .defineInRange("impactsRhythm", 3, 1, 10));
-        impactsMastery = file.track(builder
-            .comment("Mastery: second impacts one full Focus holds.")
-            .defineInRange("impactsMastery", 4, 1, 10));
+        focusCellsLag = file.track(builder
+            .comment("Lag: cells of a full Focus.")
+            .defineInRange("focusCellsLag", 2, 1, 8));
+        focusCellsEcho = file.track(builder
+            .comment("Echo: cells of a full Focus.")
+            .defineInRange("focusCellsEcho", 4, 1, 8));
+        focusCellsRhythm = file.track(builder
+            .comment("Rhythm: cells of a full Focus.")
+            .defineInRange("focusCellsRhythm", 4, 1, 8));
+        focusCellsMastery = file.track(builder
+            .comment("Mastery and Black Flash: cells of a full Focus.")
+            .defineInRange("focusCellsMastery", 6, 1, 8));
+        extraStamina(file, builder, StyleStep.LAG, "Lag", 0.0);
+        extraStamina(file, builder, StyleStep.ECHO, "Echo", 1.0);
+        extraStamina(file, builder, StyleStep.RHYTHM, "Rhythm", 2.5);
+        extraStamina(file, builder, StyleStep.MASTERY, "Mastery", 4.0);
+        extraStamina(file, builder, StyleStep.BLACK_FLASH, "BlackFlash", 5.0);
+        weaponHitCells = file.track(builder
+            .comment("Cells a charged hit with a weapon takes, at every step. The rest stays in the Focus.")
+            .defineInRange("weaponHitCells", 2, 1, 8));
         echoKills = file.track(builder
             .comment("Echo opens after this many kills by the second impact, counted at Lag.")
             .defineInRange("echoKills", 10, 1, 10000));
@@ -137,13 +144,26 @@ public final class DivergentConfig {
      * {@link com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules}. Like {@link SorceryConfig#ceTuning()}, call
      * it only while a world is running.
      */
+    /** @param name the end of its key: extraStamina&lt;Step&gt; */
+    private void extraStamina(ConfigFile file, ModConfigSpec.Builder builder, StyleStep step, String name, double usual) {
+        extraStamina.put(step, file.track(builder
+            .comment(name + ": stamina a Sorcerer has on top of Epic Fight's 15, before profile.<profile>.economy.extraStamina.")
+            .defineInRange("extraStamina" + name, usual, 0.0, 100.0)));
+    }
+
+    /** Stamina a Sorcerer has more than Epic Fight's bar at this step, in the balance profile in use. */
+    public double extraStamina(StyleStep step) {
+        return extraStamina.get(step).get() + SorceryConfig.BALANCE.number(ProfileNumber.EXTRA_STAMINA);
+    }
+
     public StyleLadderRules.Tuning styleLadderTuning() {
         return new StyleLadderRules.Tuning(
-            impactsLag.get(),
-            impactsEcho.get(),
-            impactsRhythm.get(),
-            impactsMastery.get(),
-            lagMinFocus.get().floatValue(),
+            focusCellsLag.get(),
+            focusCellsEcho.get(),
+            focusCellsRhythm.get(),
+            focusCellsMastery.get(),
+            SorceryConfig.BALANCE.numbers().extraFocusCells(),
+            weaponHitCells.get(),
             echoKills.get(),
             rhythmKillsPerSpecial.get(),
             rhythmKillSeconds.get().floatValue(),

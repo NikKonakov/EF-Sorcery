@@ -109,10 +109,10 @@ public final class ZoneGlideGameTests {
     @GameTest(template = "empty")
     public static void inTheZoneItNeedsNoBlackFlashThatIsReady(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
-        for (String what : new String[] {"right after a Black Flash", "a second later", "a full Zone", "out of a hop", "no Focus at all", "the energy key down, too little Focus"}) {
+        for (String what : new String[] {"right after a Black Flash", "soon after it", "a full Zone", "out of a hop", "no Focus at all", "the energy key down, too little Focus"}) {
             Try one = new Try(helper).isInTheZone();
             one.fight.with(EntityType.HUSK, 7.0, 0.0);
-            boolean isOne = what.equals("a second later") || what.equals("out of a hop") || what.contains("Focus");
+            boolean isOne = what.equals("soon after it") || what.equals("out of a hop") || what.contains("Focus");
             if (what.equals("a full Zone")) {
                 one.fillsTheZone();
             } else if (what.equals("out of a hop")) {
@@ -123,7 +123,9 @@ public final class ZoneGlideGameTests {
             } else {
                 FlashGauge.spent(one.fight.player, null);
             }
-            for (int tick = 0; what.equals("a second later") && tick < 20; tick++) {
+            // The rest is over while he is still in the stance.
+            int untilItIsReady = Math.round(SorceryConfig.FLASH.gaugeTuning().zoneRestSeconds() * 20.0F);
+            for (int tick = 0; what.equals("soon after it") && tick < untilItIsReady - WIND_UP + 5; tick++) {
                 Zone.tick(one.fight.player);
                 FlashGauge.tick(one.fight.player);
             }

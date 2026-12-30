@@ -140,7 +140,7 @@ public final class FirstFlashGameTests {
         TimedHit.touched(player, husk, 1.0F, true, false);
         boolean timed = TimedHit.tapped(player, now + 1);
         float lost = (float) HEALTH - husk.getHealth();
-        float punch = SorceryConfig.BALANCE.plainPunch(data.getFightingStyle());
+        float punch = SorceryConfig.BALANCE.plainPunch(data.getFightingStyle(), data.getStyleStep());
         boolean held = FlashHold.isHeld(player) && FlashHold.isHeld(husk) && !husk.hurt(husk.damageSources().generic(), 5.0F);
         StyleStep step = data.getStyleStep();
         boolean marked = husk.hasEffect(SorceryEffects.BLACK_FLASH_MARK);
@@ -193,7 +193,7 @@ public final class FirstFlashGameTests {
                 FlashBlowsGameTests.Hurts hurts = FlashBlowsGameTests.Hurts.of(husk,
                     all -> seriesHit(helper, style, flashes ? series.getLast() : series.getFirst(), true, false, husk));
                 float lost = (float) HEALTH - husk.getHealth();
-                float flash = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(style), FlashMove.Type.EXTENDER, SorceryConfig.FLASH.strikeTuning());
+                float flash = FlashStrike.extraDamage(SorceryConfig.BALANCE.plainPunch(style, StyleStep.BLACK_FLASH), FlashMove.Type.EXTENDER, SorceryConfig.FLASH.strikeTuning());
                 if (hurts.energies() != 1 || flashes != lost > 0.9F * flash) {
                     wrong.add(style + (flashes ? ", a Black Flash" : ", a timed hit") + ": hurt " + hurts.energies() + " times, lost " + lost + ", the Black Flash adds " + flash);
                 }

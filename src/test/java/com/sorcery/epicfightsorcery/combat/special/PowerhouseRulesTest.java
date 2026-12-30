@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.combat.special.PowerhouseRules.Place;
@@ -9,27 +8,11 @@ import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Whom the Powerhouse's cannonball flies into, and how the rake brings his enemies together. Plain arithmetic, no Minecraft needed. */
+/** How the rake of the Powerhouse brings his enemies together. Plain arithmetic, no Minecraft needed. */
 class PowerhouseRulesTest {
 
     private static final double CLOSE = 0.0001;
     private static final double WIDE = 0.6;
-
-    @Test
-    void heFliesIntoWhoeverStandsBehindHimOnHisWay() {
-        assertTrue(PowerhouseRules.isInHisWay(2.0, 0.0, WIDE, WIDE, 6.0));
-        assertTrue(PowerhouseRules.isInHisWay(2.0, 0.79, WIDE, WIDE, 6.0), "whoever he brushes");
-        assertFalse(PowerhouseRules.isInHisWay(2.0, 0.81, WIDE, WIDE, 6.0), "whoever stands beside his way");
-        assertFalse(PowerhouseRules.isInHisWay(-0.5, 0.0, WIDE, WIDE, 6.0), "whoever stands on the Powerhouse's side");
-    }
-
-    /** It is enough when the two bodies touch at the end of the flight. */
-    @Test
-    void onlyAsFarAsHeFlies() {
-        assertTrue(PowerhouseRules.isInHisWay(6.6, 0.0, WIDE, WIDE, 6.0));
-        assertFalse(PowerhouseRules.isInHisWay(6.61, 0.0, WIDE, WIDE, 6.0));
-        assertTrue(PowerhouseRules.isInHisWay(6.61, 0.0, WIDE, 1.4, 6.0), "a wide one is met sooner");
-    }
 
     @Test
     void theRakeBeginsToPullAndHasAllOfThemWhenItCloses() {

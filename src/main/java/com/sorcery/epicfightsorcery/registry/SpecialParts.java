@@ -57,7 +57,7 @@ final class SpecialParts {
     }
 
     /**
-     * The ending of a special out of a run that met nobody ({@code combat/special/RunEndings}).
+     * The ending of a special out of a run that met nobody.
      *
      * @param caught seconds in the clip at which he has caught himself
      * @param last   he is free no later than this in it; it is the end but for a moment

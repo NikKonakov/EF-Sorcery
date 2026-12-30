@@ -15,6 +15,8 @@ import com.sorcery.epicfightsorcery.combat.special.FlashCheck;
 import com.sorcery.epicfightsorcery.combat.special.SpecialAnimation;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -173,6 +175,21 @@ public final class BlackFlashGameTests {
         int freeze = Math.round(BlackFlash.freezeSeconds() * 20.0F);
         helper.assertTrue(flash.movesAfter() >= freeze - 2 && flash.movesAfter() <= freeze + 5,
             "he moves " + flash.movesAfter() + " ticks after the touch, and the picture stands for " + freeze);
+    }
+
+    /** On the tab "Specials" a tester takes the Black Flash from one special: its blow stays ordinary, and the full gauge waits. */
+    @GameTest(template = "empty")
+    public static void aSpecialWhoseBlackFlashIsSwitchedOffStrikesAsUsual(GameTestHelper helper) {
+        ServerPlayerPatch patch = master(helper, "sorcery_test_flash_cell", FightingStyle.STEP_IN);
+        SpecialForms.flip(patch.getOriginal(), new SpecialForms.Cell(SpecialMove.FINAL_BLOW, SpecialCard.Form.BLACK_FLASH));
+        fills(patch.getOriginal());
+        Mob enemy = DropkickChaseGameTests.husk(helper, AHEAD);
+        Seen blow = strikes(patch, SpecialMove.FINAL_BLOW, enemy);
+        enemy.discard();
+        SpecialForms.allBack(patch.getOriginal());
+        leave(helper, patch);
+        helper.assertTrue(blow.damage() > 0.0F && !blow.marked(), "it is a Black Flash all the same, or met nobody: " + blow);
+        helper.succeed();
     }
 
     /** A move that ends a fight throws him, and the picture of the two stands before he flies. */

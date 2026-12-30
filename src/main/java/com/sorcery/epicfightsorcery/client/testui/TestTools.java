@@ -3,13 +3,13 @@ package com.sorcery.epicfightsorcery.client.testui;
 import com.sorcery.epicfightsorcery.client.BrawlerColour;
 import com.sorcery.epicfightsorcery.client.ShoulderCamera;
 import com.sorcery.epicfightsorcery.client.ShoulderView;
+import com.sorcery.epicfightsorcery.client.SpecialSlotIcon;
 import com.sorcery.epicfightsorcery.client.StanceEntries;
 import com.sorcery.epicfightsorcery.client.StillInTheStance;
 import com.sorcery.epicfightsorcery.client.ZoneMusic;
 import com.sorcery.epicfightsorcery.client.book.SorceryBookScreen;
 import com.sorcery.epicfightsorcery.client.dig.BattleDig;
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
-import com.sorcery.epicfightsorcery.client.hud.FlashMovesSign;
 import com.sorcery.epicfightsorcery.client.hud.FocusCueSign;
 import com.sorcery.epicfightsorcery.client.hud.JumpChargeSign;
 import com.sorcery.epicfightsorcery.client.hud.SkillRestsSign;
@@ -21,9 +21,13 @@ import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiDial;
 import com.sorcery.epicfightsorcery.client.ui.UiIcon;
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
+import com.sorcery.epicfightsorcery.combat.special.PutAside;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.core.command.MenuCommands;
 import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPath;
@@ -31,6 +35,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
+import com.sorcery.epicfightsorcery.dev.fightlog.FightLogText;
 import com.sorcery.epicfightsorcery.dev.testui.RunLengths;
 import com.sorcery.epicfightsorcery.dev.testui.TestDial;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
@@ -120,12 +125,33 @@ final class TestTools {
                 command("Shoots", "A dummy that never dies and shoots arrows straight ahead (how often: Config, Dummy shot pace). It faces you: step aside", "dummy shooter", () -> false),
                 command("Remove", "Takes the dummies near you away", "dummy remove", () -> false)))
             .tab("skills", "Skills")
+            .row("Skill tree", List.of(
+                forSorcerers(serverSwitch("Whole tree", TestSwitch.WHOLE_TREE))))
             .row("Skill key", List.of(
                 forSorcerers(serverSwitch("Outburst", TestSwitch.OUTBURST)),
                 forSorcerers(serverSwitch("Thorns", TestSwitch.THORNS)),
                 forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
                 forSorcerers(serverSwitch("Ricochet", TestSwitch.RICOCHET)),
                 forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
+            .row("Variations", List.of(
+                forSorcerers(serverSwitch("Stored pulse", TestSwitch.STORED_PULSE)),
+                forSorcerers(serverSwitch("Shock slow", TestSwitch.SHOCK_SLOW)),
+                forSorcerers(serverSwitch("Crushing touch", TestSwitch.CRUSHING_TOUCH)),
+                forSorcerers(serverSwitch("Phantom reach", TestSwitch.PHANTOM_REACH))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Implosion", TestSwitch.IMPLOSION)),
+                forSorcerers(serverSwitch("Instant pulse", TestSwitch.INSTANT_PULSE)),
+                forSorcerers(serverSwitch("Blast escape", TestSwitch.BLAST_ESCAPE)),
+                forSorcerers(serverSwitch("Phantom slip", TestSwitch.PHANTOM_SLIP))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Phantom wall", TestSwitch.PHANTOM_WALL)),
+                forSorcerers(serverSwitch("Wall crush", TestSwitch.WALL_CRUSH))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Any blood", TestSwitch.ANY_BLOOD_PAYS)),
+                forSorcerers(serverSwitch("Fury", TestSwitch.DEBTORS_FURY))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Arrow catch", TestSwitch.ARROW_CATCH)),
+                forSorcerers(serverSwitch("Scatter", TestSwitch.SCATTER))))
             .row("Movement", List.of(
                 forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
                 forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),
@@ -146,28 +172,46 @@ final class TestTools {
                 forSorcerers(serverSwitch("Borrowed time", TestSwitch.BORROWED_TIME))))
             .row("", List.of(
                 forSorcerers(serverSwitch("Rebound", TestSwitch.REBOUND)),
-                forSorcerers(serverSwitch("Off the wall", TestSwitch.REBOUND_OFF_WALL))))
+                forSorcerers(serverSwitch("Off the wall", TestSwitch.REBOUND_OFF_WALL)),
+                forSorcerers(serverSwitch("Warding ring", TestSwitch.WARDING_RING))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Energy surge", TestSwitch.ENERGY_SURGE)),
+                forSorcerers(serverSwitch("Surge back", TestSwitch.SURGE_BACK)),
+                forSorcerers(serverSwitch("Cursed presence", TestSwitch.CURSED_PRESENCE))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Cursed shroud", TestSwitch.CURSED_SHROUD)),
+                forSorcerers(serverSwitch("Cursed sense", TestSwitch.CURSED_SENSE))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Surface stride", TestSwitch.SURFACE_STRIDE)),
+                forSorcerers(serverSwitch("Wall vault", TestSwitch.WALL_VAULT)),
+                forSorcerers(serverSwitch("Sky hang", TestSwitch.SKY_HANG))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Heavy ground", TestSwitch.HEAVY_GROUND)),
+                forSorcerers(serverSwitch("Living bomb", TestSwitch.LIVING_BOMB)),
+                forSorcerers(serverSwitch("Air master", TestSwitch.AIR_MASTER))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Feint", TestSwitch.AFTERIMAGE_FEINT)),
+                forSorcerers(serverSwitch("Risk vow", TestSwitch.RISK_VOW)),
+                forSorcerers(serverSwitch("No guard", TestSwitch.NO_GUARD_VOW))))
+            .row("Ancient Vow", List.of(
+                forSorcerers(serverSwitch("Still Core", TestSwitch.STILL_CORE)),
+                forSorcerers(serverSwitch("Ash and Blood", TestSwitch.ASH_AND_BLOOD)),
+                forSorcerers(serverSwitch("Weightless", TestSwitch.WEIGHTLESSNESS))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Blind Sight", TestSwitch.BLIND_SIGHT)),
+                forSorcerers(serverSwitch("Overtime", TestSwitch.OVERTIME)),
+                forSorcerers(serverSwitch("Crushing Tide", TestSwitch.CRUSHING_TIDE))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),
-                forSorcerers(serverSwitch("Leaps go on", TestSwitch.LEAPS_GO_ON)),
-                forSorcerers(serverSwitch("Late Focus", TestSwitch.LATE_PRESS)),
-                forSorcerers(serverSwitch("By the move", TestSwitch.WHEN_FOCUS_COUNTS)),
-                forSorcerers(serverSwitch("Knee blows", TestSwitch.KNEE_BLOWS)),
-                forSorcerers(serverSwitch("Tear tiny", TestSwitch.TORN_APART)),
                 button("Voices", withCommand(TestSwitch.VOICES.effect(), "test " + TestSwitch.VOICES.word()), TestTools::noVoices,
                     () -> isOn(TestSwitch.VOICES), () -> run("test " + TestSwitch.VOICES.word())),
                 button("Dig blocks", withCommand("The left button breaks blocks in battle mode", "test blocks"),
-                    TestTools::noCommands, BattleDig::isOn, BattleDig::flip),
-                forSorcerers(serverSwitch("Run hit aims", TestSwitch.RUN_AIM)),
-                forSorcerers(serverSwitch("Ram from afar", TestSwitch.RAM_FROM_AFAR)),
-                forSorcerers(serverSwitch("Run endings", TestSwitch.RUN_ENDINGS)),
-                forSorcerers(serverSwitch("Series anew", TestSwitch.SERIES_ANEW))))
+                    TestTools::noCommands, BattleDig::isOn, BattleDig::flip)))
             .row("Weapons", List.of(forSorcerers(serverSwitch("Weapon styles", TestSwitch.WEAPON_STYLES))))
             .row("Defense", List.of(
                 forSorcerers(serverSwitch("Perfect dodge", TestSwitch.PERFECT_DODGE)),
                 forSorcerers(serverSwitch("Answer stance", TestSwitch.ANSWER_STANCE)),
-                forSorcerers(serverSwitch("Side dodges", TestSwitch.SIDE_DODGES)),
                 forSorcerers(serverSwitch("Energy block", TestSwitch.BLOCK_ENERGY)),
                 StillInTheStance.SWITCH.button(),
                 StanceEntries.SWITCH.button(),
@@ -176,21 +220,25 @@ final class TestTools {
             .row("Black Flash", List.of(
                 forSorcerers(serverSwitch("Black Flash", TestSwitch.BLACK_FLASH)),
                 forSorcerers(serverSwitch("Full gauge", TestSwitch.ENDLESS_FLASH)),
-                forSorcerers(serverSwitch("Needs Focus", TestSwitch.FLASH_FOCUS)),
                 forSorcerers(serverSwitch("Series end", TestSwitch.SERIES_FLASH)),
-                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH)),
-                forSorcerers(serverSwitch("At a shooter", TestSwitch.SHOT_FLASH)),
-                forSorcerers(serverSwitch("Second hook", TestSwitch.SECOND_HOOK))))
+                forSorcerers(serverSwitch("First flash", TestSwitch.FIRST_FLASH))))
             .row("Zone", List.of(
                 forSorcerers(serverSwitch("Zone", TestSwitch.ZONE)),
-                forSorcerers(serverSwitch("Zone rest", TestSwitch.ZONE_REST)),
-                forSorcerers(serverSwitch("New moves", TestSwitch.ZONE_MOVES)),
                 forSorcerers(serverSwitch("Zone specials", TestSwitch.ZONE_SPECIALS)),
                 forSorcerers(serverSwitch("Zone waits", TestSwitch.ZONE_WAITS)),
                 forSorcerers(serverSwitch("Flash check", TestSwitch.FLASH_CHECK)),
                 ZoneMusic.SWITCH.button(),
                 forSorcerers(serverSwitch("Endless Zone", TestSwitch.ZONE_ENDLESS))))
-            .tab("config", "Config")
+            .tab("specials", "Specials");
+        for (SpecialCard card : SpecialCard.all()) {
+            if (!PutAside.is(card.move())) {
+                grid.row(FightLogText.moveName(card.move().id()), card.forms().stream().map(form -> form(new SpecialForms.Cell(card.move(), form))).toList());
+            }
+        }
+        grid.tab("config", "Config")
+            .row("Profile", List.of(
+                profile("Balanced", "Fair beside vanilla Minecraft and Epic Fight: the fist begins weak and grows with the steps", BalanceProfile.BALANCED),
+                profile("Canon", "The main character: harder blows, more energy, Focus and stamina, and Black Flashes that come sooner", BalanceProfile.CANON)))
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
             .row("Dash, run hit", List.of(
                 lengths("As usual", "The dash goes as far as the hit out of a run: strike, or only come closer", RunLengths.USUAL),
@@ -228,7 +276,7 @@ final class TestTools {
             .row(cameraDial("Above", "How far above your eyes the camera stands. A low ceiling pulls a high camera in", "above",
                 new UiDial.Range(ShoulderView.ABOVE_MIN, ShoulderView.ABOVE_MAX, ShoulderView.ABOVE_STEP, ShoulderView.SHOULDER.above()),
                 ShoulderCamera::above, ShoulderCamera::above))
-            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), FocusCueSign.TOO_LITTLE.button(), FlashMovesSign.SHOWN.button(), BALANCE.button()))
+            .row("Shown", List.of(HIT_BOXES.button(), ZoneArrows.SHOWN.button(), FocusCueSign.SHOWN.button(), FocusCueSign.TOO_LITTLE.button(), SpecialSlotIcon.STAMPS.button(), BALANCE.button()))
             .row("", List.of(JumpChargeSign.SHOWN.button(), SkillRestsSign.SHOWN.button()))
             .tab("effects", "Effects")
             .row("All", List.of(
@@ -244,9 +292,11 @@ final class TestTools {
             .row("Skills", List.of(EffectSwitches.SKILL_KEY.button(), EffectSwitches.OUTBURST.button(), EffectSwitches.THORNS.button(), EffectSwitches.BREAK_FREE.button()))
             .row("", List.of(EffectSwitches.QUICK_LEGS.button(), EffectSwitches.REDIRECT.button(), EffectSwitches.REBOUND.button(), EffectSwitches.BORROWED_TIME.button()))
             .row("", List.of(EffectSwitches.PIERCE.button(), EffectSwitches.RICOCHET.button(), EffectSwitches.RUBBLE.button(), EffectSwitches.AFTERIMAGE.button()))
+            .row("", List.of(EffectSwitches.WARDING_RING.button(), EffectSwitches.CURSED_SHROUD.button(), EffectSwitches.CURSED_SENSE.button()))
+            .row("", List.of(EffectSwitches.SURFACE_STRIDE.button(), EffectSwitches.HEAVY_GROUND.button(), EffectSwitches.SOUND_RINGS.button()))
             .row("Yourself", List.of(EffectSwitches.HEART.button(), EffectSwitches.COLORS.button(), EffectSwitches.SIDE.button(), EffectSwitches.PUSH.button()))
             .row("Black Flash", List.of(EffectSwitches.FLASH.button(), EffectSwitches.FLASH_VIEW.button(), EffectSwitches.FLASH_SPARKS.button(), EffectSwitches.ZONE_WINGS.button()))
-            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.FLASH_SIDES.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
+            .row("", List.of(EffectSwitches.FLASH_GAUGE.button(), EffectSwitches.ZONE_WIRE.button(), EffectSwitches.PICKED.button()))
             .row("", List.of(EffectSwitches.FLASH_THROUGH.button(), EffectSwitches.FLASH_RINGS.button(), EffectSwitches.FLASH_GROUND.button()))
             .row("", List.of(EffectSwitches.FLASH_TRAILS.button(), EffectSwitches.FLASH_TORN.button(), EffectSwitches.IMPACT_FRAMES.button()))
             .row("", List.of(EffectSwitches.ONE_LIGHTNING.button()))
@@ -268,7 +318,7 @@ final class TestTools {
             .tab("more", "More")
             .row("All", List.of(
                 button("Reset all", withCommand("Every switch the server keeps is as a player has it: the tabs Skills and Fight, the endless meters and the cooldowns. Otherwise they are kept when you leave the world", "test reset"),
-                    () -> TestPanelHud.received().changed() == 0 ? "Every switch is as usual" : noCommands(), () -> false, () -> run("test reset"))))
+                    () -> TestPanelHud.received().changed().isEmpty() ? "Every switch is as usual" : noCommands(), () -> false, () -> run("test reset"))))
             .row("Windows", List.of(
                 window("Values", "Every value the mod keeps about you", HudSpots.PANEL),
                 window("Fight log", "The last hits, blocks and stuns", HudSpots.LOG),
@@ -367,9 +417,32 @@ final class TestTools {
         return forSorcerers(command(words, "The step " + words + ", its goals from zero", "stage " + step.id(), () -> view().styleStep() == step));
     }
 
+    /** One form of a special: lit while he has it. */
+    private static ButtonGrid.Button form(SpecialForms.Cell cell) {
+        String words = switch (cell.form()) {
+            case ORDINARY -> "Ordinary";
+            case WITH_FOCUS -> "Focus";
+            case IN_THE_ZONE -> "Zone";
+            case BLACK_FLASH -> "Black Flash";
+        };
+        String hint = switch (cell.form()) {
+            case ORDINARY -> "Off: the key gives nothing where this special would come, with Focus or without";
+            case WITH_FOCUS -> "What it becomes with Focus. Off: it stays as it is, with the late second impact";
+            case IN_THE_ZONE -> "The other move that it is in the Zone. Off: the special of everywhere";
+            case BLACK_FLASH -> "Off: a full gauge waits for another special";
+        };
+        return forSorcerers(command(words, hint, "test " + cell.word(), () -> TestPanelHud.isOn() && !TestPanelHud.received().formsOff().contains(cell.word())));
+    }
+
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
             () -> SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent());
+    }
+
+    /** The balance profile is one for the whole world, so the button is lit for every tester, whoever pressed it. */
+    private static ButtonGrid.Button profile(String words, String hint, BalanceProfile which) {
+        return command(words, hint + ". For everyone in this world, from the next hit on", "config profile " + which.id(),
+            () -> SorceryConfig.BALANCE.profile() == which);
     }
 
     private static ButtonGrid.Button lengths(String words, String hint, RunLengths which) {

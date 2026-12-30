@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.combat.flash.FlashMove.Situation;
 import com.sorcery.epicfightsorcery.combat.flash.FlashMove.Type;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
@@ -47,7 +48,7 @@ class FlashMoveTest {
     @Test
     void everyOneOfThemStandsMarkedInTheGuide() {
         for (FightingStyle style : FightingStyle.values()) {
-            Set<SpecialMove> marked = GuideMove.of(style, SpecialHit::breaksBlockByDefault).stream().filter(GuideMove::flash).filter(move -> !move.isHit()).map(GuideMove::special).collect(Collectors.toSet());
+            Set<SpecialMove> marked = GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault).stream().filter(GuideMove::flash).filter(move -> !move.isHit()).map(GuideMove::special).collect(Collectors.toSet());
             Set<SpecialMove> deliver = Arrays.stream(SpecialMove.values()).filter(move -> FlashMove.canDeliver(move.strikesAs(), style)).collect(Collectors.toSet());
             if (style == FlashMove.LONG_RUSH.style()) {
                 deliver.add(SpecialMove.CHASE_OFF);
@@ -61,7 +62,7 @@ class FlashMoveTest {
     @Test
     void ofTheOrdinaryHitsOnlyTheSeriesIsMarked() {
         for (FightingStyle style : FightingStyle.values()) {
-            assertEquals(List.of("combo"), GuideMove.of(style, SpecialHit::breaksBlockByDefault).stream().filter(GuideMove::isHit).filter(GuideMove::flash)
+            assertEquals(List.of("combo"), GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault).stream().filter(GuideMove::isHit).filter(GuideMove::flash)
                 .map(move -> move.line().id().replaceFirst(".*[._]", "")).toList(), style.id());
         }
     }

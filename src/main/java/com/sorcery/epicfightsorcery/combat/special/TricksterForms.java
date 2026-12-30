@@ -12,11 +12,9 @@ import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.registry.FoldingSpecials;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,12 +86,14 @@ final class TricksterForms {
     // Spinning Top
     // =====================================================================
 
-    /** Out of its first turn the top sets out and travels through whoever stands in front of him. Whom it passes only staggers and makes way. */
+    /** Out of its first turn the top sets out and travels through whoever stands in front of him. Whom a turn meets staggers and is dragged along beside it, so that the last kick finds him too. */
     static final class Travels extends StrengthenedForm {
         /** The cosine of the angle to each side in which somebody is in front of him: he can still steer. */
         private static final double AHEAD = 0.75;
-        /** Blocks a leg shoves somebody out of his way, and seconds he staggers. */
-        private static final float MAKES_WAY = 0.6F;
+        /** Blocks ahead of the player and beside his way: so near a leg drags somebody, and the way itself stays free. */
+        private static final double DRAGS_AHEAD = 1.0;
+        private static final double DRAGS_BESIDE = 0.9;
+        /** Seconds he staggers. */
         private static final float STAGGERS = 0.4F;
         /**
          * He sets out in the tick that is nearest to the picture in which the two clips meet, and never later: the first quick kick of the ordinary one comes
@@ -101,7 +101,6 @@ final class TricksterForms {
          */
         private static final float SETS_OUT_FROM = FoldingSpecials.TOP_SETS_OUT - 0.040F;
 
-        private final Set<LivingEntity> hasMadeWay = new HashSet<>();
         private boolean asked;
 
         @Override
@@ -137,14 +136,13 @@ final class TricksterForms {
             }
             Stuns.apply(target, STAGGERS);
             HoldStun.seriesOver(target);
-            if (!hasMadeWay.add(target)) {
-                return true;
-            }
-            // To the side of his way, so that he can go on.
             Vec3 way = SpecialPaths.ahead(patch.getYRot());
             Vec3 to = target.position().subtract(player.position());
             Vec3 aside = new Vec3(-way.z, 0.0, way.x);
-            SpecialEffects.pushNear(target, MAKES_WAY, target.position().subtract(aside.scale(to.dot(aside) < 0.0 ? -1.0 : 1.0)));
+            Vec3 drag = way.scale(DRAGS_AHEAD).add(aside.scale(to.dot(aside) < 0.0 ? -DRAGS_BESIDE : DRAGS_BESIDE)).subtract(to).multiply(1.0, 0.0, 1.0);
+            double blocks = Math.min(drag.length(), SorceryConfig.STRENGTHENED.topPullsBlocks.get());
+            // A push goes away from the place it is given.
+            SpecialEffects.pushNear(target, (float) blocks, target.position().subtract(drag));
             return true;
         }
     }
@@ -288,10 +286,17 @@ final class TricksterForms {
             return true;
         }
 
+        /** The kick and the rush pay for themselves, each when it lands. */
         @Override
-        float needs(ServerPlayer player, SpecialCast cast) {
-            // The kick is over then: only the rush is left to pay for.
-            return SpecialCharge.priceOfALeap(!cast.touched, cast.touched);
+        int cells(SpecialCast cast) {
+            return SpecialCard.ONE_CELL;
+        }
+
+        @Override
+        float needs(ServerPlayer player, SpecialCast cast, boolean afterTheBlow) {
+            // After the kick only the rush is left to pay for.
+            return cast.touched ? SpecialCharge.priceOf(SorceryPlayers.get(player).getStyleStep(), cells(cast), true)
+                : SpecialCharge.ofTheNewPart(player, cast.move, LatePress.isLate(cast));
         }
 
         @Override
@@ -307,6 +312,7 @@ final class TricksterForms {
                 on = true;
                 pressedLate = true;
                 cast.withEnergy = true;
+                SpecialMoves.focusPaysAfterAll(patch.getOriginal(), cast);
                 isPressedLate(patch, cast);
             }
         }

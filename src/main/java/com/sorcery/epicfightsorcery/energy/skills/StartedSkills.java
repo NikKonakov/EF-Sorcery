@@ -22,7 +22,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  *   <li>the charge of a cursed jump ends with the jump key alone, and in the air that key alone pushes him off ({@link CursedJump}, {@link AirPushes});</li>
  *   <li>a dash or dodge pressed a little too early keeps the key it was pressed with ({@link QuickLegs});</li>
  *   <li>one press feeds the guard until it comes down ({@link #feedsHisGuard});</li>
- *   <li>a blow pierces when the key was on at any time in it ({@link #pierces}).</li>
+ *   <li>a blow pierces, and a wall sends back whom it throws, when the key was on at any time in it ({@link #pierces}, {@link Rebound}).</li>
  * </ul>
  * The answers out of the block and the parry (Outburst, Redirect, Ricochet) are skills of their own and ask at their own moment.
  */

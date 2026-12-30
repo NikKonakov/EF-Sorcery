@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  */
 class FlashStateTest {
     private static final float CLOSE = 0.0001F;
-    private static final FlashTuning T = FlashTuning.START;
+    private static final FlashTuning T = RoundNumbers.GAUGE;
     private static final float PIECE = 1.0F / 12.0F;
     private static final int SECOND = FlashModel.TICKS;
 
@@ -33,7 +33,7 @@ class FlashStateTest {
     private static FlashState nearlyFull() {
         FlashState state = new FlashState();
         for (int blow = 1; blow <= 11; blow++) {
-            state.feed(Feed.HIT, "blow " + blow, T);
+            state.feed(Feed.HIT, "blow " + blow, T, 1.0F);
         }
         return state;
     }
@@ -42,7 +42,7 @@ class FlashStateTest {
     void twelveDifferentBlowsFillItAndTheTwelfthStartsTheLock() {
         FlashState state = new FlashState();
         for (int blow = 1; blow <= 12; blow++) {
-            Fed fed = state.feed(Feed.HIT, "blow " + blow, T);
+            Fed fed = state.feed(Feed.HIT, "blow " + blow, T, 1.0F);
             assertEquals(PIECE, fed.gain(), CLOSE, "blow " + blow);
             assertEquals(blow == 12, fed.locks(), "blow " + blow);
             assertFalse(fed.repeated());
@@ -57,10 +57,10 @@ class FlashStateTest {
         FlashState state = new FlashState();
         List<String> series = List.of("one", "two", "three", "four");
         for (String blow : series) {
-            assertEquals(PIECE, state.feed(Feed.HIT, blow, T).gain(), CLOSE);
+            assertEquals(PIECE, state.feed(Feed.HIT, blow, T, 1.0F).gain(), CLOSE);
         }
         for (String blow : series) {
-            Fed fed = state.feed(Feed.HIT, blow, T);
+            Fed fed = state.feed(Feed.HIT, blow, T, 1.0F);
             assertTrue(fed.repeated(), blow);
             assertEquals(PIECE * 0.33F, fed.gain(), CLOSE);
         }
@@ -70,14 +70,14 @@ class FlashStateTest {
     @Test
     void aSpecialRightAfterAnOrdinaryAttackGivesThreePiecesAndOneOutOfNothingTwo() {
         FlashState outOfASeries = new FlashState();
-        outOfASeries.feed(Feed.HIT, "jab", T);
+        outOfASeries.feed(Feed.HIT, "jab", T, 1.0F);
         letPass(outOfASeries, SECOND);
-        Fed chained = outOfASeries.feed(Feed.SPECIAL, "liver blow", T);
+        Fed chained = outOfASeries.feed(Feed.SPECIAL, "liver blow", T, 1.0F);
         assertTrue(chained.chained());
         assertEquals(3.0F * PIECE, chained.gain(), CLOSE);
 
         FlashState outOfNothing = new FlashState();
-        Fed alone = outOfNothing.feed(Feed.SPECIAL, "liver blow", T);
+        Fed alone = outOfNothing.feed(Feed.SPECIAL, "liver blow", T, 1.0F);
         assertFalse(alone.chained());
         assertEquals(2.0F * PIECE, alone.gain(), CLOSE);
     }
@@ -85,26 +85,26 @@ class FlashStateTest {
     @Test
     void aSpecialTwoSecondsAfterTheLastAttackIsNoLongerOutOfTheSeries() {
         FlashState state = new FlashState();
-        state.feed(Feed.HIT, "jab", T);
+        state.feed(Feed.HIT, "jab", T, 1.0F);
         letPass(state, 2 * SECOND);
-        assertFalse(state.feed(Feed.SPECIAL, "liver blow", T).chained());
+        assertFalse(state.feed(Feed.SPECIAL, "liver blow", T, 1.0F).chained());
     }
 
     @Test
     void onlyTheFirstSpecialAfterAnOrdinaryAttackIsOutOfTheSeries() {
         FlashState state = new FlashState();
-        state.feed(Feed.HIT, "jab", T);
-        assertTrue(state.feed(Feed.SPECIAL, "liver blow", T).chained());
-        assertFalse(state.feed(Feed.SPECIAL, "final blow", T).chained(), "a second special right behind it follows no ordinary attack");
-        state.feed(Feed.HIT, "cross", T);
-        assertTrue(state.feed(Feed.SPECIAL, "counter barrage", T).chained(), "the next ordinary attack opens the chain again");
+        state.feed(Feed.HIT, "jab", T, 1.0F);
+        assertTrue(state.feed(Feed.SPECIAL, "liver blow", T, 1.0F).chained());
+        assertFalse(state.feed(Feed.SPECIAL, "final blow", T, 1.0F).chained(), "a second special right behind it follows no ordinary attack");
+        state.feed(Feed.HIT, "cross", T, 1.0F);
+        assertTrue(state.feed(Feed.SPECIAL, "counter barrage", T, 1.0F).chained(), "the next ordinary attack opens the chain again");
     }
 
     @Test
     void aParryIsNeverTheSameAgain() {
         FlashState state = new FlashState();
         for (int parry = 1; parry <= 3; parry++) {
-            Fed fed = state.feed(Feed.DEFENCE, "", T);
+            Fed fed = state.feed(Feed.DEFENCE, "", T, 1.0F);
             assertFalse(fed.repeated());
             assertEquals(2.0F * PIECE, fed.gain(), CLOSE);
         }
@@ -115,7 +115,7 @@ class FlashStateTest {
     void threeIdleSecondsDoNothingAndThenItDrainsAtATwentiethASecond() {
         FlashState state = new FlashState();
         for (int blow = 1; blow <= 6; blow++) {
-            state.feed(Feed.HIT, "blow " + blow, T);
+            state.feed(Feed.HIT, "blow " + blow, T, 1.0F);
         }
         letPass(state, 3 * SECOND);
         assertEquals(0.5F, state.gauge(), CLOSE);
@@ -128,9 +128,9 @@ class FlashStateTest {
     @Test
     void anyGoodActionStartsTheIdleTimeAnew() {
         FlashState state = new FlashState();
-        state.feed(Feed.HIT, "jab", T);
+        state.feed(Feed.HIT, "jab", T, 1.0F);
         letPass(state, 2 * SECOND);
-        state.feed(Feed.DEFENCE, "", T);
+        state.feed(Feed.DEFENCE, "", T, 1.0F);
         float before = state.gauge();
         letPass(state, 2 * SECOND);
         assertEquals(before, state.gauge(), 0.0F);
@@ -147,12 +147,12 @@ class FlashStateTest {
     @Test
     void aLockedGaugeIsSafeFromDamageFromTimeAndFromMoreBlows() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         assertEquals(0.0F, state.damaged(0.9F, T), 0.0F);
         letPass(state, 7 * SECOND);
         assertEquals(1.0F, state.gauge(), 0.0F);
         assertTrue(state.isLocked());
-        Fed more = state.feed(Feed.HIT, "one more", T);
+        Fed more = state.feed(Feed.HIT, "one more", T, 1.0F);
         assertEquals(0.0F, more.gain(), 0.0F);
         assertFalse(more.locks(), "the lock is not begun anew");
         assertEquals(SECOND, state.lockTicksLeft());
@@ -161,16 +161,16 @@ class FlashStateTest {
     @Test
     void whatHeDoesInTheLockIsRememberedForTheNextGauge() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
-        state.feed(Feed.HIT, "poke", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
+        state.feed(Feed.HIT, "poke", T, 1.0F);
         letPass(state, 8 * SECOND);
-        assertTrue(state.feed(Feed.HIT, "poke", T).repeated());
+        assertTrue(state.feed(Feed.HIT, "poke", T, 1.0F).repeated());
     }
 
     @Test
     void anUnusedLockLeavesHalfAndThatHalfWaitsThreeSecondsBeforeItDrains() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         Turn last = Turn.NOTHING;
         for (int tick = 0; tick < 8 * SECOND; tick++) {
             last = state.tick(T);
@@ -197,7 +197,7 @@ class FlashStateTest {
     @Test
     void deathEmptiesTheSavedValueAndTheLockGoesWithIt() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         state.gaugeIs(0.0F);
         assertFalse(state.isLocked());
         assertEquals(Turn.NOTHING, state.tick(T));
@@ -207,7 +207,7 @@ class FlashStateTest {
     @Test
     void theSavedValueLeavesARunningLockAloneWhileItIsStillFull() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         letPass(state, SECOND);
         state.gaugeIs(state.gauge());
         assertEquals(7 * SECOND, state.lockTicksLeft());
@@ -229,7 +229,7 @@ class FlashStateTest {
         FlashTuning none = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 0.0F, 0.5F, true, 2.0F, 2.5F, 1.5F);
         FlashState state = new FlashState();
         for (int blow = 1; blow <= 12; blow++) {
-            assertFalse(state.feed(Feed.HIT, "blow " + blow, none).locks());
+            assertFalse(state.feed(Feed.HIT, "blow " + blow, none, 1.0F).locks());
         }
         assertEquals(Turn.LOCK_OVER, state.tick(none));
         assertEquals(0.5F, state.gauge(), 0.0F);
@@ -239,7 +239,7 @@ class FlashStateTest {
     void whoHasNotFoughtOrHasLeftTheFightIsAtRest() {
         FlashState state = new FlashState();
         assertTrue(state.isAtRest());
-        state.feed(Feed.HIT, "jab", T);
+        state.feed(Feed.HIT, "jab", T, 1.0F);
         letPass(state, 60 * SECOND);
         assertEquals(0.0F, state.gauge(), 0.0F);
         assertFalse(state.isAtRest(), "his last blows are remembered for as long as he stays in battle mode");
@@ -250,11 +250,11 @@ class FlashStateTest {
     @Test
     void leavingBattleModeLeavesNothingAndRemembersNothing() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         state.clear();
         assertEquals(0.0F, state.gauge(), 0.0F);
         assertFalse(state.isLocked());
-        assertFalse(state.feed(Feed.HIT, "the twelfth", T).repeated());
+        assertFalse(state.feed(Feed.HIT, "the twelfth", T, 1.0F).repeated());
     }
 
     // =====================================================================
@@ -264,11 +264,11 @@ class FlashStateTest {
     @Test
     void aTimedHitIsWorthItsPiecesTogetherWithItsAttack() {
         FlashState state = new FlashState();
-        state.feed(Feed.HIT, "jab", T);
-        state.timed(T);
+        state.feed(Feed.HIT, "jab", T, 1.0F);
+        state.timed(T, 1.0F);
         assertEquals(T.pieceTimedHit() * PIECE, state.gauge(), CLOSE);
-        state.feed(Feed.HIT, "jab", T);
-        state.timed(T);
+        state.feed(Feed.HIT, "jab", T, 1.0F);
+        state.timed(T, 1.0F);
         assertEquals(T.pieceTimedHit() * PIECE * (1.0F + T.repeatShare()), state.gauge(), CLOSE, "the same blow again counts less, timed or not");
     }
 
@@ -276,20 +276,20 @@ class FlashStateTest {
     void aTimedHitCanFillTheGaugeButAddsNothingToALockedOne() {
         FlashState state = nearlyFull();
         state.gaugeIs(1.0F - PIECE);
-        assertTrue(state.timed(T).locks());
+        assertTrue(state.timed(T, 1.0F).locks());
         assertTrue(state.isLocked());
-        assertEquals(0.0F, state.timed(T).gain(), 0.0F);
+        assertEquals(0.0F, state.timed(T, 1.0F).gain(), 0.0F);
     }
 
     @Test
     void aSpentGaugeIsEmptyAndUnlockedAndHisLastBlowsAreStillKnown() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         assertTrue(state.isLocked());
         state.spent();
         assertEquals(0.0F, state.gauge(), 0.0F);
         assertFalse(state.isLocked());
-        assertTrue(state.feed(Feed.HIT, "the twelfth", T).repeated());
+        assertTrue(state.feed(Feed.HIT, "the twelfth", T, 1.0F).repeated());
     }
 
     // =====================================================================
@@ -299,7 +299,7 @@ class FlashStateTest {
     @Test
     void theViewNamesTheMomentTheLockEndsAndNotTheTicksThatAreLeft() {
         FlashState state = nearlyFull();
-        state.feed(Feed.HIT, "the twelfth", T);
+        state.feed(Feed.HIT, "the twelfth", T, 1.0F);
         long now = 1000L;
         FlashView first = FlashView.of(state.gauge(), state.lockTicksLeft(), FlashModel.lockTicks(T), now);
         letPass(state, SECOND);
@@ -309,17 +309,26 @@ class FlashStateTest {
     }
 
     @Test
+    void aVowMultipliesWhatABlowAndATimedHitGive() {
+        FlashState plain = new FlashState();
+        FlashState vowed = new FlashState();
+        assertEquals(1.35F * plain.feed(Feed.HIT, "jab", T, 1.0F).gain(), vowed.feed(Feed.HIT, "jab", T, 1.35F).gain(), CLOSE);
+        assertEquals(1.35F * plain.timed(T, 1.0F).gain(), vowed.timed(T, 1.35F).gain(), CLOSE);
+        assertEquals(1.35F * plain.gauge(), vowed.gauge(), CLOSE);
+    }
+
+    @Test
     void whereBlowsFillItInTheZoneEveryPieceCountsTwiceAndAFullOneTakesNothing() {
         FlashState state = new FlashState();
         state.zoneIs(true, false, false, Refill.BY_BLOWS);
-        assertEquals(2.0F * PIECE, state.feed(Feed.HIT, "jab", T).gain(), CLOSE);
-        assertEquals(4.0F * PIECE, state.timed(T).gain(), CLOSE);
+        assertEquals(2.0F * PIECE, state.feed(Feed.HIT, "jab", T, 1.0F).gain(), CLOSE);
+        assertEquals(4.0F * PIECE, state.timed(T, 1.0F).gain(), CLOSE);
         state.zoneIs(true, false, true, Refill.BY_BLOWS);
-        assertEquals(0.0F, state.feed(Feed.HIT, "cross", T).gain(), 0.0F);
+        assertEquals(0.0F, state.feed(Feed.HIT, "cross", T, 1.0F).gain(), 0.0F);
         state.zoneIs(false, true, false, Refill.BY_BLOWS);
-        assertEquals(0.0F, state.feed(Feed.HIT, "hook", T).gain(), 0.0F, "it sleeps");
+        assertEquals(0.0F, state.feed(Feed.HIT, "hook", T, 1.0F).gain(), 0.0F, "it sleeps");
         state.zoneIs(false, false, false, Refill.BY_BLOWS);
-        assertEquals(PIECE, state.feed(Feed.HIT, "uppercut", T).gain(), CLOSE);
+        assertEquals(PIECE, state.feed(Feed.HIT, "uppercut", T, 1.0F).gain(), CLOSE);
     }
 
     @Test
@@ -328,7 +337,7 @@ class FlashStateTest {
         state.zoneIs(true, false, false, Refill.BY_TIME);
         assertFalse(state.isAtRest(), "nobody would count its rest");
         int rest = Math.round(T.zoneRestSeconds() * SECOND);
-        assertEquals(0.0F, state.feed(Feed.HIT, "jab", T).gain(), 0.0F, "a blow fills nothing");
+        assertEquals(0.0F, state.feed(Feed.HIT, "jab", T, 1.0F).gain(), 0.0F, "a blow fills nothing");
         letPass(state, rest / 2);
         assertTrue(state.gauge() > 0.3F && state.gauge() < 0.6F, "half way it stands at " + state.gauge());
         assertEquals(0.0F, state.damaged(0.5F, T), 0.0F, "a blow he takes costs the Zone time and not this");
@@ -366,20 +375,20 @@ class FlashStateTest {
     }
 
     @Test
-    void theBoltsOfALockDrawBackAsItRunsOut() {
+    void theLockIsToldAsTheShareThatIsLeft() {
         FlashView view = FlashView.of(1.0F, 160, 160, 1000L);
         assertEquals(Stage.LOCKED, view.stage(1000L));
         assertEquals(1.0F, view.lockLeft(1000L), CLOSE);
         assertEquals(0.5F, view.lockLeft(1080L), CLOSE);
         assertEquals(0.0F, view.lockLeft(1160L), 0.0F);
-        assertEquals(Stage.ALL_CORNERS, view.stage(1160L), "until the server says what is left, a lock that is over shows a plain full gauge");
+        assertEquals(Stage.NEARLY_FULL, view.stage(1160L), "until the server says what is left, a lock that is over shows a plain full gauge");
     }
 
     @Test
-    void theCornersFollowTheThirdsOfTheGauge() {
+    void aGaugeThatIsNotLockedShowsFromTwoThirdsOn() {
         assertEquals(Stage.NOTHING, FlashView.of(3.0F * PIECE, 0, 160, 5L).stage(5L));
-        assertEquals(Stage.LOWER_CORNERS, FlashView.of(4.0F * PIECE, 0, 160, 5L).stage(5L));
-        assertEquals(Stage.ALL_CORNERS, FlashView.of(8.0F * PIECE, 0, 160, 5L).stage(5L));
+        assertEquals(Stage.NOTHING, FlashView.of(4.0F * PIECE, 0, 160, 5L).stage(5L));
+        assertEquals(Stage.NEARLY_FULL, FlashView.of(8.0F * PIECE, 0, 160, 5L).stage(5L));
         assertEquals(0L, FlashView.of(8.0F * PIECE, 0, 160, 5L).lockedUntil());
         assertEquals(Stage.NOTHING, FlashView.NONE.stage(0L));
     }
@@ -389,9 +398,9 @@ class FlashStateTest {
     void theSeriesWaitsForItsSpecialToTheLastTickOfItsTime() {
         for (int ticks : new int[] {30, 31}) {
             FlashState state = new FlashState();
-            state.feed(Feed.HIT, "jab", T);
+            state.feed(Feed.HIT, "jab", T, 1.0F);
             letPass(state, ticks);
-            assertEquals(ticks == 30, state.feed(Feed.SPECIAL, "liver blow", T).chained(), ticks + " ticks later");
+            assertEquals(ticks == 30, state.feed(Feed.SPECIAL, "liver blow", T, 1.0F).chained(), ticks + " ticks later");
         }
     }
 
@@ -399,9 +408,9 @@ class FlashStateTest {
     @Test
     void aTimedHitOpensTheChainAsAnyOrdinaryAttackDoes() {
         FlashState state = new FlashState();
-        state.feed(Feed.TIMED_HIT, "jab", T);
-        assertTrue(state.feed(Feed.SPECIAL, "liver blow", T).chained());
-        assertTrue(state.feed(Feed.TIMED_HIT, "jab", T).repeated(), "and it is remembered as the blow it was");
+        state.feed(Feed.TIMED_HIT, "jab", T, 1.0F);
+        assertTrue(state.feed(Feed.SPECIAL, "liver blow", T, 1.0F).chained());
+        assertTrue(state.feed(Feed.TIMED_HIT, "jab", T, 1.0F).repeated(), "and it is remembered as the blow it was");
     }
 
     /** What it had rested in one Zone is no start for the next. */

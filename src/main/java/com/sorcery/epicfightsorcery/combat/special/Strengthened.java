@@ -46,8 +46,8 @@ public final class Strengthened {
 
     /** Another move in place of this one, from the first picture on: with Focus, and when it can do its work here. */
     static SpecialMove becomes(ServerPlayer player, SpecialMove move) {
-        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player) && FocusCharge.ticksUntilTheFocusComes(player) == 0
-            && SpecialCharge.carriesEnergy(player, move) && PowerhouseForms.jumpsOntoAHead(player)
+        return move == SpecialMove.AIR_LARIAT && !isOffForTest(player, move) && FocusCharge.ticksUntilTheFocusComes(player) == 0
+            && SpecialCharge.carriesEnergy(player, FocusCharge.asksEnergy(player), SpecialCharge.ofTheNewPart(player, SpecialMove.ELBOW_DROP, false)) && PowerhouseForms.jumpsOntoAHead(player)
             ? SpecialMove.ELBOW_DROP : move;
     }
 
@@ -57,7 +57,7 @@ public final class Strengthened {
      */
     static boolean isAnotherFromTheStart(ServerPlayerPatch patch, SpecialMove move) {
         ServerPlayer player = patch.getOriginal();
-        return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player) && switch (move) {
+        return move.isLeap() && Chasing.isThereOnlyWithFocus(player) || !isOffForTest(player, move) && switch (move) {
             case AIR_LARIAT -> PowerhouseForms.jumpsOntoAHead(player);
             // In the Zone these four are another move without Focus as well, so it has to be known from the start which of the two he wants.
             case FLYING_KICK, DROPKICK -> ZoneForm.changes(patch, move);
@@ -70,26 +70,31 @@ public final class Strengthened {
 
     /** For the book: does this special become something else with Focus? Every other one keeps the late second impact. Any side may ask. */
     public static boolean changes(SpecialMove asked) {
-        // A stance is its answer: the blows it goes over into have the form.
-        SpecialMove move = asked.strikesAs();
-        return switch (move) {
-            // These two have no form for it: the lariat becomes the leap onto a head ({@link #becomes}), and the leaps follow each other ({@link LeapsGoOn}).
-            case AIR_LARIAT, CHASE_FORWARD -> true;
-            default -> BaseForms.of(move).or(() -> BrawlerForms.of(move)).or(() -> PowerhouseForms.of(new SpecialCast(move, SpecialCast.Part.MOVE)))
-                .or(() -> TricksterForms.of(move)).isPresent();
-        };
+        return SpecialCard.of(asked).turnsWithFocus();
     }
 
     /** The special begins, and whether it has energy is known. */
     static void begins(ServerPlayerPatch patch, SpecialCast cast) {
         ServerPlayer player = patch.getOriginal();
         LatePress.begins(player, cast);
-        cast.everyLatePressCostsMore = WhenFocusCounts.isOffForTest(player);
-        cast.form = cast.move == null ? null : ofTheZone(patch, cast).or(() -> isOffForTest(player) ? Optional.empty() : withFocus(player, cast)).orElse(null);
+        cast.form = cast.move == null ? null : ofTheZone(patch, cast).or(() -> isOffForTest(player, cast.move) ? Optional.empty() : withFocus(player, cast)).orElse(null);
         if (cast.form != null) {
             cast.form.on = cast.withEnergy;
-            cast.form.takesOver(patch, cast);
+            if (cast.withEnergy && isTooDear(player, cast)) {
+                cast.form.stepsBack = true;
+            } else {
+                cast.form.takesOver(patch, cast);
+            }
         }
+    }
+
+    /** The Focus has the one cell of a late second impact and not the cells of the new part: he is told so, and the special looks as it does without. */
+    private static boolean isTooDear(ServerPlayer player, SpecialCast cast) {
+        if (leavesItToTheBlackFlash(player, cast) || !SpecialCharge.tellsOfTooLittle(player, SpecialCharge.needed(player, cast), 0.0F)) {
+            return false;
+        }
+        cast.saidTooLittle = true;
+        return true;
     }
 
     /** The ordinary special is another one in the Zone. With Focus, and also when that is only on its way, it is the strengthened one of everywhere. */
@@ -98,12 +103,17 @@ public final class Strengthened {
     }
 
     private static Optional<StrengthenedForm> withFocus(ServerPlayer player, SpecialCast cast) {
-        return BaseForms.of(cast.move).or(() -> BrawlerForms.of(player, cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move));
+        return BaseForms.of(cast.move).or(() -> BrawlerForms.of(cast.move)).or(() -> PowerhouseForms.of(cast)).or(() -> TricksterForms.of(player, cast.move));
     }
 
     /** For {@code dev/testui/TestSwitch}: the specials of this tester get no new part with Focus. */
     public static boolean isOffForTest(ServerPlayer player) {
         return OFF_FOR_TEST.has(player);
+    }
+
+    /** That, or the form with Focus of this one special is taken away ({@link SpecialForms}). */
+    private static boolean isOffForTest(ServerPlayer player, SpecialMove move) {
+        return isOffForTest(player) || SpecialForms.isOff(player, move, SpecialCard.Form.WITH_FOCUS);
     }
 
     public static void toggleForTest(ServerPlayer player) {
@@ -136,7 +146,7 @@ public final class Strengthened {
 
     /** The gauge is full, and this move delivers the Black Flash: only its energy is asked for now. */
     static boolean wouldBeABlackFlash(ServerPlayer player, SpecialCast cast) {
-        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
+        return cast.move != null && cast.move != SpecialMove.CHASE_OFF && !SpecialForms.isOff(player, cast.move, SpecialCard.Form.BLACK_FLASH) && FlashGauge.isLockedBeforeThisBlow(player) && !Zone.isFull(player)
             && SorceryPlayers.fightingStyleInUse(player).filter(style -> FlashMove.canDeliver(cast.move, style)).isPresent();
     }
 
@@ -147,7 +157,7 @@ public final class Strengthened {
      * ({@link #makesTheSecondHookABlackFlash}). The long rush is there only because of its energy.
      */
     static boolean hasEnergyForABlackFlash(ServerPlayer player, SpecialCast cast) {
-        return BlackFlash.comesWithoutFocusForTest(player) || cast.answersACaughtBlow || cast.form != null && cast.form.isABlackFlashWithoutFocus() || cast.move != null && cast.move.waitsForABlow() || cast.withEnergy && (cast.part == SpecialCast.Part.RUSH || !cast.energyCameAfterTheBlow);
+        return cast.answersACaughtBlow || cast.form != null && cast.form.isABlackFlashWithoutFocus() || cast.move != null && cast.move.waitsForABlow() || cast.withEnergy && (cast.part == SpecialCast.Part.RUSH || !cast.energyCameAfterTheBlow);
     }
 
     /**
@@ -155,7 +165,7 @@ public final class Strengthened {
      * follow-up alone). He has seen the first one land by then, so unlike every other Black Flash this one takes its Focus.
      */
     static boolean makesTheSecondHookABlackFlash(ServerPlayer player, SpecialCast cast) {
-        return cast.move == SpecialMove.LIVER_BLOW && !BlackFlash.isSecondHookOffForTest(player) && wouldBeABlackFlash(player, cast);
+        return cast.move == SpecialMove.LIVER_BLOW && wouldBeABlackFlash(player, cast);
     }
 
     /** The same just before a blow takes this one's health: is the new part of any use against him? If not, the form steps back here. */
@@ -169,6 +179,11 @@ public final class Strengthened {
             cast.form.stepsBack = true;
         }
         return carriesTheEnergy(player, cast);
+    }
+
+    /** See {@link StrengthenedForm#goesThroughAGuard}. A Black Flash takes no Focus, so it gets nothing of this either. */
+    static boolean goesThroughAGuard(ServerPlayer player, SpecialCast cast, SpecialHit hit) {
+        return cast.form != null && cast.form.on && cast.form.goesThroughAGuard(hit) && !leavesItToTheBlackFlash(player, cast);
     }
 
     /** Blocks by which the splash of a blow on the floor reaches further. See {@link StrengthenedForm#widens}. */
@@ -277,7 +292,7 @@ public final class Strengthened {
             WhenFocusCounts.refuses(player, cast);
         } else if (answer.told() == Told.TOO_LITTLE_FOCUS) {
             if (LatePress.isRefused(player, cast)) {
-                float needed = cast.form == null || isBeforeItsBlow(cast, time) ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast);
+                float needed = cast.form == null || isBeforeItsBlow(cast, time) ? SpecialCharge.needed(player, cast) : cast.form.needs(player, cast, true);
                 cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, needed, cast.focusGained);
             }
         } else if (LatePress.isForTheNextLeapToo(player, cast)) {
@@ -303,6 +318,7 @@ public final class Strengthened {
         }
         boolean turns = answer.comes() != Comes.A_LATE_IMPACT && takesAPressNow(patch, cast, time, 0);
         cast.withEnergy = true;
+        SpecialMoves.focusPaysAfterAll(player, cast);
         cast.goesOnToo = !cast.askedInTime && LatePress.isForTheNextLeapToo(player, cast);
         if (turns) {
             cast.form.on = true;
@@ -320,7 +336,7 @@ public final class Strengthened {
             cast.form.stepsBack = true;
         }
         if (answer.told() == Told.TOO_LITTLE_FOCUS) {
-            cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast), cast.focusGained);
+            cast.saidTooLittle |= SpecialCharge.tellsOfTooLittle(player, cast.form.needs(player, cast, false), cast.focusGained);
         }
     }
 
@@ -348,7 +364,7 @@ public final class Strengthened {
         boolean before = isBeforeTheLastBlow(cast, cast.form.waitsAfterTheBlow() ? time : time + comesIn * TICK);
         ServerPlayer player = patch.getOriginal();
         if (!before && cast.form.landedAt != StrengthenedRules.NEVER && !cast.form.endsByItself()
-                && !StrengthenedRules.isInTime(cast.form.whenItComes(player), cast.form.landedAt, WhenFocusCounts.lateSeconds(player, cast))) {
+                && !StrengthenedRules.isInTime(cast.form.whenItComes(player), cast.form.landedAt, WhenFocusCounts.lateSeconds(cast))) {
             return false;
         }
         return cast.part != SpecialCast.Part.OVER && (cast.form.comesBesideABlackFlash() || !leavesItToTheBlackFlash(player, cast))
@@ -391,9 +407,6 @@ public final class Strengthened {
             return stillCounts ? FocusCue.TAKEN : FocusCue.NONE;
         }
         boolean isComing = cast.focusComesIn != SpecialCast.NOT_CALLED;
-        if (!isComing && LatePress.isOffForTest(player)) {
-            return FocusCue.NONE;
-        }
         Answer answer = isComing ? PressFacts.ofTheOneOnItsWay(patch, cast, time, cast.focusComesIn)
             : PressFacts.ofAPressNow(patch, cast, time, SorceryConfig.STRENGTHENED.focusComesTicks());
         return FocusCue.of(answer.comes().isEnergy(), isComing, true);

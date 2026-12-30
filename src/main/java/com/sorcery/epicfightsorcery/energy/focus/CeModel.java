@@ -100,7 +100,12 @@ public final class CeModel {
      * a one-time gift that a single charged hit would use up for ever.
      */
     public static float reserveOf(boolean sorcerer, boolean relicEaten, CeTuning tuning) {
-        return (sorcerer || relicEaten) ? Math.max(0.0F, tuning.reserve()) : 0.0F;
+        return reserveOf(sorcerer, relicEaten, tuning.reserveShare(), tuning);
+    }
+
+    /** The same for somebody whose reserve is another share of the pool, as with the vow of the Still Core. */
+    public static float reserveOf(boolean sorcerer, boolean relicEaten, float share, CeTuning tuning) {
+        return (sorcerer || relicEaten) ? shareOf(share, tuning) : 0.0F;
     }
 
     /**
@@ -127,7 +132,7 @@ public final class CeModel {
      * there, cursed energy comes from the fight alone.
      * <p>
      * It has two speeds. Below the reserve the pool comes back
-     * fast, so a fight never starts empty for long. From the reserve up to the capacity it comes
+     * fast, by a share of the full pool, so that a big one is ready as soon as a small one, and a fight never starts empty for long. From the reserve up to the capacity it comes
      * back much slower, so that running from a fight, or waiting before one, to fill the pool is
      * not worth the time. A step that crosses the reserve uses each speed for its part.
      */
@@ -137,7 +142,7 @@ public final class CeModel {
         }
         float slow = atLeastZero(tuning.regenPerSecond());
         // The fast part is never slower than the slow part, whatever the config says.
-        float fast = Math.max(slow, atLeastZero(tuning.fastRegenPerSecond()));
+        float fast = Math.max(slow, shareOf(tuning.fastRegenShare(), tuning));
         float seconds = ticks / (float) CeTuning.TICKS_PER_SECOND;
         float result = cursedEnergy;
 
@@ -166,9 +171,35 @@ public final class CeModel {
     /** No payment yet: the value {@link #refillPaused} reads as "never". */
     public static final long NEVER_PAID = -1L;
 
-    /** A price given as a share of the full pool, in points: a third of 100 is 33. */
-    public static float priceOf(float shareOfCapacity, CeTuning tuning) {
+    /** A share of the full pool, in points: a third of 100 is 33. */
+    public static float shareOf(float shareOfCapacity, CeTuning tuning) {
         return atLeastZero(shareOfCapacity) * atLeastZero(tuning.capacity());
+    }
+
+    /** What a skill costs in points, with this pool and in this balance profile. */
+    public static float priceOf(CeCost cost, CeTuning tuning) {
+        return (atLeastZero(cost.points()) + shareOf(cost.shareOfCapacity(), tuning)) * atLeastZero(tuning.skillPriceFactor());
+    }
+
+    /** A price or a gain of somebody with a vow: so many times as much. */
+    public static float underAVow(float amount, float times) {
+        return atLeastZero(amount) * atLeastZero(times);
+    }
+
+    /**
+     * What somebody can pay who also pays with his blood.
+     *
+     * @param inBar           the cursed energy he has
+     * @param health          the health he may give
+     * @param energyPerHealth what one point of health is worth
+     */
+    public static float withBlood(float inBar, float health, float energyPerHealth) {
+        return atLeastZero(inBar) + atLeastZero(health) * atLeastZero(energyPerHealth);
+    }
+
+    /** The health a price takes: only for the part of it that the bar does not hold. */
+    public static float bloodFor(float price, float inBar, float energyPerHealth) {
+        return energyPerHealth > 0.0F ? atLeastZero(price - atLeastZero(inBar)) / energyPerHealth : 0.0F;
     }
 
     /** What is left of the pool once this price is taken. Never below 0; {@link #canPay} is asked first. */
@@ -180,20 +211,19 @@ public final class CeModel {
      * What is left of a pool that runs down at one speed for everybody (borrowed time, the author: the bar is the
      * clock). Never below 0.
      *
-     * @param sharePerSecond the share of the full pool it loses in a second, 0 to 1
-     * @param ticks          how long it ran
+     * @param perSecond the cursed energy it loses in a second
+     * @param ticks     how long it ran
      */
-    public static float afterRunningDown(float cursedEnergy, float sharePerSecond, int ticks, CeTuning tuning) {
-        return afterPaying(cursedEnergy, priceOf(sharePerSecond, tuning) * Math.max(0, ticks) / CeTuning.TICKS_PER_SECOND);
+    public static float afterRunningDown(float cursedEnergy, float perSecond, int ticks) {
+        return afterPaying(cursedEnergy, atLeastZero(perSecond) * Math.max(0, ticks) / CeTuning.TICKS_PER_SECOND);
     }
 
     /** For how many ticks such a pool still runs. As long as an int can say when it does not run down at all. */
-    public static int ticksUntilEmpty(float cursedEnergy, float sharePerSecond, CeTuning tuning) {
-        float aSecond = priceOf(sharePerSecond, tuning);
-        if (aSecond <= 0.0F) {
+    public static int ticksUntilEmpty(float cursedEnergy, float perSecond) {
+        if (!(perSecond > 0.0F)) {
             return Integer.MAX_VALUE;
         }
-        return (int) Math.ceil(atLeastZero(cursedEnergy) * CeTuning.TICKS_PER_SECOND / aSecond);
+        return (int) Math.ceil(atLeastZero(cursedEnergy) * CeTuning.TICKS_PER_SECOND / perSecond);
     }
 
     /** Is there enough for this price? Nothing is sold on credit: whoever has too little pays nothing and gets nothing. */
@@ -233,16 +263,20 @@ public final class CeModel {
     }
 
     /** One tick of a Focus that is not being charged: it leaks slowly and never drops below empty. */
-    public static float leakTick(float focus, CeTuning tuning) {
-        return leak(focus, 1, tuning);
+    public static float leakTick(float focus, int cells, CeTuning tuning) {
+        return leak(focus, 1, cells, tuning);
     }
 
-    /** The same leak over several ticks in one step. The game calls it once a second with {@code ticks = 20}. */
-    public static float leak(float focus, int ticks, CeTuning tuning) {
+    /**
+     * The same leak over several ticks in one step. The game calls it once a second with {@code ticks = 20}.
+     *
+     * @param cells how many cells a full Focus has at the player's step: the leak is given in cells, the Focus is a share
+     */
+    public static float leak(float focus, int ticks, int cells, CeTuning tuning) {
         if (ticks <= 0) {
             return focus;
         }
-        return Math.max(0.0F, focus - perTick(tuning.focusLeakPerSecond()) * ticks);
+        return Math.max(0.0F, focus - perTick(tuning.focusLeakCellsPerSecond()) * ticks / Math.max(1, cells));
     }
 
     /**
@@ -254,13 +288,14 @@ public final class CeModel {
      * @param ticksSinceCharged how many ticks ago the Focus last grew, counted at the end of this step
      * @param ticks             how many ticks this step covers; the game calls it once a second with 20
      * @param holdTicks         {@code focus.holdSeconds} in ticks; 0 or less means the leak starts at once
+     * @param cells             how many cells a full Focus has at the player's step
      */
-    public static float leakAfterHold(float focus, long ticksSinceCharged, int ticks, int holdTicks, CeTuning tuning) {
+    public static float leakAfterHold(float focus, long ticksSinceCharged, int ticks, int holdTicks, int cells, CeTuning tuning) {
         long afterHold = ticksSinceCharged - Math.max(0, holdTicks);
         if (afterHold <= 0L) {
             return focus;
         }
-        return leak(focus, (int) Math.min(ticks, afterHold), tuning);
+        return leak(focus, (int) Math.min(ticks, afterHold), cells, tuning);
     }
 
     /**

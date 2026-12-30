@@ -5,9 +5,12 @@ import static com.sorcery.epicfightsorcery.core.text.NumberText.inSeconds;
 import static com.sorcery.epicfightsorcery.core.text.NumberText.oneDecimal;
 import static com.sorcery.epicfightsorcery.core.text.NumberText.twoDecimals;
 
+import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.rules.FightVerdict;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -15,6 +18,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.CeTuning;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.HitReport;
 import com.sorcery.epicfightsorcery.progress.awakening.Reinforcement;
@@ -97,14 +101,16 @@ final class CoreTestPanelRows {
             inCombat = "yes, " + oneDecimal(inSeconds(CombatTracker.lingerTicksLeft(player))) + " s left";
         }
         panel.section("Cursed energy")
-            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.ENERGY.capacity.get().floatValue()))
-            .row("Reserve", oneDecimal(CeModel.reserveOf(true, data.hasEatenRelic(), tuning)))
+            .fightRow("CE", oneDecimal(data.getCursedEnergy()) + " / " + oneDecimal(SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY)))
+            .row("Reserve", oneDecimal(CursedEnergy.reserveOf(player)))
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
             .fightRow("In combat", inCombat)
-            // One profile for the whole world; these two numbers come from it.
+            // One profile for the whole world; these numbers come from it.
             .row("Balance profile", SorceryConfig.BALANCE.profile().id() + ": CE x" + twoDecimals(tuning.gainPerDamageDealt())
-                + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken");
+                + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken")
+            .row("Fist at this step", "x" + twoDecimals(SorceryConfig.BALANCE.punchFactor(data.getStyleStep())) + ": a plain punch takes "
+                + twoDecimals(SorceryConfig.BALANCE.plainPunch(data.getFightingStyle(), data.getStyleStep())));
     }
 
     private static void focus(ServerPlayer player, TestPanel.Builder panel) {
@@ -119,6 +125,8 @@ final class CoreTestPanelRows {
         };
         panel.section("Focus")
             .fightRow("Focus", percent(data.getFocus()))
+            .fightRow("Focus cells", oneDecimal(StyleLadderRules.cellsOf(data.getStyleStep(), data.getFocus(), SorceryConfig.DIVERGENT.styleLadderTuning()))
+                + " of " + StyleLadderRules.cells(data.getStyleStep(), SorceryConfig.DIVERGENT.styleLadderTuning()))
             .fightRow("Focus holds for", focusHold(player, data))
             // Decides what a blow with energy does: a fist sends a second impact, a weapon hits harder itself.
             .row("The hand counts as", hand)
@@ -177,6 +185,7 @@ final class CoreTestPanelRows {
         // getAttackSpeed asks Epic Fight's listeners for their modifiers, as every swing does. It changes nothing.
         panel.row("Battle mode", patch.isEpicFightMode() ? "on" : "off")
             .row("Stamina", oneDecimal(patch.getStamina()) + " / " + oneDecimal(patch.getMaxStamina()))
+            .row("Max stamina", oneDecimal(patch.getMaxStamina()) + ", " + oneDecimal((float) Stamina.fromTheStep(player)) + " of it from the step and the profile")
             .row("Attack speed", twoDecimals(patch.getAttackSpeed(InteractionHand.MAIN_HAND)) + " per second");
     }
 
@@ -192,7 +201,6 @@ final class CoreTestPanelRows {
             }
         }
         panel.section("Hidden meters")
-            .row("Spark", percent(data.getSpark()))
             .row("Combat minutes", minutes.isEmpty() ? "none yet" : String.join(", ", minutes));
     }
 

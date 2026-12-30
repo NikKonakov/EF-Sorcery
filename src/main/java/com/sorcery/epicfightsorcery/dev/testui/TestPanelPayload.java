@@ -1,9 +1,12 @@
 package com.sorcery.epicfightsorcery.dev.testui;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,8 +32,10 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(snapshot.on());
-        buffer.writeVarLong(snapshot.switches());
-        buffer.writeVarLong(snapshot.changed());
+        writeSwitches(buffer, snapshot.switches());
+        writeSwitches(buffer, snapshot.changed());
+        buffer.writeVarInt(snapshot.formsOff().size());
+        snapshot.formsOff().forEach(word -> buffer.writeUtf(word, TestPanel.MAX_TEXT));
         buffer.writeVarInt(snapshot.sections().size());
         for (TestPanel.Section section : snapshot.sections()) {
             buffer.writeUtf(section.title(), TestPanel.MAX_TEXT);
@@ -57,8 +62,13 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
 
     private static TestPanelPayload read(FriendlyByteBuf buffer) {
         boolean on = buffer.readBoolean();
-        long switches = buffer.readVarLong();
-        long changed = buffer.readVarLong();
+        Set<TestSwitch> switches = buffer.readEnumSet(TestSwitch.class);
+        Set<TestSwitch> changed = buffer.readEnumSet(TestSwitch.class);
+        int formCount = count(buffer.readVarInt(), SpecialForms.all().size(), "forms");
+        List<String> formsOff = new ArrayList<>(formCount);
+        for (int f = 0; f < formCount; f++) {
+            formsOff.add(buffer.readUtf(TestPanel.MAX_TEXT));
+        }
         int sectionCount = count(buffer.readVarInt(), TestPanel.MAX_SECTIONS_IN_PACKET, "groups");
         List<TestPanel.Section> sections = new ArrayList<>(sectionCount);
         for (int s = 0; s < sectionCount; s++) {
@@ -76,7 +86,7 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
         EnemyState enemy = !buffer.readBoolean() ? null : new EnemyState(buffer.readUtf(TestPanel.MAX_TEXT),
             buffer.readEnum(EnemyState.Kind.class), buffer.readVarInt(), buffer.readEnum(EnemyState.Kind.class), buffer.readVarInt(),
             buffer.readFloat(), buffer.readFloat(), buffer.readBoolean());
-        return new TestPanelPayload(new TestPanel.Snapshot(on, sections, switches, changed, enemy));
+        return new TestPanelPayload(new TestPanel.Snapshot(on, sections, switches, changed, formsOff, enemy));
     }
 
     /** A count from the wire that is outside what the writer can send means a broken packet. */
@@ -90,5 +100,11 @@ public record TestPanelPayload(TestPanel.Snapshot snapshot) implements CustomPac
     @Override
     public Type<TestPanelPayload> type() {
         return TYPE;
+    }
+
+    private static void writeSwitches(FriendlyByteBuf buffer, Set<TestSwitch> switches) {
+        EnumSet<TestSwitch> those = EnumSet.noneOf(TestSwitch.class);
+        those.addAll(switches);
+        buffer.writeEnumSet(those, TestSwitch.class);
     }
 }

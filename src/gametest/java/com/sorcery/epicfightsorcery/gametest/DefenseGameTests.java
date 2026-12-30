@@ -11,7 +11,6 @@ import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodgeLimit;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodgeRules;
 import com.sorcery.epicfightsorcery.combat.defense.PerfectDodges;
-import com.sorcery.epicfightsorcery.combat.defense.SideDodges;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.combat.fist.FightingStyleEffects;
@@ -39,7 +38,7 @@ import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
-import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
@@ -607,18 +606,19 @@ public final class DefenseGameTests {
 
     /**
      * With the skill key on and enough in the bar the Zone is an Outburst: it takes its price once, reaches past the
-     * plain Zone's edge, throws whoever it meets on his back and away from him, and rests for its own, longer time. With too little energy,
+     * plain Zone's edge, hurts with the energy in it too, throws whoever it meets on his back and away from him, and rests for its own, longer time. With too little energy,
      * or with the key up, the plain Zone comes and the bar keeps what it has.
      */
     @GameTest(template = "empty")
     public static void withEnergyTheZoneIsAnOutburst(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.OUTBURST.price() * full;
+        float price = EnergySkill.OUTBURST.price();
         int plainRest = Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
         // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
         boolean[][] cases = {{true, true}, {true, false}, {false, true}};
         for (FightingStyle style : FightingStyle.values()) {
+            float lostToTheOutburst = 0.0F;
             for (boolean[] which : cases) {
                 boolean keyOn = which[0];
                 boolean outburst = which[0] && which[1];
@@ -647,13 +647,20 @@ public final class DefenseGameTests {
                 boolean reached = beyond.getHealth() < TOUGH;
                 boolean shown = wasShown(FxMoment.OUTBURST, shownBefore) && SpecialFx.lastSent().targets().containsAll(List.of(near.getId(), beyond.getId()));
                 boolean away = near.getDeltaMovement().dot(near.position().subtract(player.position())) > 0.05;
-                boolean right = begins && landsAfter <= 8 && away && shown == outburst && (outburst
+                // The blow is the Zone's and the energy hurts on top: a plain Zone takes less by about that much (a zombie's skin is armor).
+                float lost = TOUGH - near.getHealth();
+                if (outburst) {
+                    lostToTheOutburst = lost;
+                }
+                boolean energy = outburst || lostToTheOutburst - lost > 2.0F;
+                boolean right = begins && landsAfter <= 8 && away && shown == outburst && energy && (outburst
                     ? Math.abs(paid - price) < 0.01F && reached && down && rest > plainRest
                     : paid == 0.0F && !reached && !down && rest <= plainRest);
                 if (!right) {
                     wrong.add(style.id() + ", key " + (keyOn ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": begins " + begins
                         + ", lands after " + landsAfter + " ticks, paid " + paid + " of " + price + ", reaches 3.3 blocks " + reached + ", on his back " + down
-                        + ", slides away " + away + ", the ring is shown " + shown + ", rests " + rest + " ticks (plain " + plainRest + ")");
+                        + ", slides away " + away + ", takes " + lost + " of his health (the Outburst " + lostToTheOutburst + ")"
+                        + ", the ring is shown " + shown + ", rests " + rest + " ticks (plain " + plainRest + ")");
                 }
                 SkillKey.setHeld(player, false);
                 near.discard();
@@ -682,21 +689,22 @@ public final class DefenseGameTests {
         Vec3 beyondTheZone = player.position().add(0.0, 0.0, 3.3);
         server.setPvpAllowed(true);
         rival.setPos(near);
-        boolean plain = GuardZone.met(player, 0.0F, false).contains(rival);
-        boolean atHand = GuardZone.met(player, 0.0F, true).contains(rival);
+        Optional<OutburstForm> energy = Optional.of(OutburstForm.OUTBURST);
+        boolean plain = GuardZone.met(player, 0.0F, Optional.empty()).contains(rival);
+        boolean atHand = GuardZone.met(player, 0.0F, energy).contains(rival);
         rival.setPos(beyondTheZone);
-        boolean plainFar = GuardZone.met(player, 0.0F, false).contains(rival);
-        boolean far = GuardZone.met(player, 0.0F, true).contains(rival);
+        boolean plainFar = GuardZone.met(player, 0.0F, Optional.empty()).contains(rival);
+        boolean far = GuardZone.met(player, 0.0F, energy).contains(rival);
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
         zombie.setPos(near);
-        List<LivingEntity> both = GuardZone.met(player, 0.0F, true);
+        List<LivingEntity> both = GuardZone.met(player, 0.0F, energy);
         boolean besideAnEnemy = both.contains(rival) && both.contains(zombie);
         zombie.discard();
-        rival.setPos(player.position().add(0.0, 0.0, Outburst.reach() + 1.0));
-        boolean outOfReach = GuardZone.met(player, 0.0F, true).contains(rival);
+        rival.setPos(player.position().add(0.0, 0.0, OutburstForm.OUTBURST.reach() + 1.0));
+        boolean outOfReach = GuardZone.met(player, 0.0F, energy).contains(rival);
         rival.setPos(near);
         server.setPvpAllowed(false);
-        boolean inPeace = GuardZone.met(player, 0.0F, true).contains(rival);
+        boolean inPeace = GuardZone.met(player, 0.0F, energy).contains(rival);
         server.setPvpAllowed(before);
         helper.assertTrue(plain && atHand && !plainFar && far && besideAnEnemy && !outOfReach && !inPeace, "another player is met: by the Zone " + plain + ", by an Outburst " + atHand
             + "; 3.3 blocks away by the Zone " + plainFar + ", by an Outburst " + far + ", beside an enemy " + besideAnEnemy + "; out of its reach " + outOfReach + ", with fights between players off " + inPeace);
@@ -711,21 +719,20 @@ public final class DefenseGameTests {
 
     /**
      * Thorns: with the skill key on, a blow the guard stops gives a quarter of itself back to whoever struck, for a
-     * small price. He is hurt and nothing else: he stands where he stood and does not stagger. With the key up, or with an empty bar,
-     * nothing goes back and nothing is paid. A shot gives nothing back to the shooter, and the thorns never take the last health.
+     * small price. He flinches and stands where he stood. With the key up, or with an empty bar,
+     * nothing goes back and nothing is paid. A shot gives nothing back to the shooter, and the thorns of a plain block never take the last health.
      */
     @GameTest(template = "empty")
     public static void theRaisedGuardHasThorns(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.THORNS.price() * full;
+        float price = EnergySkill.THORNS.price();
         float back = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue();
         // The key up with a full bar, which is the plain block; then the key on with a full bar and with an empty one.
         boolean[][] cases = {{false, true}, {true, true}, {true, false}};
         for (FightingStyle style : FightingStyle.values()) {
-            // What a plain block does to whoever struck: he is held for a moment. The thorns must add nothing to it.
+            // What a plain block does to whoever struck: he is held for a moment. The thorns must not move him.
             Vec3 plainMotion = null;
-            boolean plainStun = false;
             for (boolean[] which : cases) {
                 boolean thorns = which[0] && which[1];
                 ServerPlayerPatch patch = fighter(helper, "sorcery_thorns", style);
@@ -746,15 +753,15 @@ public final class DefenseGameTests {
                 float lost = TOUGH - zombie.getHealth();
                 if (plainMotion == null) {
                     plainMotion = zombie.getDeltaMovement();
-                    plainStun = TrainingDummy.isStunned(zombie);
                 }
-                boolean stands = zombie.getDeltaMovement().distanceTo(plainMotion) < 0.001 && TrainingDummy.isStunned(zombie) == plainStun;
-                boolean right = blocked && stands && shown == thorns && (thorns
+                boolean stands = zombie.getDeltaMovement().distanceTo(plainMotion) < 0.001;
+                boolean flinches = !thorns || TrainingDummy.isStunned(zombie);
+                boolean right = blocked && stands && flinches && shown == thorns && (thorns
                     ? Math.abs(lost - back) < 0.01F && Math.abs(paid - price) < 0.01F
                     : lost == 0.0F && paid == 0.0F);
                 if (!right) {
                     wrong.add(style.id() + ", key " + (which[0] ? "on" : "up") + ", bar " + (which[1] ? "full" : "empty") + ": blocked " + blocked
-                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands + ", they are shown " + shown);
+                        + ", the zombie lost " + lost + " (thorns give " + back + "), paid " + paid + " of " + price + ", stands as after a plain block " + stands + ", flinches " + flinches + ", they are shown " + shown);
                 }
                 SkillKey.setHeld(player, false);
                 zombie.discard();
@@ -781,6 +788,13 @@ public final class DefenseGameTests {
         blow(patch, weak);
         helper.assertTrue(weak.isAlive() && weak.getHealth() == 1.0F && SorceryPlayers.get(player).getCursedEnergy() == full,
             "the thorns took the last health of a zombie, or were paid for nothing: health " + weak.getHealth());
+        // A parry gives back more, and that may kill. A guard raised again at once has no window, so he forgets the last one.
+        player.removeData(SorceryAttachments.PARRY_TIMER);
+        SorceryPlayers.get(player).setCursedEnergy(full);
+        CeGuardGameTests.raiseGuard(helper, player);
+        blow(patch, weak);
+        helper.assertTrue(CeGuardGameTests.lastVerdict(player) == ParryTimer.Verdict.PARRIED && !weak.isAlive(),
+            "a parry with thorns left a zombie alive that had one point of health: " + weak.getHealth() + ", " + CeGuardGameTests.lastVerdict(player));
         SkillKey.setHeld(player, false);
         weak.discard();
         leave(patch);
@@ -1269,7 +1283,7 @@ public final class DefenseGameTests {
         }
     }
 
-    private static AttackResult.ResultType blow(ServerPlayerPatch patch, Mob zombie) {
+    static AttackResult.ResultType blow(ServerPlayerPatch patch, Mob zombie) {
         return patch.tryHurt(patch.getOriginal().damageSources().mobAttack(zombie), 3.0F).resultType;
     }
 
@@ -1314,7 +1328,7 @@ public final class DefenseGameTests {
         return toughMob(helper, EntityType.ZOMBIE, 0.0, ahead);
     }
 
-    private static Mob toughMob(GameTestHelper helper, EntityType<? extends Mob> type, double toTheLeft, double ahead) {
+    static Mob toughMob(GameTestHelper helper, EntityType<? extends Mob> type, double toTheLeft, double ahead) {
         Mob mob = SpecialMoveGameTests.put(helper, type, ahead);
         mob.setPos(mob.position().add(toTheLeft, 0.0, 0.0));
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TOUGH);
@@ -1523,9 +1537,9 @@ public final class DefenseGameTests {
     public static void aParryWithEnergyLeadsTheBlowIntoTheEnemyBeside(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.REDIRECT.price() * full;
+        float price = EnergySkill.REDIRECT.price();
         int lasts = Math.round(SorceryConfig.ENERGY_SKILLS.redirectSeconds.get().floatValue() * 20.0F);
-        float thornsPrice = EnergySkill.THORNS.price() * full;
+        float thornsPrice = EnergySkill.THORNS.price();
         float thornsBack = 3.0F * SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue() * SorceryConfig.ENERGY_SKILLS.thornsParryFactor.get().floatValue();
         // The key, the bar, somebody beside the attacker.
         boolean[][] cases = {{true, true, true}, {false, true, true}, {true, false, true}, {true, true, false}};
@@ -1625,7 +1639,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheDashIsQuick(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.QUICK_LEGS.price() * full;
+        float price = EnergySkill.CURSED_DASH_FORWARD.price();
         // The key on with a full bar, the key on with an empty bar, the key up with a full bar.
         boolean[][] cases = {{true, true}, {true, false}, {false, true}};
         for (FightingStyle style : FightingStyle.values()) {
@@ -1673,7 +1687,7 @@ public final class DefenseGameTests {
     public static void withEnergyTheDodgeAsideIsOverSoonerAndProtectsAsLong(GameTestHelper helper) {
         List<String> wrong = new ArrayList<>();
         float full = SorceryConfig.ceTuning().capacity();
-        float price = EnergySkill.QUICK_LEGS.price() * full;
+        float price = EnergySkill.CURSED_SIDE_DODGES.price();
         for (FightingStyle style : FightingStyle.values()) {
             for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
                 int[] freeAfter = new int[2];
@@ -1940,7 +1954,8 @@ public final class DefenseGameTests {
                     leave(patch);
                     continue;
                 }
-                float price = patch.getModifiedStaminaConsume(1.5F * SorceryConfig.STYLE.defense(FightingStyle.FOLDING).stamina(second));
+                float price = patch.getModifiedStaminaConsume(SorceryConfig.STYLE.foldingSecondStamina.get().floatValue()
+                    * SorceryConfig.STYLE.defense(FightingStyle.FOLDING).stamina(second));
                 if (Math.abs(before - patch.getStamina() - price) > 0.01F) {
                     wrong.add(what + " cost " + (before - patch.getStamina()) + " and not " + price);
                 }
@@ -2003,8 +2018,7 @@ public final class DefenseGameTests {
 
     /**
      * Step-in has two dodges, the second only aside, and the dash beside them: "forward and aside" then goes straight aside, and back is not let
-     * through. The marks of his stamina bar are told how many are left. Both go straight to the side; with the switch of the test menu off
-     * back comes second too, and the one aside goes forward as well.
+     * through. The marks of his stamina bar are told how many are left. Both go straight to the side.
      */
     @GameTest(template = "empty")
     public static void stepInHasTwoDodges(GameTestHelper helper) {
@@ -2029,25 +2043,6 @@ public final class DefenseGameTests {
         }
         smallFloor(patch.getOriginal(), false);
         leave(patch);
-        for (boolean asBefore : new boolean[] {false, true}) {
-            ServerPlayerPatch other = fighter(helper, "sorcery_defense_two_aside", FightingStyle.STEP_IN);
-            if (SideDodges.isOffForTest(other.getOriginal()) != asBefore) {
-                SideDodges.toggleForTest(other.getOriginal());
-            }
-            boolean aside = dodgeKey(other, DefenseMove.LEFT);
-            boolean drawn = plays(other, asBefore ? SorceryDefense.asideAndAhead(DefenseMove.LEFT) : SorceryDefense.of(FightingStyle.STEP_IN).step(DefenseMove.LEFT));
-            other.setStamina(other.getMaxStamina());
-            other.playAnimationInstantly(Animations.EMPTY_ANIMATION);
-            other.preTick();
-            boolean back = dodgeKey(other, DefenseMove.BACK);
-            if (SideDodges.isOffForTest(other.getOriginal())) {
-                SideDodges.toggleForTest(other.getOriginal());
-            }
-            leave(other);
-            if (!aside || !drawn || back != asBefore) {
-                wrong.add("as before " + asBefore + ": aside " + aside + ", its own clip " + drawn + ", then back " + back);
-            }
-        }
         for (FightingStyle style : FightingStyle.values()) {
             for (DefenseMove move : List.of(DefenseMove.LEFT, DefenseMove.RIGHT)) {
                 DefenseStep step = SorceryDefense.of(style).step(move).get();

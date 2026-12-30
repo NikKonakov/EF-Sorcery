@@ -2,12 +2,14 @@ package com.sorcery.epicfightsorcery.client.hud;
 
 import com.sorcery.epicfightsorcery.client.ui.ArrangeScreen;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusSigns;
+import com.sorcery.epicfightsorcery.energy.vow.StillCore;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.lang.ref.WeakReference;
 import net.minecraft.Util;
@@ -71,7 +73,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         FocusSigns signs = player.getData(SorceryAttachments.FOCUS_SIGNS);
         FocusBlows blows = configReady ? blows(player, view) : FocusBlows.NONE;
         EnergyMotion.Now motion = MOTION.update(view.focus(), millis);
-        float pool = CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F);
+        float pool = CeHudLayout.fraction(view.cursedEnergy(), configReady ? SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY) : 0.0F);
         float effort = EFFORT.update(motion, view.focus(), pool, millis);
         if (signs.isDoubledNews(millis)) {
             // A doubled piece flashes longer than a plain one: the display stays bright as while the Focus grows.
@@ -79,8 +81,8 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         }
         return new EnergyStatus(
             view.cursedEnergy(),
-            configReady ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F,
-            configReady ? SorceryConfig.ENERGY.reserve.get().floatValue() : 0.0F,
+            configReady ? SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY) : 0.0F,
+            configReady ? CeModel.shareOf(StillCore.reserveShare(player), SorceryConfig.ceTuning()) : 0.0F,
             view.focus(),
             blows,
             motion,
@@ -116,7 +118,7 @@ public record EnergyStatus(float energy, float capacity, float reserve, float fo
         float strength = CeModel.armorStrength(player.getArmorValue(), SorceryConfig.ceTuning());
         CeModel.Carrier carrier = FocusCharge.carrierOf(player.getMainHandItem());
         if (carrier != CeModel.Carrier.FIST) {
-            return FocusBlows.ofWeapon(view.focus(), strength, carrier,
+            return FocusBlows.ofWeapon(view.styleStep(), view.focus(), strength, carrier,
                 SorceryConfig.ceTuning(), SorceryConfig.weaponTuning(), SorceryConfig.divergentTuning());
         }
         // In the Zone an ordinary attack with energy is free, so one is always ready.

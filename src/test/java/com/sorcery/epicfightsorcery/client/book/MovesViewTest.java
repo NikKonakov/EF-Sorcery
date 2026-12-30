@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.book;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.google.gson.JsonObject;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.Strengthened;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class MovesViewTest {
 
     private static List<Section> sections(FightingStyle style, MoveOrder order) {
-        return order.sections(GuideMove.of(style, SpecialHit::breaksBlockByDefault));
+        return order.sections(GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault));
     }
 
     /** Every move with the heading it stands under, in the order of the page. */
@@ -68,7 +69,7 @@ class MovesViewTest {
     void theTextsWithFocusFitTheirPlace() throws IOException {
         JsonObject lang = StyleChoiceTextTest.lang();
         for (FightingStyle style : FightingStyle.values()) {
-            for (GuideMove move : GuideMove.of(style, SpecialHit::breaksBlockByDefault)) {
+            for (GuideMove move : GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault)) {
                 if (move.flash()) {
                     assertFits(lang, move.line().nameKey(), MovesView.NAME_WIDTH);
                 }

@@ -27,7 +27,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.combat.special.TurnRound;
-import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.ZoneRoller;
 import com.sorcery.epicfightsorcery.combat.special.ZoneRollerRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
@@ -129,7 +129,7 @@ public final class BracedSpecials {
     static SpecialAnimation groundWave(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.GROUND_WAVE, 0.200F, 0.375F, 0.475F, 0.500F, 0.875F);
         return struck(StruckPicture.UP, new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.GROUND_BLOW), SpecialAims::tearOutTheWave,
-            strike(timing, 0.0F, 0.0F, 0.375F, fist(body().toolR), fist(body().toolL))).untouchable(Untouchable.ALL_OF_IT))
+            strike(timing, 0.0F, 0.0F, 0.375F, fist(body().toolR), fist(body().toolL))).protectedAsOnTheCardOf(SpecialMove.GROUND_BLOW))
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, null);
     }
@@ -162,7 +162,7 @@ public final class BracedSpecials {
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.slidesBackAndStepsIn(new SpecialPaths.OffTheFloor(0.430F, ANSWER_LANDS), 0.700F, 1.10F,
             SorceryConfig.SPECIAL::followUpCatchUp);
         return new SpecialAnimation(STRUCK_BLEND, clip, timing, List.of(SpecialHit.BRACE_ANSWER), null,
-            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT)
+            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).protectedAsOnTheCardOf(SpecialMove.BRACE_ANSWER)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -172,7 +172,7 @@ public final class BracedSpecials {
     static SpecialAnimation elbowStomp(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.goesOn(SpecialPhases.ELBOW_DROP, AirDrop.SINKS_WITH_HIM, 1.735F, 1.760F).down();
         return struck(StruckPicture.at(AirDrop.SINKS_WITH_HIM), new SpecialAnimation(BLEND, clip, timing, List.of(SpecialHit.ELBOW_STOMP), AirDrop::stomps,
-            strike(timing, 0.0F, 0.0F, AirDrop.STANDS_ON_HIM, foot(body().legR), foot(body().legL))).untouchable(Untouchable.UNTIL_THE_NEXT_CLIP))
+            strike(timing, 0.0F, 0.0F, AirDrop.STANDS_ON_HIM, foot(body().legR), foot(body().legL))).protectedAsOnTheCardOf(SpecialMove.ELBOW_DROP))
             .movedBy((self, patch, sheet, before, now) -> AirDrop.jumpsOnHim(self, patch, before, now), timing.next() + 1.0F);
     }
 
@@ -225,10 +225,9 @@ public final class BracedSpecials {
     static SpecialAnimation runsAfter(AnimationAccessor<SpecialAnimation> clip) {
         // The blend only counts when he leaves out the push for the long bound.
         SpecialAnimation run = hammer(clip, RUNNING_BLEND, SpecialPhases.DROPKICK_CHASE, SpecialHit.DROPKICK_CHASE, 0.530F + CHASE_TAKES_LONGER, 0.0F,
-            CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF)).untouchable(Untouchable.ALL_OF_IT);
+            CHASE_TAKES_LONGER, SpecialPaths.runsUpTo(0.960F, HAMMER_STAND_OFF)).protectedAsOnTheCardOf(SpecialMove.DROPKICK);
         run.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD);
-        // Its first pictures come out of the roll, so they are other ones too.
-        return run.endedBefore(SorcerySpecials.DROPKICK_CHASE_BEFORE, 0.0F, 0.0F);
+        return run;
     }
 
     /**
@@ -258,7 +257,7 @@ public final class BracedSpecials {
             strike(timing, 0.0F, timing.strikes(), opens, foot(body().legR), foot(body().legL))
                 .addProperty(AttackPhaseProperty.SWING_SOUND, SorcerySounds.SWING_RUSH.get()));
         kick.addProperty(ActionAnimationProperty.MOVE_VERTICAL, true);
-        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes)).endedBefore(SorcerySpecials.DROPKICK_BEFORE, DROPKICK_MISSED, 0.0F);
+        kick.outOfASprint(charge(SpecialPhases.DROPKICK, 1.05F, 0.955F, opens).keeping(0.85F).braking(brakes));
         kick.addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.staysAtABlackFlash(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
         // The right foot stamps, and he throws himself off it.
         return HitSplash.cracksTheFloor(kick, 0.800F, 0.4, () -> 1.0);
@@ -315,7 +314,7 @@ public final class BracedSpecials {
         float floor = 0.520F;
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.ELBOW_DROP, waitsAt, floor, 0.620F, ELBOW_DROP_ENDS, 1.100F).down().skipping(skips);
         return struck(StruckPicture.DOWN, new SpecialAnimation(blend, clip, timing, List.of(SpecialHit.ELBOW_DROP), SpecialAims::strikeWithElbow,
-            SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL))).untouchable(Untouchable.WHEN_THE_PART_BEFORE_HIT))
+            SpecialPaths.waitsForTheFloor(waitsAt, floor), strike(timing, 0.0F, 0.0F, floor, fist(body().elbowL))).protectedAsOnTheCardOf(SpecialMove.ELBOW_DROP))
             .movedBy((self, patch, sheet, before, now) -> AirDrop.drops(self, patch, before, now), floor + 0.01F);
     }
 }

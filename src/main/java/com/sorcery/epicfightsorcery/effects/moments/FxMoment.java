@@ -33,8 +33,6 @@ public enum FxMoment {
     DODGED_IN_TIME,
     /** The energy of a blow leaves the back of whom it met. The place is his middle; direction, reach and both widths are those of the rule. */
     BURSTS_THROUGH,
-    /** No light blow breaks the player off, for the length of the moment; sent again as long as that goes on, and with 0 when it is over. */
-    STEADY,
     /** The energy key went on for a blow that will really carry energy; heard at the same time. */
     FOCUS_CALLED,
     /** A skill of cursed energy with a wind-up begins; the energy is on its way into the limb. */
@@ -87,5 +85,44 @@ public enum FxMoment {
     /** He drives the first target before him for the length of the moment. */
     DRIVES_AHEAD,
     /** He has waited for a blow, and the first target has struck. The blow is 0 when his body takes it and 1 when it goes past him. */
-    WAS_READY
+    WAS_READY,
+    /** The guard has kept a part of the blow of the first target. */
+    BLOW_KEPT,
+    /** What the guard had kept bursts out ahead: the reach is how far, the end width how wide it is there. */
+    PULSE_BURSTS,
+    /** The first target has struck the guard and is slow from now on. */
+    IS_SLOWED,
+    /** A blow with energy closes round the first target and wears down what he holds against it. */
+    IS_CRUSHED,
+    /** His fist grows beyond his arm and meets the first target. */
+    FIST_GROWS,
+    /** An Implosion pulls the targets to the place; the reach is how far it goes. */
+    PULLED_TOGETHER,
+    /** He breaks free and goes through bodies for a moment: an image of him stays behind. */
+    SLIPS_AWAY,
+    /** A seal in the air behind the first target sends him back; the direction is the way he flew. */
+    SEAL_THROWS_BACK,
+    /** A wall holds the first target for the ticks of the moment; the direction is the way he flew into it. */
+    PINNED_TO_WALL,
+    /** The first target is a shot he has parried: it stops at his arm, the place, and waits at his shoulder for the rest of the moment. */
+    SHOT_KEPT,
+    /** That shot flies off with his blow. It is a new one, the first target, and it starts at the place; the direction is its way. */
+    KEPT_SHOT_GOES,
+    /** A shot that turned round at his arm leaves with these others beside it, all from the place. */
+    SHOT_SCATTERS,
+    /** The player has drawn a ring on the ground: the place is its middle, the reach its edge, and it lies there for the whole moment. */
+    RING_DRAWN,
+    /** That ring has parried something, at the place on its edge; the direction is the way out. From here on it only keeps effects off. */
+    RING_PARRIES,
+    /** A shroud of cursed energy lies round the player for the ticks of the moment; 0 = it is taken back. */
+    SHROUDED,
+    /**
+     * Only for his own game: he senses the targets through walls for the ticks of the moment. The place is the nearest Cursed mob and the reach how far
+     * away it is, 0 when there is none.
+     */
+    SENSES,
+    /** The ground round the place has become a mire that holds enemies, as far as the reach and for the ticks of the moment. */
+    MIRE,
+    /** He leaves an image that enemies go for. The target is the decoy, and the image stands as long as that is there. */
+    LEAVES_AN_IMAGE
 }

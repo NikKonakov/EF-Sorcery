@@ -5,15 +5,20 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.client.CooldownsShown.Cooling;
 import com.sorcery.epicfightsorcery.client.book.CooldownArt;
 import com.sorcery.epicfightsorcery.client.fx.EffectSwitches;
+import com.sorcery.epicfightsorcery.client.ui.ClientSwitch;
 import com.sorcery.epicfightsorcery.client.ui.HudBox;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.defense.ZoneReady;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialIcons;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
+import com.sorcery.epicfightsorcery.combat.special.ZoneForm;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Optional;
@@ -35,11 +40,11 @@ import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
  * <p>
  * A move on cooldown stands behind chains, with the seconds left ({@link SpecialCooldownView}).
  * <p>
- * A special that would be a Black Flash if he pressed now stands in a frame of black and red.
+ * The frame says which special a press gives: it burns in the colour of the Focus for the strengthened one, and it is bitten
+ * for the Zone special ({@link SpecialFrame}).
  * <p>
- * The frame also says which special a press gives: it burns in the colour of the Focus for the strengthened one, and it is bitten
- * for the Zone special ({@link SpecialFrame}). Round the last two runs the black lightning of the edge of the screen: thin for the
- * Zone, thick with white in it for a Black Flash ({@link SlotLightning}).
+ * The slot is also the one place for everything about the Black Flash: how full its gauge is and how long it stays so, which keys
+ * give one, and whether a press now is one ({@link SpecialSeal}, {@link SealStamps}).
  * <p>
  * In the state after a Black Flash the special on the run shows what the Zone makes of it, unless the energy key is on ({@link FlashReady#iconInTheZone}).
  * <p>
@@ -67,13 +72,12 @@ public final class SpecialSlotIcon {
     private static final double FLASH_WHITE = 0.6;
     /** The frame of the window lies so far outside of the icon. */
     private static final int FRAME_OVER = 3;
-    /** The frame around a special that would be a Black Flash if he pressed now. */
-    private static final int FLASH_BLACK = SpecialFrame.FLASH_BLACK;
-    private static final int FLASH_RED = SpecialFrame.FLASH_RED;
     /** For how many ticks the fire of the frame keeps one of its pictures. */
     private static final int FIRE_BEAT = 3;
-    /** The same for the lightning round it: about as often as the one at the edge of the screen. */
-    private static final int LIGHTNING_BEAT = 2;
+
+    /** A tester can take the stamps away to see the slot without them. */
+    public static final ClientSwitch STAMPS = ClientSwitch.of("flashmoves", "Flash moves",
+        "While the gauge of Black Flash is full, and in the Zone, small stamps on the special's slot: the keys with which the special key gives one");
 
     /** The server has begun a special of the player on this screen. */
     public static void begun(SkillContainer slot) {
@@ -105,8 +109,9 @@ public final class SpecialSlotIcon {
         Optional<ZoneReady> zone = slot.isDisabled() ? Optional.empty() : ZoneReady.of(slot.getExecutor(), partialTick);
         FightingStyle style = SpecialPress.styleInHand(slot.getExecutor()).orElse(FightingStyle.DEFAULT);
         int since = slot.getExecutor().getOriginal().tickCount - begunAt;
+        SpecialSeal.Ink ink = inkOf(slot.getExecutor().getOriginal());
         if (zone.isPresent()) {
-            drawZone(graphics, style, zone.get(), since, x - SIGN_OVER, y - SIGN_OVER);
+            drawZone(graphics, style, zone.get(), ink, since, x - SIGN_OVER, y - SIGN_OVER);
             SpecialCooldownView.drawOthers(graphics, style, cooling, x - SIGN_OVER, y - SIGN_OVER);
             return;
         }
@@ -118,34 +123,62 @@ public final class SpecialSlotIcon {
         boolean waits = onSlot.filter(Cooling::waits).isPresent();
         // In the block and after a parry the key is the Zone or the counter, and not this move.
         boolean works = !slot.isDisabled() && !StyleDefense.takesTheSpecialKey(slot.getExecutor()) && SpecialPress.moveNow(slot.getExecutor(), HeldKeys.now()).isPresent();
-        boolean aBlackFlash = works && shown.filter(move -> isABlackFlashNow(slot.getExecutor(), move, style)).isPresent();
+        boolean aBlackFlash = works && shown.filter(move -> FlashReady.comesNow(slot.getExecutor(), move, style)).isPresent();
         // A move that cannot come or rests behind its chains has neither fire nor bites: they would promise it.
         SpecialFrame.Look look = works && !waits && shown.isPresent() ? lookOf(player, shown.get(), aBlackFlash) : SpecialFrame.Look.ORDINARY;
         List<Cooling> others = cooling.stream().filter(one -> !onSlot.filter(one::equals).isPresent()).toList();
-        boolean lightning = EffectSwitches.ONE_LIGHTNING.isOn() && (look == SpecialFrame.Look.BITTEN || aBlackFlash);
-        drawWindow(graphics, style, SpecialWindow.stateOf(since, works), look == SpecialFrame.Look.BITTEN ? Optional.of(aBlackFlash && !lightning) : Optional.empty(), icon,
-            works, waits, x - SIGN_OVER, y - SIGN_OVER);
-        if (lightning) {
-            boolean calm = Minecraft.getInstance().options.hideLightningFlash().get();
-            int beat = calm ? 0 : Math.floorMod(player.tickCount / LIGHTNING_BEAT, SlotLightning.BEATS);
-            drawPieces(graphics, SlotLightning.pieces(aBlackFlash, SpecialCooldownView.windowsOver(others, y - SIGN_OVER), beat), x - SIGN_OVER, y - SIGN_OVER);
-        } else if (look == SpecialFrame.Look.BITTEN) {
-            // The rings are in the bitten picture already, with the bites through them.
+        boolean isBitten = ink.isFull() || look == SpecialFrame.Look.BITTEN;
+        drawWindow(graphics, style, SpecialWindow.stateOf(since, works), isBitten, icon, works, waits, x - SIGN_OVER, y - SIGN_OVER);
+        drawPieces(graphics, SpecialSeal.ring(ink, isBitten), x - SIGN_OVER, y - SIGN_OVER);
+        if (look == SpecialFrame.Look.BITTEN) {
             drawPieces(graphics, SpecialFrame.bits(), x - SIGN_OVER, y - SIGN_OVER);
-        } else if (aBlackFlash) {
-            drawBlackFlashFrame(graphics, x - SIGN_OVER, y - SIGN_OVER);
-        }
-        if (look == SpecialFrame.Look.BURNING) {
+        } else if (look == SpecialFrame.Look.BURNING) {
             int beat = Math.floorMod(player.tickCount / FIRE_BEAT, SpecialFrame.BEATS);
-            drawPieces(graphics, SpecialFrame.burning(SpecialCooldownView.windowsOver(others, y - SIGN_OVER), beat), x - SIGN_OVER, y - SIGN_OVER);
+            drawPieces(graphics, SpecialFrame.burning(SpecialCooldownView.windowsOver(others, y - SIGN_OVER), beat, isBitten), x - SIGN_OVER, y - SIGN_OVER);
+        }
+        if (aBlackFlash) {
+            drawPieces(graphics, SpecialSeal.glow(isBitten), x - SIGN_OVER, y - SIGN_OVER);
+        }
+        if (works && !waits) {
+            shown.ifPresent(move -> drawPieces(graphics, beads(player, move, aBlackFlash), x - SIGN_OVER, y - SIGN_OVER));
         }
         onSlot.ifPresent(one -> SpecialCooldownView.drawOnSlot(graphics, one.since(), one.left(), x - SIGN_OVER, y - SIGN_OVER));
         SpecialCooldownView.drawOthers(graphics, style, others, x - SIGN_OVER, y - SIGN_OVER);
+        drawPieces(graphics, stamps(slot.getExecutor(), style), x - SIGN_OVER, y - SIGN_OVER);
+    }
+
+    /** The gauge of Black Flash as it stands in the border of the slot. */
+    private static SpecialSeal.Ink inkOf(Player player) {
+        return EffectSwitches.FLASH_GAUGE.isOn() ? SpecialSeal.Ink.of(SorceryPlayers.view(player).flash(), player.level().getGameTime()) : SpecialSeal.Ink.NONE;
+    }
+
+    /**
+     * What this special takes from the Focus, for one that Focus makes something of. The Zone special takes none: it has beads only when it is a
+     * Black Flash, as every other that is one.
+     */
+    private static List<SpecialFrame.Piece> beads(Player player, SpecialMove move, boolean aBlackFlash) {
+        SpecialCard card = SpecialCard.of(move);
+        boolean takesFocus = SorceryPlayers.view(player).styleStep().isAtLeast(SorceryConfig.SPECIAL.energyFrom()) && card.turnsWithFocus()
+            && FlashReady.iconInTheZone(player, move).isEmpty();
+        if (!takesFocus && !aBlackFlash) {
+            return List.of();
+        }
+        int count = Math.min(card.focusCells(), SpecialSeal.BEADS);
+        return SpecialSeal.beads(count, aBlackFlash ? SpecialSeal.Bead.FREE : FlashReady.hasFocusFor(player, move) ? SpecialSeal.Bead.ENOUGH : SpecialSeal.Bead.TOO_LITTLE);
+    }
+
+    /** The keys that give a Black Flash: while the gauge is full, and for as long as the Zone lasts. While it fills nothing stands there. */
+    private static List<SpecialFrame.Piece> stamps(PlayerPatch<?> patch, FightingStyle style) {
+        SorceryView view = SorceryPlayers.view(patch.getOriginal());
+        if (!STAMPS.isOn() || SpecialPress.styleInHand(patch).isEmpty() || !view.flash().isLocked(patch.getOriginal().level().getGameTime()) && !view.inZone()) {
+            return List.of();
+        }
+        return SealStamps.pieces(SealStamps.states(SealStamps.ways(style, ZoneForm.shown(patch.getOriginal()).isPresent()), view.flash().usedUp(), way -> FlashReady.isReady(patch, way, style)));
     }
 
     /**
      * What the frame says about the move a press gives now. A special that would be a Black Flash does not burn: the Black Flash
-     * comes in place of the strengthened form, and the rings say so.
+     * comes in place of the strengthened form, and the glow says so.
      */
     private static SpecialFrame.Look lookOf(Player player, SpecialMove move, boolean aBlackFlash) {
         if (!EffectSwitches.SPECIAL_FRAMES.isOn()) {
@@ -165,34 +198,17 @@ public final class SpecialSlotIcon {
             graphics.fill(left + piece.x(), top + piece.y(), left + piece.x() + piece.width(), top + piece.y() + piece.height(), piece.colour())));
     }
 
-    /** The energy key is on, and with a press now this special would be a Black Flash: his gauge is full, and still will be when the blow lands. */
-    private static boolean isABlackFlashNow(PlayerPatch<?> patch, SpecialMove move, FightingStyle style) {
-        Player player = patch.getOriginal();
-        // A Zone special comes only when the Zone lasts until its blow, and the gauge stays full for as long as the Zone lasts.
-        return FlashReady.comesNow(player, move) && (FlashReady.iconInTheZone(player, move).isPresent()
-            ? SorceryPlayers.view(player).flash().isLocked(player.level().getGameTime()) : FlashReady.isPromised(patch, move, style));
-    }
-
-    /** A black frame with a red line in it, around the window of the style. */
-    private static void drawBlackFlashFrame(GuiGraphics graphics, int x, int y) {
-        for (int ring = 0; ring < 3; ring++) {
-            int over = FRAME_OVER + ring;
-            graphics.renderOutline(x - over, y - over, SIGN + 2 * over, SIGN + 2 * over, ring == 1 ? FLASH_RED : FLASH_BLACK);
-        }
-    }
-
     /**
      * The window with a sign in it: in color while a press works, darker behind chains, else gray.
      *
-     * @param bitten empty for the whole window; else the bitten one, with the rings of a Black Flash in it or without. The sign is
-     *               drawn whole over the bites, so that none of them takes a part of it away
+     * @param isBitten with the bites of {@link SpecialFrame} out of it. The sign is drawn whole over them, so that none takes a part of it away
      */
-    private static void drawWindow(GuiGraphics graphics, FightingStyle style, SpecialWindow.State state, Optional<Boolean> bitten, ResourceLocation icon, boolean works,
+    private static void drawWindow(GuiGraphics graphics, FightingStyle style, SpecialWindow.State state, boolean isBitten, ResourceLocation icon, boolean works,
             boolean waits, int x, int y) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        if (bitten.isPresent()) {
-            SpecialWindow.drawBitten(graphics, style, state, bitten.get(), x, y);
+        if (isBitten) {
+            SpecialWindow.drawBitten(graphics, style, state, x, y);
         } else {
             SpecialWindow.draw(graphics, style, state, x, y);
         }
@@ -206,10 +222,12 @@ public final class SpecialSlotIcon {
     /**
      * The Zone of the style: gray while he waits behind his guard for a blow, in color with a lit frame and a short
      * flash while the key gives it, behind chains while it rests. {@code hud/ZoneArrows} says the same at the crosshair.
+     * The ink of the gauge stays: it runs on while he blocks.
      */
-    private static void drawZone(GuiGraphics graphics, FightingStyle style, ZoneReady zone, int sinceBegun, int x, int y) {
+    private static void drawZone(GuiGraphics graphics, FightingStyle style, ZoneReady zone, SpecialSeal.Ink ink, int sinceBegun, int x, int y) {
         SpecialWindow.State state = zone.isThere() ? SpecialWindow.State.USED : SpecialWindow.stateOf(sinceBegun, false);
-        drawWindow(graphics, style, state, Optional.empty(), SpecialIcons.zone(style), zone.isThere(), zone.rests(), x, y);
+        drawWindow(graphics, style, state, ink.isFull(), SpecialIcons.zone(style), zone.isThere(), zone.rests(), x, y);
+        drawPieces(graphics, SpecialSeal.ring(ink, ink.isFull()), x, y);
         if (zone.isThere() && zone.since() < FLASH && !Minecraft.getInstance().options.hideLightningFlash().get()) {
             int white = (int) Math.round(255.0 * FLASH_WHITE * (1.0 - zone.since() / FLASH));
             graphics.fill(x - FRAME_OVER, y - FRAME_OVER, x + SIGN + FRAME_OVER, y + SIGN + FRAME_OVER, white << 24 | 0xFFFFFF);

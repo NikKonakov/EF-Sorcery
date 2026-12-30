@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.dev.testui;
 
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -80,6 +81,7 @@ public final class TestUi {
                 each.flip(player);
             }
         }
+        SpecialForms.allBack(player);
         KeptSwitches.forget(player);
     }
 

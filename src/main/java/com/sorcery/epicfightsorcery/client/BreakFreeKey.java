@@ -5,7 +5,7 @@ import com.sorcery.epicfightsorcery.combat.defense.StyleDodgeSkill;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFreePayload;
 import com.sorcery.epicfightsorcery.energy.skills.DodgePress;
-import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.BreakFreeForm;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -55,7 +55,7 @@ public final class BreakFreeKey {
         if (!asks || event.isExecutable() && hasTheStamina(patch, event.getSkillContainer().getSkill())) {
             return;
         }
-        if (!BreakFree.hasRested(patch.getOriginal()) || !EnergySkill.BREAK_FREE.seemsPayable(patch.getOriginal())) {
+        if (!BreakFree.hasRested(patch.getOriginal()) || !BreakFreeForm.of(patch.getOriginal()).skill().seemsPayable(patch.getOriginal())) {
             return;
         }
         // It ends Epic Fight's repetition of this press.
@@ -65,6 +65,6 @@ public final class BreakFreeKey {
     }
 
     private static boolean hasTheStamina(LocalPlayerPatch patch, Skill skill) {
-        return patch.getOriginal().isCreative() || patch.getStamina() >= skill.getDefaultConsumptionAmount(patch);
+        return patch.getOriginal().isCreative() || patch.getStamina() >= (skill instanceof StyleDodgeSkill ? StyleDodgeSkill.dodgePrice(patch) : skill.getDefaultConsumptionAmount(patch));
     }
 }

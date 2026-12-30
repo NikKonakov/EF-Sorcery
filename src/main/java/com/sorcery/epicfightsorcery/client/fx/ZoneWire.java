@@ -2,11 +2,11 @@ package com.sorcery.epicfightsorcery.client.fx;
 
 /**
  * The Zone on the player's own screen: a wire of lightning along the whole edge that never keeps still, with two bright places that run
- * through it. It is there for as long as the Zone lasts, also when the gauge of Black Flash sleeps after the last one of this Zone and
- * nothing else on the screen would say that he is still in it. In its last seconds it breaks into pieces.
+ * through it. It is there for as long as the Zone lasts, also when the seal round the special slot is empty because the
+ * gauge of Black Flash has only just been spent. In its last seconds it breaks into pieces.
  * <p>
- * It is made to look unlike the gauge ({@link ScreenEdge#bolts}, {@link ScreenEdge#sideBolts}), whose bolts are thick and strike
- * inwards: one pixel of light red in black, and it stays at the frame.
+ * It is made to look unlike the bolts of a gauge that has just locked ({@link ScreenEdge#bolts}), which are thick and come out of the
+ * corners: one pixel of light red in black, and it stays at the frame.
  * <p>
  * Pure numbers but for the painting, so that they can be tested.
  */

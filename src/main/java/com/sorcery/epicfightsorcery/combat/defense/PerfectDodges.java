@@ -7,6 +7,7 @@ import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.energy.vow.BlindSight;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Locale;
 import java.util.Optional;
@@ -100,7 +101,7 @@ public final class PerfectDodges {
      */
     public static boolean wentPast(ServerPlayerPatch patch, DefenseStep step, PerfectDodgeRules.Blow blow, float timeInTheClip) {
         ServerPlayer player = patch.getOriginal();
-        PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning();
+        PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning().longer(BlindSight.window(player));
         PerfectDodgeLimit limit = limitOf(player);
         FightingStyle style = step.style();
         float sinceItBegan = timeInTheClip > 0.0F ? DefenseStep.BLEND + step.secondsUntil(timeInTheClip) : 0.0F;
@@ -172,7 +173,7 @@ public final class PerfectDodges {
         if (style.isEmpty()) {
             return;
         }
-        PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning();
+        PerfectDodgeRules.Tuning tuning = SorceryConfig.PERFECT_DODGE.tuning().longer(BlindSight.window(player));
         int waits = limitOf(player).ticksUntilFree(now(player));
         panel.section("Perfect dodge")
             .row("Switched", !tuning.on() ? "off in the settings" : isOffForTest(player) ? "off for this test" : "on")

@@ -7,7 +7,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import java.util.List;
 import java.util.function.Function;
-import javax.annotation.Nullable;
 
 /**
  * When the game looks ahead for a Black Flash, and for how long the feet of the enemy stand then: plain arithmetic for
@@ -38,19 +37,15 @@ public final class FlashForesight {
 
     /**
      * For the screen of a player whose energy is there: would this special be a Black Flash if he pressed now? What stands on the screen has to be true when the
-     * blow lands, and a heavy one lands long after the press. The frame of the special's slot and the list of his moves both ask here.
+     * blow lands, and a heavy one lands long after the press. The slot of the specials asks here.
      *
      * @param flash   his gauge as his own game knows it
-     * @param move    null for the last hit of his series, which comes when the series has got there
      * @param running the blows of the special he is in, until he is free again; empty when he is in none. That one was pressed in time, and only that
      *                one: every other would still have its whole wind-up before it
      * @param lengths how long the phases of a special last
      */
-    public static boolean isPromised(FlashView flash, long now, @Nullable SpecialMove move, FightingStyle style, List<SpecialHit> running,
+    public static boolean isPromised(FlashView flash, long now, SpecialMove move, FightingStyle style, List<SpecialHit> running,
                                      Function<SpecialPhases, Lengths> lengths) {
-        if (move == null) {
-            return flash.isLocked(now);
-        }
         return FlashMove.leadsToOne(move, style) && flash.isLocked(isRunning(move, running) ? now : now + ticks(untilItHasLanded(move, lengths)));
     }
 

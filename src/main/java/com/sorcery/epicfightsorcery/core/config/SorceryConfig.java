@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * changes. A server config is only loaded while a world is running, so call {@code get()} on a
  * value from game code and not while the game is still starting.
  * <p>
- * Read a value like this: {@code SorceryConfig.ENERGY.capacity.get()}.
+ * Read a value like this: {@code SorceryConfig.ENERGY.reserveShare.get()}.
  * <p>
  * Values marked "Playtest" in the design doc have a first guess here, and their comment says so.
  * Step 8.1 replaces the guesses.
@@ -45,6 +45,8 @@ public final class SorceryConfig {
     public static final BalanceConfig BALANCE = new BalanceConfig(FILE);
     public static final EnergyConfig ENERGY = new EnergyConfig(FILE);
     public static final EnergySkillsConfig ENERGY_SKILLS = new EnergySkillsConfig(FILE);
+    public static final TreeConfig TREE = new TreeConfig(FILE);
+    public static final VowsConfig VOWS = new VowsConfig(FILE);
     public static final GuardConfig GUARD = new GuardConfig(FILE);
     public static final DivergentConfig DIVERGENT = new DivergentConfig(FILE);
     public static final TimedHitConfig TIMED_HIT = new TimedHitConfig(FILE);
@@ -67,7 +69,7 @@ public final class SorceryConfig {
      * game holds right now, so an edit of the config file shows up on the next call.
      */
     public static CeTuning ceTuning() {
-        BalanceProfile.Numbers inUse = BALANCE.profileNumbers(BALANCE.profile());
+        BalanceProfile.Numbers inUse = BALANCE.numbers();
         return new CeTuning(
             ENERGY.armorFreePoints.get(),
             ENERGY.armorFullPenaltyPoints.get(),
@@ -75,12 +77,13 @@ public final class SorceryConfig {
             // Both come from the profile in use.
             inUse.ceGainOnHitDealt(),
             inUse.ceGainOnHitTaken(),
-            ENERGY.regenOutOfCombat.get().floatValue(),
-            ENERGY.regenToReserve.get().floatValue(),
-            ENERGY.capacity.get().floatValue(),
-            ENERGY.reserve.get().floatValue(),
-            ENERGY.focusLeakPerSecond.get().floatValue(),
-            BALANCE.damage(DamageKey.WEAPON_ENERGY));
+            ENERGY.regenOutOfCombat.get().floatValue() * BALANCE.number(ProfileNumber.CE_REGEN_FACTOR),
+            ENERGY.regenToReserveShare.get().floatValue(),
+            BALANCE.number(ProfileNumber.CE_CAPACITY),
+            ENERGY.reserveShare.get().floatValue(),
+            ENERGY.focusLeakCellsPerSecond.get().floatValue(),
+            BALANCE.damage(DamageKey.WEAPON_ENERGY),
+            BALANCE.number(ProfileNumber.SKILL_PRICE_FACTOR));
     }
 
     /** The weapon numbers as plain values, for the charged hit in {@link com.sorcery.epicfightsorcery.energy.focus.CeModel}. */
@@ -97,7 +100,8 @@ public final class SorceryConfig {
      */
     public static DivergentFistRules.Tuning divergentTuning() {
         return new DivergentFistRules.Tuning(
-            BALANCE.profileNumbers(BALANCE.profile()),
+            BALANCE.numbers(),
+            BALANCE.plainPunches(),
             DIVERGENT.delaySeconds.get().floatValue(),
             DIVERGENT.stunSeconds.get().floatValue(),
             DIVERGENT.styleLadderTuning());

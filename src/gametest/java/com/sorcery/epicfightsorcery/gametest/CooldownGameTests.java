@@ -11,11 +11,13 @@ import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.dev.testui.RestsOffForTest;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,8 +33,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class CooldownGameTests {
     private CooldownGameTests() {}
 
-    /** The four with an icon: only the server counts them. */
-    private static final Set<Cooldown> TOLD = EnumSet.of(Cooldown.OUTBURST, Cooldown.BREAK_FREE, Cooldown.CURSED_SPRINT, Cooldown.BORROWED_TIME);
+    /** Those with an icon: only the server counts them. */
+    private static final Set<Cooldown> TOLD = EnumSet.of(Cooldown.OUTBURST, Cooldown.BREAK_FREE, Cooldown.CURSED_SPRINT, Cooldown.BORROWED_TIME,
+        Cooldown.WARDING_RING, Cooldown.ENERGY_SURGE, Cooldown.CURSED_PRESENCE, Cooldown.CURSED_SHROUD, Cooldown.AFTERIMAGE_FEINT);
 
     /** Lets everything on the list rest. A new one needs a line here, or the tests below say that it is ready. */
     private static void usesEverything(ServerPlayer player) {
@@ -42,10 +45,15 @@ public final class CooldownGameTests {
         state.begins(now - 10, Long.MIN_VALUE);
         state.usesDodgeUp(now - 1, 5.0F);
         state.usesDashUp(now - 1, 5.0F);
-        state.zoneBegins(now, 200, true);
+        state.zoneBegins(now, 200, Optional.of(OutburstForm.OUTBURST));
         player.setData(SorceryAttachments.BROKE_FREE_AT, now);
         player.getData(SorceryAttachments.CURSED_RUN).end(160);
         player.setData(SorceryAttachments.BORROWED_AT, now);
+        player.setData(SorceryAttachments.RING_DRAWN_AT, now);
+        player.setData(SorceryAttachments.SURGED_AT, now);
+        player.setData(SorceryAttachments.PRESENCE_AT, now);
+        player.setData(SorceryAttachments.SHROUDED_AT, now);
+        player.setData(SorceryAttachments.FEINTED_AT, now);
     }
 
     private static void leave(ServerPlayerPatch patch) {
@@ -120,9 +128,9 @@ public final class CooldownGameTests {
         Cooldowns.forget(player);
         boolean silentAtFirst = !Cooldowns.tell(player);
         TestSwitch.BORROWED_TIME.flip(player);
-        boolean aSkill = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME)) && !Cooldowns.told(player).isRunTurned();
+        boolean aSkill = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME));
         TestSwitch.CURSED_RUN.flip(player);
-        boolean theSprint = Cooldowns.tell(player) && Cooldowns.told(player).isRunTurned();
+        boolean theSprint = Cooldowns.tell(player) && Cooldowns.told(player).turned().equals(Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_SPRINT));
         boolean once = !Cooldowns.tell(player);
         CooldownsPayload before = Cooldowns.told(player);
         Cooldowns.forget(player);

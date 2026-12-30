@@ -6,12 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sorcery.epicfightsorcery.combat.flash.ZoneState.Turn;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** A whole Zone, tick by tick. */
 class ZoneStateTest {
 
-    private static final ZoneTuning T = ZoneTuning.START;
+    private static final ZoneTuning T = RoundNumbers.ZONE;
     private static final int FREEZE = 16;
 
     private static ZoneState begun(Optional<FlashMove> move) {
@@ -161,6 +162,20 @@ class ZoneStateTest {
         zone.flashLanded(Optional.empty(), 0, T);
         zone.tick(T);
         assertTrue(zone.isNew(liver), "the next Zone knows nothing of the last");
+    }
+
+    @Test
+    void aMoveThatHasFlashedTwiceIsToldAsUsedUpUntilTheZoneEnds() {
+        ZoneState zone = begun(Optional.of(FlashMove.LIVER_BLOW));
+        assertEquals(Set.of(), zone.usedUp(), "the one that opened it was the first");
+        zone.flashLanded(Optional.of(FlashMove.FINAL_BLOW), 0, T);
+        zone.flashLanded(Optional.empty(), 0, T);
+        zone.flashLanded(Optional.of(FlashMove.LIVER_BLOW), 0, T);
+        assertEquals(Set.of(FlashMove.LIVER_BLOW), zone.usedUp());
+        zone.flashLanded(Optional.empty(), 0, T);
+        assertEquals(Set.of(FlashMove.LIVER_BLOW), zone.usedUp(), "the end of a series has no key of its own to cross out");
+        ticksUntil(zone, Turn.ENDS);
+        assertEquals(Set.of(), zone.usedUp());
     }
 
     @Test

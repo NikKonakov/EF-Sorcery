@@ -465,21 +465,6 @@ final class MenuSigns {
         ".sssS..sssS.",
         "............");
 
-    /** A tiny mob in two halves. */
-    static final UiSign TEAR_TINY = EffectSigns.sign(
-        "............",
-        "............",
-        ".nnn...nnn..",
-        ".nrnn...nrn.",
-        ".nnn...nnnn.",
-        ".nnnn...nnn.",
-        ".nnn...nnnn.",
-        ".nnnn...nnn.",
-        "............",
-        "............",
-        "............",
-        "............");
-
     /** Both fists up and the feet apart. */
     static final UiSign FIGHT_STANCE = EffectSigns.sign(
         "....ccc.....",
@@ -495,36 +480,6 @@ final class MenuSigns {
         ".SSS...SSS..",
         "............");
 
-    /** Three blows, and the way back to the first. */
-    static final UiSign SERIES_ANEW = EffectSigns.sign(
-        "............",
-        "..wwwwwww...",
-        ".w.......w..",
-        ".w.......w..",
-        "www......w..",
-        ".w..........",
-        "............",
-        "yy..yy..yy..",
-        "yy..yy..yy..",
-        "............",
-        "............",
-        "............");
-
-    /** A hook, and the 2 beside it. */
-    static final UiSign SECOND_HOOK = EffectSigns.sign(
-        "............",
-        ".......rrrr.",
-        ".....rr....r",
-        "....rrr....r",
-        "ww...rr....r",
-        "..w....r...r",
-        ".w.........r",
-        "w.........r.",
-        "www......r..",
-        "............",
-        "............",
-        "............");
-
     /** A special, the star, with the Focus added to it. */
     static final UiSign FOCUS_SPECIALS = EffectSigns.sign(
         ".........b..",
@@ -538,66 +493,6 @@ final class MenuSigns {
         ".yyy.yyy....",
         ".y.....y....",
         "............",
-        "............");
-
-    /** Two leaps, one out of the other. */
-    static final UiSign LEAPS_GO_ON = EffectSigns.sign(
-        "............",
-        "............",
-        "............",
-        "..VV....VV..",
-        ".V..V..V..V.",
-        "V....VV....V",
-        "v..........v",
-        "............",
-        "ww...ww...ww",
-        "............",
-        "............",
-        "............");
-
-    /** A clock, and the Focus at its end. */
-    static final UiSign LATE_FOCUS = EffectSigns.sign(
-        "....wwww....",
-        "..ww....ww..",
-        ".w...w....w.",
-        ".w...w....w.",
-        "w....w.....w",
-        "w....wwww..w",
-        "w..........w",
-        "w.......bbbb",
-        ".w.....bbBBb",
-        ".w.....bBBBb",
-        "..ww...bBBBb",
-        "....www.bbb.");
-
-    /** A slow move takes the Focus at its start, a quick one until its blow at the right end. */
-    static final UiSign BY_THE_MOVE = EffectSigns.sign(
-        "............",
-        "............",
-        ".bbGGGGGGGw.",
-        ".bbGGGGGGGw.",
-        "............",
-        "............",
-        "............",
-        ".bbbbbw.....",
-        ".bbbbbw.....",
-        "............",
-        "............",
-        "............");
-
-    /** A raised knee and three blows. */
-    static final UiSign KNEE_BLOWS = EffectSigns.sign(
-        ".cc.........",
-        ".ccc........",
-        "..cccc...y..",
-        "...ccccc....",
-        "....ccccc.y.",
-        ".....cccc...",
-        "....ccc..y..",
-        "...ccc......",
-        "...cc.......",
-        "...cc.......",
-        "..ccc.......",
         "............");
 
     static final UiSign VOICES = EffectSigns.sign(
@@ -628,50 +523,6 @@ final class MenuSigns {
         ".cc.........",
         "............");
 
-    static final UiSign RUN_HIT_AIMS = EffectSigns.sign(
-        ".....w......",
-        ".....w......",
-        "...wwwww....",
-        "..w..w..w...",
-        "..w.....w...",
-        "www..r..www.",
-        "..w.....w...",
-        "..w..w..w...",
-        "...wwwww....",
-        ".....w......",
-        ".....w......",
-        "............");
-
-    /** A long way, measured out below. */
-    static final UiSign RAM_FROM_AFAR = EffectSigns.sign(
-        "............",
-        "............",
-        ".......w....",
-        ".......ww...",
-        "wwwwwwwwww..",
-        "wwwwwwwwwww.",
-        "wwwwwwwwww..",
-        ".......ww...",
-        ".......w....",
-        "............",
-        "g..g..g..g..",
-        "............");
-
-    /** He catches himself low after a run. */
-    static final UiSign RUN_ENDINGS = EffectSigns.sign(
-        "............",
-        "............",
-        "............",
-        "g......ccc..",
-        ".g.....ccc..",
-        "g..wwwwccc..",
-        ".g.wwwww....",
-        "g..ww..ww...",
-        "...ww...ww..",
-        "..SSS...SS..",
-        "............",
-        "............");
-
     static final UiSign WEAPON_STYLES = EffectSigns.sign(
         ".........ww.",
         "........www.",
@@ -699,21 +550,6 @@ final class MenuSigns {
         ".yyyyyyyyw..",
         "..y......w..",
         "...y.....w..",
-        "............");
-
-    /** Only to the sides, in the Brawler's color. */
-    static final UiSign SIDE_DODGES = EffectSigns.sign(
-        "............",
-        "............",
-        "............",
-        "..r......r..",
-        ".rr..cc..rr.",
-        "rrrr.cc.rrrr",
-        ".rr..cc..rr.",
-        "..r......r..",
-        "............",
-        "............",
-        "............",
         "............");
 
     static final UiSign ENERGY_BLOCK = EffectSigns.sign(
@@ -774,21 +610,6 @@ final class MenuSigns {
         "r..........r",
         "............");
 
-    /** The rules of Black Flash: its bolt, and beside it what the rule asks for. */
-    static final UiSign NEEDS_FOCUS = EffectSigns.sign(
-        "............",
-        "............",
-        "..rr........",
-        ".rr.........",
-        "rr.....bbb..",
-        "rrrr..bBBBb.",
-        "..rr..bBwBb.",
-        ".rr...bBBBb.",
-        "rr.....bbb..",
-        "r...........",
-        "............",
-        "............");
-
     static final UiSign SERIES_END = EffectSigns.sign(
         "............",
         "............",
@@ -817,20 +638,6 @@ final class MenuSigns {
         "............",
         "............");
 
-    static final UiSign AT_A_SHOOTER = EffectSigns.sign(
-        "............",
-        "............",
-        "..c.......rr",
-        "...c.....rr.",
-        "....c...rr..",
-        "wwwwcw..rrrr",
-        "....c.....rr",
-        "...c.....rr.",
-        "..c.....rr..",
-        "........r...",
-        "............",
-        "............");
-
     /** The Zone is the ring; what stands in it is the rule. */
     static final UiSign ZONE = EffectSigns.sign(
         "...rrrrrr...",
@@ -842,34 +649,6 @@ final class MenuSigns {
         "r...rrrr...r",
         "r....rr....r",
         "rr........rr",
-        ".rr......rr.",
-        "..rr....rr..",
-        "...rrrrrr...");
-
-    static final UiSign ZONE_REST = EffectSigns.sign(
-        "...rrrrrr...",
-        "..rr....rr..",
-        ".rr......rr.",
-        "rr...w....rr",
-        "r....w.....r",
-        "r....w.....r",
-        "r....www...r",
-        "r..........r",
-        "rr........rr",
-        ".rr......rr.",
-        "..rr....rr..",
-        "...rrrrrr...");
-
-    static final UiSign ZONE_MOVES = EffectSigns.sign(
-        "...rrrrrr...",
-        "..rr....rr..",
-        ".rr......rr.",
-        "rr...ww...rr",
-        "r....ww....r",
-        "r..wwwwww..r",
-        "r..wwwwww..r",
-        "r....ww....r",
-        "rr...ww...rr",
         ".rr......rr.",
         "..rr....rr..",
         "...rrrrrr...");
@@ -1001,6 +780,36 @@ final class MenuSigns {
         "............",
         ".BBBBBBBBBB.",
         ".BBBBBBBBBB.",
+        "............",
+        "............");
+
+    /** Scales that hang level. */
+    static final UiSign PROFILE_BALANCED = EffectSigns.sign(
+        "............",
+        ".....yy.....",
+        ".yyyyyyyyyy.",
+        ".y...yy...y.",
+        "www..yy..www",
+        "www..yy..www",
+        ".w...yy...w.",
+        ".....yy.....",
+        ".....yy.....",
+        ".....yy.....",
+        "...yyyyyy...",
+        "............");
+
+    /** A crown. */
+    static final UiSign PROFILE_CANON = EffectSigns.sign(
+        "............",
+        "............",
+        ".y...yy...y.",
+        ".y...yy...y.",
+        ".yy.yyyy.yy.",
+        ".yyyyyyyyyy.",
+        ".yyyyyyyyyy.",
+        ".yryyrryyry.",
+        ".yyyyyyyyyy.",
+        "............",
         "............",
         "............");
 
@@ -1420,34 +1229,19 @@ final class MenuSigns {
 
     /** The tab "Fight": its rules, by the words of the button. */
     private static final Map<String, UiSign> ON_FIGHT = Map.ofEntries(
-        Map.entry("Tear tiny", TEAR_TINY),
         Map.entry("Fight stance", FIGHT_STANCE),
-        Map.entry("Series anew", SERIES_ANEW),
-        Map.entry("Second hook", SECOND_HOOK),
         Map.entry("Focus specials", FOCUS_SPECIALS),
-        Map.entry("Leaps go on", LEAPS_GO_ON),
-        Map.entry("Late Focus", LATE_FOCUS),
-        Map.entry("By the move", BY_THE_MOVE),
-        Map.entry("Knee blows", KNEE_BLOWS),
         Map.entry("Voices", VOICES),
         Map.entry("Dig blocks", DIG_BLOCKS),
-        Map.entry("Run hit aims", RUN_HIT_AIMS),
-        Map.entry("Ram from afar", RAM_FROM_AFAR),
-        Map.entry("Run endings", RUN_ENDINGS),
         Map.entry("Weapon styles", WEAPON_STYLES),
         Map.entry("Answer stance", ANSWER_STANCE),
-        Map.entry("Side dodges", SIDE_DODGES),
         Map.entry("Energy block", ENERGY_BLOCK),
         Map.entry("Still in stances", STILL_IN_STANCES),
         Map.entry("Stance entries", STANCE_ENTRIES),
         Map.entry("Full gauge", FULL_GAUGE),
-        Map.entry("Needs Focus", NEEDS_FOCUS),
         Map.entry("Series end", SERIES_END),
         Map.entry("First flash", FIRST_FLASH),
-        Map.entry("At a shooter", AT_A_SHOOTER),
         Map.entry("Zone", ZONE),
-        Map.entry("Zone rest", ZONE_REST),
-        Map.entry("New moves", ZONE_MOVES),
         Map.entry("Zone specials", ZONE_SPECIALS),
         Map.entry("Zone waits", ZONE_WAITS),
         Map.entry("Flash check", FLASH_CHECK),
@@ -1457,6 +1251,8 @@ final class MenuSigns {
 
     /** The tab "Config", by the words of the button. */
     private static final Map<String, UiSign> ON_CONFIG = Map.ofEntries(
+        Map.entry("Balanced", PROFILE_BALANCED),
+        Map.entry("Canon", PROFILE_CANON),
         Map.entry("Short", FREEZE_SHORT),
         Map.entry("Medium", FREEZE_MEDIUM),
         Map.entry("Long", FREEZE_LONG),

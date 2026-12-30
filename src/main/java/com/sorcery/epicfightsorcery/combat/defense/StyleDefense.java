@@ -24,8 +24,11 @@ import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.skills.AfterimageFeint;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
+import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.List;
@@ -231,13 +234,23 @@ public final class StyleDefense {
     /** Server. For how many ticks from now on his screen may say that the special key is the Zone; 0 = it is not. */
     public static int zoneTicksLeft(Player player) {
         int ticks = stateOf(player).zoneTicksLeft(now(player));
-        // For a tester with "Zone at once" the key is the Zone without a blow, so his screen is told so without one.
-        return ticks == 0 && ZoneAtOnce.isOnForTest(player) ? ZoneAtOnce.shownTicks(now(player)) : ticks;
+        // For a tester with "Zone at once", and for whoever has the Instant pulse ready, the key is the Zone without a blow: his screen is told so without one.
+        return ticks == 0 && (ZoneAtOnce.isOnForTest(player) || pulsesWithoutABlow(player)) ? ZoneAtOnce.shownTicks(now(player)) : ticks;
     }
 
-    /** Server. Is the Zone he began last an Outburst ({@code energy/skills/Outburst})? */
-    public static boolean isOutburst(Player player) {
-        return stateOf(player).zoneHasEnergy();
+    /** Server. His guard is up and has stopped nothing: would the special key still give him a Zone, because of the energy in it ({@link Outburst#needsNoBlow})? */
+    private static boolean pulsesWithoutABlow(Player player) {
+        return player instanceof ServerPlayer fighter && stateOf(player).mayZone(now(player)) && isGuarding(fighter) && Outburst.needsNoBlow(fighter);
+    }
+
+    private static boolean isGuarding(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        return patch != null && patch.getHoldingSkill() instanceof GuardSkill;
+    }
+
+    /** Server. Is there cursed energy in the Zone he began last, and what does it make of it? Empty for a plain one. */
+    public static Optional<OutburstForm> outburst(Player player) {
+        return stateOf(player).outburst();
     }
 
     /** Server. The Zone of this player is landing: is it an Outburst that nobody was shown yet? True once for each. */
@@ -370,14 +383,16 @@ public final class StyleDefense {
             }
             begins.run();
             answer(patch, SorceryDefense.of(style).answer(), "counter", after(opening));
-        } else if (patch.getHoldingSkill() instanceof GuardSkill && (atOnce || opening == Opening.BLOCK && state.mayZone(now(player)))) {
+        } else if (patch.getHoldingSkill() instanceof GuardSkill
+                && (atOnce || state.mayZone(now(player)) && (opening == Opening.BLOCK || Outburst.needsNoBlow(player)))) {
             begins.run();
             // With the skill key on and enough in the bar it is an Outburst: the same sweep, further, and they fall.
-            boolean outburst = Outburst.takes(player);
-            int rest = atOnce ? 0 : outburst ? Outburst.restTicks() : Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F);
+            Optional<OutburstForm> outburst = Outburst.takes(player);
+            int rest = atOnce ? 0 : outburst.map(OutburstForm::restTicks).orElseGet(() -> Math.round(SorceryConfig.STYLE.zoneRestSeconds.get().floatValue() * 20.0F));
             state.zoneBegins(now(player), rest, outburst);
-            answer(patch, SorceryDefense.of(style).zone(), outburst ? "Outburst" : "Zone", opening == Opening.BLOCK ? after(opening) : "at once, for a test");
-            if (outburst) {
+            answer(patch, SorceryDefense.of(style).zone(), outburst.map(form -> form.skill().shownName()).orElse("Zone"),
+                opening == Opening.BLOCK ? after(opening) : atOnce ? "at once, for a test" : "without a blow");
+            if (outburst.isPresent()) {
                 SpecialFx.skillBegins(player);
                 EnergyVoice.flaresUp(player);
             }
@@ -503,7 +518,7 @@ public final class StyleDefense {
             return Optional.of(clips.secondWave(onTheRight));
         }
         if (offender instanceof Projectile && dodgesShots(style.get()) && mayDodgeAside(patch, style.get(), onTheRight)) {
-            return Optional.of(aside(style.get(), dodgesTo(patch, onTheRight), SideDodges.isOffForTest(player)));
+            return Optional.of(SorceryDefense.of(style.get()).step(dodgesTo(patch, onTheRight)));
         }
         return Optional.of(clips.wave(onTheRight));
     }
@@ -617,6 +632,7 @@ public final class StyleDefense {
         patch.removeHurtEntities();
         enemy.ifPresent(met ->
             FloorWave.hit(patch, punish.blow(patch), met, BlowSounds.hit(punish.style(), HitKind.COMBO)));
+        StoredPulse.bursts(patch);
         if (ofAParry) {
             noPunishIsComing(patch);
         }
@@ -645,8 +661,7 @@ public final class StyleDefense {
             return SorceryDefense.second(move);
         }
         SorceryDefense.Clips clips = SorceryDefense.of(style);
-        boolean asBefore = SideDodges.isOffForTest(patch.getOriginal());
-        DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())), asBefore);
+        DefenseMove goes = SideDodges.wayOf(style, move, stateOf(patch.getOriginal()).missing(now(patch.getOriginal())));
         if (!goes.isSlant()) {
             // With the skill key on and the price in the bar the dash is the quick one.
             if (mayBeQuick && goes == DefenseMove.DASH && QuickLegs.takes(patch.getOriginal())) {
@@ -654,23 +669,18 @@ public final class StyleDefense {
             }
             // So is the dodge aside, and the one past the enemy below. The one back is not.
             return mayBeQuick && goes.side() != 0 && QuickLegs.takesDodge(patch.getOriginal()) ? SorceryDefense.quickDodge(style, goes)
-                : aside(style, goes, asBefore);
+                : clips.step(goes);
         }
         boolean quick = mayBeQuick && QuickLegs.takesDodge(patch.getOriginal());
         double blocks = SorceryConfig.STYLE.defense(style).blocks(move);
         Vec3 way = SpecialPaths.ahead(yaw).scale(blocks).add(toTheRight(yaw).scale(blocks * move.side()));
         if (!SpecialPaths.isWayFree(patch.getOriginal(), way)) {
-            return quick ? SorceryDefense.quickDodge(style, move.withoutSlant()) : aside(style, move.withoutSlant(), asBefore);
+            return quick ? SorceryDefense.quickDodge(style, move.withoutSlant()) : clips.step(move.withoutSlant());
         }
         if (SpecialPaths.whomHeGoesRound(patch.getOriginal(), yaw).isPresent()) {
             return quick ? SorceryDefense.quickSlantTo(style, move) : clips.slantTo(move);
         }
         return quick ? SorceryDefense.quickDodge(style, move) : clips.step(move);
-    }
-
-    /** @param asBefore for a tester: Step-in's dodge aside takes him forward too */
-    private static AnimationAccessor<DefenseStep> aside(FightingStyle style, DefenseMove move, boolean asBefore) {
-        return asBefore && style == FightingStyle.STEP_IN && move.side() != 0 ? SorceryDefense.asideAndAhead(move) : SorceryDefense.of(style).step(move);
     }
 
     /**
@@ -690,7 +700,7 @@ public final class StyleDefense {
         DefenseState state = stateOf(patch.getOriginal());
         long now = now(patch.getOriginal());
         return move == DefenseMove.DASH && dashRestsAlone(style) ? state.mayDash(now)
-            : SideDodges.mayDodge(style, move, state.missing(now), dodgesInStock(style), SideDodges.isOffForTest(patch.getOriginal()));
+            : SideDodges.mayDodge(style, move, state.missing(now), dodgesInStock(style));
     }
 
     /** How many dodges he has before the first one has to come back. Two for Step-in, who circles his enemy: the second only aside ({@link SideDodges}). */
@@ -774,6 +784,9 @@ public final class StyleDefense {
         PerfectDodges.moveBegins(patch.getOriginal());
         if (counterTicksLeft(patch.getOriginal()) > 0) {
             close(patch.getOriginal()); // The special out of the dodge is the one of the dodge.
+        }
+        if (step.move() == DefenseMove.BACK) {
+            AfterimageFeint.backDodgeBegins(patch.getOriginal());
         }
         if (step.style() == FightingStyle.BRACED && step.move() == DefenseMove.DASH) {
             // Blows hurt him, but none stops him until he is free again. Without particles and without an icon.
@@ -898,7 +911,7 @@ public final class StyleDefense {
         DefenseState state = stateOf(player);
         panel.section("Block, dash, dodge")
             .row("Open for an answer", state.opening(now(player)).map(by -> "yes, to " + by.words()).orElse("no"))
-            .row("Zone", state.mayZone(now(player)) ? "ready, after a blocked blow" : state.zoneHasEnergy() ? "rests after an Outburst" : "rests")
+            .row("Zone", state.mayZone(now(player)) ? "ready, after a blocked blow" : state.outburst().map(form -> "rests after: " + form.skill().shownName()).orElse("rests"))
             .row("Block", String.format(Locale.ROOT, "costs x%.2f, walks at %.0f%%", numbers.blockCost(), numbers.guardWalk() * 100.0F))
             .row("Dash / dodge", String.format(Locale.ROOT, "%.1f / %.1f stamina, protected %.2f / %.2f s", numbers.dashStamina(),
                 numbers.dodgeStamina(), numbers.dashProtectedSeconds(), numbers.dodgeProtectedSeconds()))

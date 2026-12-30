@@ -3,7 +3,6 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -38,9 +37,6 @@ final class ScreenEdge {
     /** The heart covers more than the glow of the next piece and that more than its rim, which would else paint over it. */
     private static final int BOLT_GLOW_COVERS = 252;
     private static final int BOLT_HEART_COVERS = 255;
-
-    /** Seconds that lightning from the side stands. */
-    private static final double SIDE_BOLT_LASTS = 0.15;
 
     enum Side { LEFT, RIGHT, TOP, BOTTOM }
 
@@ -172,68 +168,20 @@ final class ScreenEdge {
     }
 
     /**
-     * The gauge of Black Flash: bolts out of the corners along the edges, a black heart in red. They stand for a tenth of a second
-     * and are then others.
+     * The gauge of Black Flash has just locked: bolts out of the four corners toward each other along the edges, a black heart in red. They
+     * stand for a tenth of a second and are then others. They never meet: a closed frame is the Zone.
      *
-     * @param stage thin ones in the lower corners, then thicker ones in all four, the lower ones the longer, then they run toward
-     *              each other along the edges and never meet: a closed frame would be no lightning
-     * @param share 0 to 1, how far they have grown in this stage; of a locked gauge the time that is left
+     * @param ink 0 to 1, how far they reach ({@link EdgeLightning#inkAfter})
      */
-    void bolts(FlashModel.Stage stage, double share, double seconds) {
-        boolean thin = stage == FlashModel.Stage.LOWER_CORNERS;
-        boolean locked = stage == FlashModel.Stage.LOCKED;
+    void bolts(double ink, double seconds) {
         RandomSource random = RandomSource.create();
-        for (int corner = thin ? 2 : 0; corner < 4; corner++) {
+        for (int corner = 0; corner < 4; corner++) {
             for (int way = 0; way < 2; way++) {
                 random.setSeed((long) (seconds * 10.0) * 341873128712L + (corner * 2L + way) * 132897987541L);
                 random.nextFloat();
-                boolean lower = corner >= 2;
-                double length = thin ? ROWS * (0.12 + 0.30 * share) * (way == 0 ? 1.0 : 0.8)
-                    : locked ? (way == 0 ? columns : ROWS) * 0.5 * (0.16 + 0.50 * share)
-                    : ROWS * (lower ? 0.42 + 0.10 * share : 0.08 + 0.40 * share);
-                double aside = ROWS * (thin ? 0.035 : locked ? 0.07 : 0.06);
-                bolt(corner % 2 == 1, lower, way == 0, new Course(0.0, length * (0.88 + 0.16 * random.nextDouble()), 0.0, aside), thin ? 1.0 : locked ? 2.0 : 1.5, false, random);
-                if (locked) {
-                    bolt(corner % 2 == 1, lower, way == 0, new Course(0.0, length * 0.5 * (0.88 + 0.16 * random.nextDouble()), 0.0, aside), 1.0, false, random);
-                }
-            }
-        }
-    }
-
-    /**
-     * Lightning that strikes in from the left and the right edge and is gone at once: at a third of the gauge one at a time, then one side
-     * after the other and forked, at a full gauge from both sides, twice in quick succession. Whoever sees himself from behind looks at the
-     * middle, and the corners alone are too far out.
-     */
-    void sideBolts(FlashModel.Stage stage, double share, double seconds) {
-        boolean first = stage == FlashModel.Stage.LOWER_CORNERS;
-        boolean locked = stage == FlashModel.Stage.LOCKED;
-        double every = first ? 1.1 : locked ? 0.62 : 1.0;
-        double reach = ROWS * (first ? 0.20 + 0.06 * share : locked ? 0.36 : 0.27 + 0.07 * share);
-        RandomSource random = RandomSource.create();
-        for (int beat = 0; beat < (first ? 1 : 2); beat++) {
-            double since = seconds - beat * (locked ? 0.20 : 0.5);
-            long which = (long) Math.floor(since / every);
-            double age = since - which * every;
-            for (int side = 0; side < 2 && age < SIDE_BOLT_LASTS; side++) {
-                if (!locked && side != (first ? Math.floorMod(which, 2L) : beat)) {
-                    continue;
-                }
-                long number = which * 341873128712L + (beat * 2L + side) * 132897987541L;
-                random.setSeed(number);
-                random.nextFloat();
-                double height = ROWS * (0.22 + 0.40 * random.nextDouble());
-                // Three pictures: whole, a little shorter, then only a thin rest at the edge. It stays white to the end.
-                int picture = (int) (age / SIDE_BOLT_LASTS * 3.0);
-                double length = reach * (picture == 0 ? 1.0 : picture == 1 ? 0.85 : 0.5);
-                double wide = (first ? 1.4 : locked ? 2.4 : 1.8) * (picture < 2 ? 1.0 : 0.5);
-                random.setSeed(number + picture + 1);
-                random.nextFloat();
-                bolt(side == 1, false, true, new Course(0.0, length, height, ROWS * 0.11), wide, true, random);
-                if (!first) {
-                    double fork = height + ROWS * (random.nextBoolean() ? 0.05 : -0.13);
-                    bolt(side == 1, false, true, new Course(length * 0.22, length * 0.8, fork, ROWS * 0.15), wide * 0.6, true, random);
-                }
+                double length = (way == 0 ? columns : ROWS) * 0.5 * (0.16 + 0.50 * ink);
+                bolt(corner % 2 == 1, corner >= 2, way == 0, length * (0.88 + 0.16 * random.nextDouble()), 2.0, random);
+                bolt(corner % 2 == 1, corner >= 2, way == 0, length * 0.5 * (0.88 + 0.16 * random.nextDouble()), 1.0, random);
             }
         }
     }
@@ -309,23 +257,14 @@ final class ScreenEdge {
     }
 
     /**
-     * Where a bolt runs, in pixels.
+     * Out of a corner, with a black heart.
      *
-     * @param from   along the edge or away from it, where it begins
-     * @param to     where it ends
-     * @param beside how far beside that line all of it lies
-     * @param jagged how far it goes to and fro
+     * @param level  it runs along the upper or lower edge, else along the left or right one
+     * @param length in pixels
      */
-    private record Course(double from, double to, double beside, double jagged) {}
-
-    /**
-     * @param level it runs along the upper or lower edge, else along the left or right one
-     * @param hot   white inside, else black
-     */
-    private void bolt(boolean right, boolean lower, boolean level, Course course, double wide, boolean hot, RandomSource random) {
-        double length = course.to();
-        double farthestAside = course.jagged();
-        double from = course.from();
+    private void bolt(boolean right, boolean lower, boolean level, double length, double wide, RandomSource random) {
+        double farthestAside = ROWS * 0.07;
+        double from = 0.0;
         double aside = farthestAside * random.nextDouble();
         while (from < length) {
             double to = Math.min(length, from + 3.5 + 5.5 * random.nextDouble());
@@ -338,7 +277,7 @@ final class ScreenEdge {
             for (int i = 0; i < pixels; i++) {
                 double share = (double) i / pixels;
                 int along = (int) (from + (to - from) * share);
-                int across = (int) (course.beside() + aside + (nextAside - aside) * share);
+                int across = (int) (aside + (nextAside - aside) * share);
                 // Thinner toward its end, where only the glow is left.
                 double heart = wide * (1.0 - 0.8 * along / length);
                 int reach = (int) Math.ceil(heart) + 1;
@@ -349,7 +288,7 @@ final class ScreenEdge {
                         int x = level ? along : a;
                         int y = level ? a : along;
                         boolean inHeart = away < heart - 0.5;
-                        paint(right ? columns - 1 - x : x, lower ? ROWS - 1 - y : y, EffectColors.BLACK_FLASH.at(inHeart ? hot ? 4 : 0 : away < heart ? 3 : 2), inHeart ? BOLT_HEART_COVERS : BOLT_COVERS);
+                        paint(right ? columns - 1 - x : x, lower ? ROWS - 1 - y : y, EffectColors.BLACK_FLASH.at(inHeart ? 0 : away < heart ? 3 : 2), inHeart ? BOLT_HEART_COVERS : BOLT_COVERS);
                     }
                 }
             }

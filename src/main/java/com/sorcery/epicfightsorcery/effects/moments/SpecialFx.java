@@ -143,11 +143,6 @@ public final class SpecialFx {
             player.level().getGameTime(), player.getRandom().nextInt()));
     }
 
-    /** Server. No light blow breaks this player off for so many ticks; 0 = that is over. */
-    public static void isSteady(ServerPlayer player, int ticks) {
-        ofTheBody(player, FxMoment.STEADY, ticks);
-    }
-
     /** Server. This player has called the Focus for what he does next. */
     public static void focusCalled(ServerPlayer player) {
         ofTheBody(player, FxMoment.FOCUS_CALLED, 0);
@@ -168,6 +163,24 @@ public final class SpecialFx {
         send(player, new SpecialFxPayload(FxMoment.OUTBURST, FxShape.NONE, player.getId(), Optional.empty(), 0, met.stream().map(Entity::getId).toList(),
             player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
             player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /**
+     * Server. An Implosion of this player lands now.
+     *
+     * @param met   everybody it meets
+     * @param heap  where it pulls them to
+     * @param reach blocks from him to its edge
+     */
+    public static void pullsTogether(ServerPlayer player, List<? extends Entity> met, Vec3 heap, double reach) {
+        send(player, new SpecialFxPayload(FxMoment.PULLED_TOGETHER, FxShape.NONE, player.getId(), Optional.empty(), 0, met.stream().map(Entity::getId).toList(),
+            heap.x, heap.y, heap.z, 0.0F, 0.0F, 0.0F, (float) reach, 0.0F, 0.0F, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. This player goes through bodies from now on, for a moment. */
+    public static void slipsAway(ServerPlayer player) {
+        ofTheBody(player, FxMoment.SLIPS_AWAY, 0);
     }
 
     /** Server. The thorns in this player's guard have hurt whoever struck it. */
@@ -207,6 +220,16 @@ public final class SpecialFx {
     /** Server. A wall sends somebody back to this player. @param flew the way he went into it, level and one block long */
     public static void cameBack(ServerPlayer player, Entity target, Vec3 flew) {
         aboutOthers(player, List.of(target), FxMoment.CAME_BACK, flew, 0, 0.0F, 0);
+    }
+
+    /** Server. The same in the open, where a seal in the air stands for the wall. */
+    public static void sealThrowsBack(ServerPlayer player, Entity target, Vec3 flew) {
+        aboutOthers(player, List.of(target), FxMoment.SEAL_THROWS_BACK, flew, 0, 0.0F, 0);
+    }
+
+    /** Server. A wall holds somebody this player threw at it, for so many ticks. */
+    public static void pinnedToWall(ServerPlayer player, Entity target, Vec3 flew, int ticks) {
+        aboutOthers(player, List.of(target), FxMoment.PINNED_TO_WALL, flew, 0, 0.0F, ticks);
     }
 
     /** Server. A blow of this player went through one enemy and scratched these beside him. */
@@ -327,6 +350,91 @@ public final class SpecialFx {
         aboutOthers(player, List.of(attacker), FxMoment.WAS_READY, Vec3.ZERO, goesPast ? 1 : 0, 0.0F, 0);
     }
 
+    /** Server. A parried shot stops at his arm and waits at his shoulder. @param ticks until it falls apart by itself */
+    public static void shotKept(ServerPlayer player, Entity shot, Vec3 arm, int ticks) {
+        ofShots(player, List.of(shot), FxMoment.SHOT_KEPT, arm, Vec3.ZERO, ticks);
+    }
+
+    /** Server. The shot that waited flies off with his blow. @param goes its way, one block long */
+    public static void keptShotGoes(ServerPlayer player, Entity shot, Vec3 from, Vec3 goes) {
+        ofShots(player, List.of(shot), FxMoment.KEPT_SHOT_GOES, from, goes, 0);
+    }
+
+    /** Server. A shot that turned round at his arm has split: these fly beside it. */
+    public static void shotScatters(ServerPlayer player, List<? extends Entity> needles, Vec3 from) {
+        ofShots(player, needles, FxMoment.SHOT_SCATTERS, from, Vec3.ZERO, 0);
+    }
+
+    /** Server. This player has drawn a ring on the ground. @param ticks how long it lies there */
+    public static void ringDrawn(ServerPlayer player, Vec3 middle, float reach, int ticks) {
+        ofARing(player, FxMoment.RING_DRAWN, middle, Vec3.ZERO, reach, ticks);
+    }
+
+    /** Server. His ring has parried. @param out the way out of it there, one block long */
+    public static void ringParries(ServerPlayer player, Vec3 at, Vec3 out) {
+        ofARing(player, FxMoment.RING_PARRIES, at, out, 0.0F, 0);
+    }
+
+    private static void ofARing(ServerPlayer player, FxMoment moment, Vec3 place, Vec3 way, float reach, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+                place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, reach, 0.0F, 0.0F, 0.0F, ticks,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
+    /** Server. The Cursed shroud lies round him. @param ticks how long; 0 = it gave way to another skill */
+    public static void shrouded(ServerPlayer player, int ticks) {
+        ofTheBody(player, FxMoment.SHROUDED, ticks);
+    }
+
+    /** Server. He senses these, the nearest first, and which way the nearest Cursed mob is. Only his own game hears of it. */
+    public static void senses(ServerPlayer player, List<? extends Entity> seen, Optional<? extends Entity> cursed, int ticks) {
+        Vec3 place = cursed.map(mob -> mob.getBoundingBox().getCenter()).orElse(player.position());
+        SpecialFxPayload payload = new SpecialFxPayload(FxMoment.SENSES, FxShape.NONE, player.getId(), Optional.empty(), 0, seen.stream().map(Entity::getId).toList(),
+            place.x, place.y, place.z, 0.0F, 0.0F, 0.0F, cursed.map(mob -> Math.max(1.0F, mob.distanceTo(player))).orElse(0.0F), 0.0F, 0.0F, 0.0F, ticks,
+            player.level().getGameTime(), player.getRandom().nextInt());
+        keep(payload);
+        PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    private static void ofShots(ServerPlayer player, List<? extends Entity> shots, FxMoment moment, Vec3 place, Vec3 way, int ticks) {
+        if (!ChargeEffects.hidden(player)) {
+            send(player, new SpecialFxPayload(moment, FxShape.NONE, player.getId(), Optional.empty(), 0, shots.stream().map(Entity::getId).toList(),
+                place.x, place.y, place.z, (float) way.x, (float) way.y, (float) way.z, 0.0F, 0.0F, 0.0F, 0.0F, ticks,
+                player.level().getGameTime(), player.getRandom().nextInt()));
+        }
+    }
+
+    /** Server. The guard of this player has kept a part of this one's blow. */
+    public static void blowKept(ServerPlayer player, Entity attacker) {
+        aboutAnother(player, attacker, FxMoment.BLOW_KEPT, 0);
+    }
+
+    /** Server. What the guard of this player had kept bursts out ahead. @param wide blocks across at the far end */
+    public static void pulseBursts(ServerPlayer player, float yaw, double reach, double wide) {
+        Vec3 way = Vec3.directionFromRotation(0.0F, yaw);
+        Vec3 chest = player.position().add(0.0, player.getBbHeight() * 0.62, 0.0).add(way.scale(0.5));
+        send(player, new SpecialFxPayload(FxMoment.PULSE_BURSTS, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            chest.x, chest.y, chest.z, (float) way.x, (float) way.y, (float) way.z, (float) reach, 1.0F, (float) wide, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. This one has struck the guard of this player and is slow from now on. */
+    public static void isSlowed(ServerPlayer player, Entity attacker) {
+        aboutAnother(player, attacker, FxMoment.IS_SLOWED, 0);
+    }
+
+    /** Server. A blow of this player wears down the guard and goes past the armor of this one. */
+    public static void isCrushed(ServerPlayer player, Entity target) {
+        aboutAnother(player, target, FxMoment.IS_CRUSHED, 0);
+    }
+
+    /** Server. The fist of this player grows and meets this one out of its reach. */
+    public static void fistGrows(ServerPlayer player, Entity target) {
+        aboutAnother(player, target, FxMoment.FIST_GROWS, 0);
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
         aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
     }
@@ -389,9 +497,19 @@ public final class SpecialFx {
         onTheFloor(player, FxMoment.ENERGY_RUNS_OUT, middle, reach, ticks);
     }
 
+    /** Server. He leaves an image where he stands, for as long as this decoy is there ({@code energy/skills/AfterimageFeint}). */
+    public static void leavesAnImage(ServerPlayer player, Entity decoy) {
+        aboutAnother(player, decoy, FxMoment.LEAVES_AN_IMAGE, 0);
+    }
+
     /** Server. Something of a move stays at a place: its edge is seen for so many ticks. */
     public static void energyStands(ServerPlayer player, Vec3 middle, double radius, int ticks) {
         onTheFloor(player, FxMoment.ENERGY_STANDS, middle, radius, ticks);
+    }
+
+    /** Server. He has landed, and the ground round him is a mire for so many ticks. */
+    public static void groundTurnsHeavy(ServerPlayer player, double reach, int ticks) {
+        onTheFloor(player, FxMoment.MIRE, player.position(), reach, ticks);
     }
 
     private static void onTheFloor(ServerPlayer player, FxMoment moment, Vec3 middle, double reach, int ticks) {
@@ -402,11 +520,15 @@ public final class SpecialFx {
 
     /** "Tracking" = the players whose client knows this player, normally everyone who can see them. "AndSelf" adds the player. */
     private static void send(ServerPlayer player, SpecialFxPayload payload) {
+        keep(payload);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
+    }
+
+    private static void keep(SpecialFxPayload payload) {
         LAST_SENT.addFirst(payload);
         if (LAST_SENT.size() > KEEPS) {
             LAST_SENT.removeLast();
         }
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, payload);
     }
 
     /** For tests. Null when nothing was sent since the game started. */

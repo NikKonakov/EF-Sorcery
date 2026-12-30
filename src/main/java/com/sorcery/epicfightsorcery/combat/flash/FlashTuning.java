@@ -45,6 +45,6 @@ public record FlashTuning(
     float zoneRestSeconds,
     float chainWindowSeconds) {
 
-    /** The first values: plain numbers to start from. Balance changes them in the config. */
-    public static final FlashTuning START = new FlashTuning(12.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 2.5F, 1.5F);
+    /** The start values of the config, in the profile Balanced and before its factor for the loss. */
+    public static final FlashTuning START = new FlashTuning(14.0F, 1.0F, 2.0F, 2.0F, 3.0F, 4.0F, 1.0F, 0.33F, 6, 1.8F, 3.0F, 20.0F, 8.0F, 0.5F, true, 2.0F, 3.0F, 1.5F);
 }

@@ -52,6 +52,8 @@ public final class SpecialCast {
     /** Null only before a player's first special. */
     @Nullable final SpecialMove move;
     Part part;
+    /** What it has really taken from the stamina bar, for a Focus that comes later ({@link SpecialMoves#focusPaysAfterAll}). */
+    float staminaPaid;
     /** Somebody was met in this part, whether he took the blow or blocked it. */
     boolean touched;
     /** Who has blocked this part's blow, with a guard or a shield. */
@@ -122,8 +124,6 @@ public final class SpecialCast {
     boolean askedInTime;
     /** A leap for which he has called it only after the one before had hit: that costs more too ({@link WhenFocusCounts#isCalledAfterTheHit}). */
     boolean calledAfterTheHit;
-    /** A tester has switched {@link WhenFocusCounts} off: then a press before the blow costs more too. */
-    boolean everyLatePressCostsMore;
     /** The press in the middle of this leap has gone into its blow, and still says that he goes on ({@link LeapsGoOn}). */
     boolean goesOnToo;
     /** Game time of the press that has been kept for that; {@link StrengthenedRules#NEVER} for none. */
@@ -149,8 +149,6 @@ public final class SpecialCast {
     float focusGained;
     /** The last leap of the Trickster's chase: whoever it hits falls. */
     boolean laysDown;
-    /** A tester sees a move out of a run end as before ({@link RunEndings}). Asked once, when it begins. */
-    boolean endsAsBefore;
     /** The move is a leap and counts in the chase. */
     boolean inTheChase;
     /** The Trickster goes round the enemy on the left side, or the Powerhouse strikes, the Brawler wheels or Base rolls to the left: a clip of its own, and no mirrored one. */
@@ -206,7 +204,7 @@ public final class SpecialCast {
     boolean extendsTheSeries;
     /** It began where a special may go on with the series. */
     boolean mayExtend;
-    /** Counted from 0; the first one ({@link SeriesAnew}). */
+    /** Counted from 0 ({@link SpecialCard#nextInTheSeries}). */
     int nextOfTheSeries;
     /** Whom the sweep in the middle of a series leaves within reach of that hit; everybody else flies off. Null for every other move. */
     @Nullable LivingEntity staysInReach;

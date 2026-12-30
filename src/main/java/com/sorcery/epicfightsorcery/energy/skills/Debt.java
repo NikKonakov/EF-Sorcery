@@ -11,11 +11,15 @@ import java.util.Map;
  * @param creditor the entity id of the one who struck the killing blow
  * @param hitsLeft blows on the creditor that are still owed
  * @param countedAt entity id to the game time at which a blow of this one last added to the debt
+ * @param anybody   do blows on any enemy pay, and not only those on the creditor?
  */
-public record Debt(int creditor, int hitsLeft, Map<Integer, Long> countedAt) {
+public record Debt(int creditor, int hitsLeft, Map<Integer, Long> countedAt, boolean anybody) {
+
+    /** No entity has this id. */
+    static final int NOBODY = 0;
 
     /** He owes nothing. */
-    public static final Debt NONE = new Debt(0, 0, Map.of());
+    public static final Debt NONE = new Debt(NOBODY, 0, Map.of(), false);
 
     /**
      * A new debt. A number of blows below 1 counts as 1: a debt of nothing is none.
@@ -23,7 +27,16 @@ public record Debt(int creditor, int hitsLeft, Map<Integer, Long> countedAt) {
      * @param now the game time of the killing blow, which is the creditor's last one so far
      */
     public static Debt of(int creditor, int hits, long now) {
-        return new Debt(creditor, Math.max(1, hits), Map.of(creditor, now));
+        return new Debt(creditor, Math.max(1, hits), Map.of(creditor, now), false);
+    }
+
+    /**
+     * A debt that blows on any enemy pay.
+     *
+     * @param striker whoever gave the killing blow, or {@link #NOBODY}: a blast or a poison has no hand behind it
+     */
+    public static Debt ofAnybody(int striker, int hits, long now) {
+        return new Debt(striker, Math.max(1, hits), striker == NOBODY ? Map.of() : Map.of(striker, now), true);
     }
 
     /** Is there a debt at all? It is paid with the last blow that was owed. */
@@ -31,9 +44,12 @@ public record Debt(int creditor, int hitsLeft, Map<Integer, Long> countedAt) {
         return this.hitsLeft > 0;
     }
 
-    /** One blow of his landed on the creditor: one less is owed. */
-    public Debt hit() {
-        return runs() ? new Debt(this.creditor, this.hitsLeft - 1, this.countedAt) : this;
+    /**
+     * One blow of his landed on this one: one less is owed, if it is the creditor. When anybody's blood pays, whoever he struck last is the
+     * creditor, so that the signs of the debt stand over the one he fights.
+     */
+    public Debt hit(int target) {
+        return runs() && (this.anybody || target == this.creditor) ? new Debt(target, this.hitsLeft - 1, this.countedAt, this.anybody) : this;
     }
 
     /**
@@ -54,6 +70,6 @@ public record Debt(int creditor, int hitsLeft, Map<Integer, Long> countedAt) {
         }
         Map<Integer, Long> counted = new HashMap<>(this.countedAt);
         counted.put(striker, now);
-        return new Debt(this.creditor, this.hitsLeft + 1, Map.copyOf(counted));
+        return new Debt(this.creditor, this.hitsLeft + 1, Map.copyOf(counted), this.anybody);
     }
 }

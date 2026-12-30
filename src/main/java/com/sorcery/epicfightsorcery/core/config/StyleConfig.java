@@ -193,7 +193,7 @@ public final class StyleConfig {
             .defineInRange("answerSeconds", 1.0, 0.0, 5.0));
         blockAnswerSeconds = file.track(builder.comment("How long after a blocked blow a key counts with the block key still held, in seconds: the attack key is the Punish, the special key the Zone.",
             "It counts from when the player hears the blow. A key pressed before it is worth nothing. 0 = neither of the two.")
-            .defineInRange("answerAfterBlockSeconds", 0.4, 0.0, 1.0));
+            .defineInRange("answerAfterBlockSeconds", 0.6, 0.0, 1.0));
         builder.comment("The Punish: the attack key with the block key still held, after a blocked blow. A quick light blow, and the guard stays up.",
             "The same for every style. Its damage stands with the other blows, 'punish'.").push("punish");
         punishReach = file.track(builder.comment("Blocks from him to the edge of the enemy's body. It meets one enemy, the nearest in front of him.")
@@ -203,7 +203,7 @@ public final class StyleConfig {
         punishParryStunSeconds = file.track(builder.comment("Seconds the enemy is stunned by the Punish that follows a parry by itself. It ends the longer stagger of the parry.",
             "Only the next hit of the series and the counter hold him until they land. Every special finds him free again.")
             .defineInRange("punishStunAfterParrySeconds", 0.3, 0.0, 5.0));
-        punishStamina = file.track(builder.comment("Stamina it costs, besides what the blocked blow has cost. A full bar is 15. Not for the one that follows a parry.")
+        punishStamina = file.track(builder.comment("Stamina it costs, besides what the blocked blow has cost. A full bar is 15 at Lag and 20 at Black Flash. Not for the one that follows a parry.")
             .defineInRange("punishStamina", 0.0, 0.0, 100.0));
         punishAfterParry = file.track(builder.comment("Does a parry with bare hands play the Punish by itself, at whoever struck, if he is that near? Also after a mere tap of the block key. Anything else he does comes in its place.")
             .define("punishAfterParry", true));
@@ -310,7 +310,7 @@ public final class StyleConfig {
         foldingSecondWindow = file.track(builder.comment("Seconds after he is free again in which the next dash or dodge is the second of a pair. 0 = there is none.")
             .defineInRange("secondWindowSeconds", 0.35, 0.0, 3.0));
         foldingSecondStamina = file.track(builder.comment("Multiplier on the stamina of the second one. With less stamina than that it does not begin.")
-            .defineInRange("secondStamina", 1.5, 0.0, 10.0));
+            .defineInRange("secondStamina", 1.25, 0.0, 10.0));
         foldingSecondOpen = file.track(builder.comment("Seconds at the start of the second one in which he can still be hit. After that he is protected until defense.dodgeProtectedSeconds, or dashProtectedSeconds, are over.")
             .defineInRange("secondOpenSeconds", 0.10, 0.0, 2.0));
         foldingSecondBlocks.put(DefenseMove.DASH, file.track(builder.comment("How many blocks the second dash goes. The start value of these three is what the move was drawn with.")
@@ -423,7 +423,7 @@ public final class StyleConfig {
                 .defineInRange("blockCost", ConfigFile.asWritten(first.blockCost()), 0.0, 10.0)),
             file.track(builder.comment("How fast he walks behind his guard, as a share of his walk. Epic Fight's own is 0.5.")
                 .defineInRange("guardWalk", ConfigFile.asWritten(first.guardWalk()), 0.0, 1.0)),
-            file.track(builder.comment("Stamina of the dash: the dodge key with forward held. A full bar is 15.")
+            file.track(builder.comment("Stamina of the dash: the dodge key with forward held. A full bar is 15 at Lag and 20 at Black Flash.")
                 .defineInRange("dashStamina", ConfigFile.asWritten(first.dashStamina()), 0.0, 100.0)),
             file.track(builder.comment("Stamina of a dodge: the dodge key with left, right, back or nothing held.")
                 .defineInRange("dodgeStamina", ConfigFile.asWritten(first.dodgeStamina()), 0.0, 100.0)),

@@ -60,6 +60,11 @@ public final class GuardPunish extends GuardAnimation {
         return !playing.isEnd() && playing.getRealAnimation().get() instanceof GuardPunish punish ? Optional.of(punish) : Optional.empty();
     }
 
+    /** Server. Is he in a Punish whose fist has still to land? */
+    public static boolean isOnItsWay(LivingEntityPatch<?> patch) {
+        return playedBy(patch).filter(punish -> !punish.hasLanded(patch)).isPresent();
+    }
+
     /** Has its fist been there already? Only while it plays. */
     boolean hasLanded(LivingEntityPatch<?> patch) {
         AnimationPlayer playing = patch.getAnimator().getPlayerFor(null);

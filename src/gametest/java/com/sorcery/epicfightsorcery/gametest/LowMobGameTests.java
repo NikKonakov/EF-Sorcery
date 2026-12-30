@@ -10,7 +10,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.PutAside;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
-import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
@@ -118,7 +117,7 @@ public final class LowMobGameTests {
         }
         for (SpecialMove move : SpecialMove.values()) {
             if (!PutAside.is(move) && !LEFT_OUT.contains(move)) {
-                moves.add(new Move(move.id(), SpecialMoveGameTests.styleOf(move), IN_THE_AIR.contains(move), SpecialCooldown.waitsForABlow(move),
+                moves.add(new Move(move.id(), SpecialMoveGameTests.styleOf(move), IN_THE_AIR.contains(move), move.waitsForABlow(),
                     patch -> SpecialMoves.start(patch, move)));
             }
         }

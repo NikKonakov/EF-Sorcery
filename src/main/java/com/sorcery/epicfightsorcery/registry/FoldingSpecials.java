@@ -32,7 +32,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.combat.special.StompPath;
 import com.sorcery.epicfightsorcery.combat.special.TurnRound;
-import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.ZoneShadowRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.ArrayList;
@@ -206,8 +206,7 @@ public final class FoldingSpecials {
     static SpecialAnimation leapOutOfARun(AnimationAccessor<SpecialAnimation> clip, @Nullable RunUp.Brakes brakes) {
         RunUp run = charge(SpecialPhases.CHASE_RUN, 1.05F, 0.480F, 0.760F).lookingAside(LEAP_MEETS_BESIDE).braking(brakes);
         return leap(clip, SpecialHit.CHASE_START, startsTheChase(SpecialPhases.CHASE_RUN, 0.400F, 1.327F, 1.600F), 0.40F, 0.727F, run.way(), foot(body().legR),
-            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP)
-            .endedBefore(SorcerySpecials.CHASE_RUN_BEFORE, START_KICKED, 0.0F);
+            JointColliderPair.of(body().rootJoint, BEHIND_THE_FOOT)).outOfASprint(run).goesOnWith(GoesOn.LEAP);
     }
 
     /** In {@link SorcerySpecials#CHASE_RUN_OVER} everything from the kick on comes so much later than in {@link SorcerySpecials#CHASE_RUN}. */
@@ -221,7 +220,7 @@ public final class FoldingSpecials {
     static SpecialAnimation leapOverThem(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUN_OVER, 0.400F, 0.400F, OVER_KICKED, 1.327F + OVER_TAKES_LONGER, 1.600F + OVER_TAKES_LONGER);
         SpecialAnimation over = leap(clip, SpecialHit.CHASE_START, SpecialAims::kickOnlyHim, timing, 0.0F, 0.727F + OVER_TAKES_LONGER, MoveCoordFunctions.RAW_COORD,
-            foot(body().legR)).endedBefore(SorcerySpecials.CHASE_RUN_BEFORE, OVER_KICKED, OVER_TAKES_LONGER);
+            foot(body().legR));
         return over.addProperty(ActionAnimationProperty.COORD_GET, LongLeap::goes)
             .addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(LongLeap.TAKES_OFF, LongLeap.ARRIVES));
     }
@@ -288,7 +287,7 @@ public final class FoldingSpecials {
         hits.add(SpecialHit.CHASE_STORM_HEEL);
         SpecialAnimation storm = struck(StruckPicture.DOWN,
             new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickInAStorm, strikes.toArray(Phase[]::new))
-                .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW));
+                .protectedAsOnTheCardOf(SpecialMove.CHASE_STORM));
         storm.addProperty(ActionAnimationProperty.NO_GRAVITY_TIME, TimePairList.create(0.0F, later + STORM_FLOOR));
         List<SpecialPaths.Beside> places = STORM_PLACES.stream()
             .map(place -> new SpecialPaths.Beside(later + place.time(), place.gap(), place.above())).toList();
@@ -303,7 +302,7 @@ public final class FoldingSpecials {
     static SpecialAnimation rush(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.CHASE_RUSH, RUSH_TAKES_OFF, RUSH_STRIKES, RUSH_PAST_HIM, 1.280F, 1.710F);
         SpecialAnimation rush = new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.CHASE_RUSH), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT);
+            strike(timing, 0.0F, RUSH_TAKES_OFF, RUSH_STRIKES, fist(body().toolR))).protectedAsOnTheCardOf(SpecialMove.CHASE_OFF);
         rush.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.jumpsAfter(
                 new SpecialPaths.OffTheFloor(RUSH_TAKES_OFF, RUSH_ARRIVES), RUSH_ARRIVES, 0.93F, () -> SorceryConfig.SPECIAL.chaseCatchUp() + RUSH_CATCHES_UP))
@@ -392,7 +391,7 @@ public final class FoldingSpecials {
         strikes.add(strike(timing, begins, begins, TOP_LAST_KICK, feet));
         hits.add(SpecialHit.CHASE_TOP);
         SpecialAnimation top = new SpecialAnimation(LEAP_BLEND, clip, timing, List.copyOf(hits), SpecialAims::kickEverybodyRound, strikes.toArray(Phase[]::new))
-            .untouchable(Untouchable.AFTER_ITS_FIRST_BLOW);
+            .protectedAsOnTheCardOf(SpecialMove.CHASE_TOP);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(timing.loads(), 0.790F), 0.800F, 1.10F,
             () -> Math.min(HEAVY_CATCHES_UP, SorceryConfig.SPECIAL.chaseCatchUp()));
         top.addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way);

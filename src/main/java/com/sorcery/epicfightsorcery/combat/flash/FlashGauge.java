@@ -24,6 +24,8 @@ import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
+import com.sorcery.epicfightsorcery.energy.vow.Overtime;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.List;
@@ -136,7 +138,7 @@ public final class FlashGauge {
 
     /** The same, and will it still be locked after so many ticks? In the Zone the lock lasts as long as the Zone. */
     public static boolean staysLockedFor(ServerPlayer player, int ticks) {
-        return isLockedBeforeThisBlow(player) && (Zone.isIn(player) && !Zone.isFilledByBlows(player) || memoryOf(player).state.lockTicksLeft() > ticks);
+        return isLockedBeforeThisBlow(player) && (Zone.isIn(player) || memoryOf(player).state.lockTicksLeft() > ticks);
     }
 
     /** His Black Flash has landed, and the gauge is empty. @param by the special that delivered it, which fills nothing any more; null for an ordinary attack */
@@ -190,8 +192,8 @@ public final class FlashGauge {
         }
         return switch (his.stage(player.level().getGameTime())) {
             case LOCKED -> FlashShown.ALWAYS;
-            case ALL_CORNERS -> FlashShown.NOW_AND_THEN;
-            case NOTHING, LOWER_CORNERS, ASLEEP -> FlashShown.NONE;
+            case NEARLY_FULL -> FlashShown.NOW_AND_THEN;
+            case NOTHING, ASLEEP -> FlashShown.NONE;
         };
     }
 
@@ -339,7 +341,8 @@ public final class FlashGauge {
         FlashState state = stateOf(player, data);
         FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
         float before = state.gauge();
-        return tells(player, feed, before, state, feed == FlashModel.Feed.TIMED_HIT ? state.timed(tuning) : state.feed(feed, blow, tuning), tuning);
+        float vow = RiskVow.gains(player) * Overtime.overtimeOnly(player);
+        return tells(player, feed, before, state, feed == FlashModel.Feed.TIMED_HIT ? state.timed(tuning, vow) : state.feed(feed, blow, tuning, vow), tuning);
     }
 
     private static float tells(ServerPlayer player, FlashModel.Feed feed, float before, FlashState state, FlashState.Fed fed, FlashTuning tuning) {

@@ -26,7 +26,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
 import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.combat.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.combat.special.TurnRound;
-import com.sorcery.epicfightsorcery.combat.special.Untouchable;
 import com.sorcery.epicfightsorcery.combat.special.ZoneBreachRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.List;
@@ -105,7 +104,7 @@ public final class PlainSpecials {
      * the enemy away, so the first step goes after him.
      */
     static SpecialAnimation returnBlow(AnimationAccessor<SpecialAnimation> clip) {
-        return returnBlow(clip, BLEND, 0.0F, 0.60F, 0.440F, 0.0F, Untouchable.withSomebodyThereFrom(0.500F));
+        return returnBlow(clip, BLEND, 0.0F, 0.60F, 0.440F, 0.0F, SpecialMove.RETURN_BLOW);
     }
 
     /**
@@ -114,7 +113,7 @@ public final class PlainSpecials {
      * whoever struck and stays so, wherever he looks.
      */
     static SpecialAnimation returnBlowAfterTheCatch(AnimationAccessor<SpecialAnimation> clip) {
-        SpecialAnimation blows = returnBlow(clip, BLOWS_BLEND, BLOWS_BEGIN, 0.0F, BLOWS_BEGIN, GIVEN_BACK, Untouchable.withSomebodyThereFrom(0.0F));
+        SpecialAnimation blows = returnBlow(clip, BLOWS_BLEND, BLOWS_BEGIN, 0.0F, BLOWS_BEGIN, GIVEN_BACK, SpecialMove.ANSWER_STANCE);
         blows.addProperty(ActionAnimationProperty.MOVE_ON_LINK, false);
         return blows;
     }
@@ -124,9 +123,10 @@ public final class PlainSpecials {
      * @param turns     until here he still turns to where he looks; 0 when he is turned to somebody already
      * @param steps     from here on the front foot is in the air, and what he goes further than drawn begins
      * @param givenBack blocks he stands behind the first picture of the drawing when the clip begins
+     * @param whose     the move whose card says what protects him
      */
     private static SpecialAnimation returnBlow(AnimationAccessor<SpecialAnimation> clip, float blend, float skips, float turns, float steps, float givenBack,
-                                               Untouchable when) {
+                                               SpecialMove whose) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.RETURN_BLOW, 0.500F, 0.600F, 1.600F, 1.700F, 1.950F).skipping(skips);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.catchesUpAndEndsInFront(new SpecialPaths.OffTheFloor(steps, 0.650F),
             0.700F, 1.20F + givenBack, timing.stands(), 0.95F + givenBack, SorceryConfig.SPECIAL::returnCatchUp);
@@ -134,7 +134,7 @@ public final class PlainSpecials {
             List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT), null,
             new Phase(0.0F, turns, 0.667F, 0.780F, 0.800F, 0.800F, InteractionHand.MAIN_HAND, fist(body().toolR)),
             new Phase(0.800F, 0.800F, 0.967F, 1.080F, 1.100F, 1.100F, InteractionHand.MAIN_HAND, fist(body().toolL)),
-            strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).untouchable(when)
+            strike(timing, 1.100F, 1.100F, 1.500F, fist(body().toolR))).protectedAsOnTheCardOf(whose)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
@@ -177,7 +177,6 @@ public final class PlainSpecials {
         return new SpecialAnimation(RUNNING_BLEND, clip, timing, List.of(SpecialHit.FLYING_KICK), null,
             strike(timing, 0.0F, jumps, 1.050F, JointColliderPair.of(body().legL, WIDE_FOOT)))
             .outOfASprint(charge(SpecialPhases.FLYING_KICK, 1.10F, jumps, 1.080F).braking(brakes))
-            .endedBefore(SorcerySpecials.FLYING_KICK_BEFORE, FLYING_KICKED, 0.0F)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.staysAtABlackFlash(SpecialPaths.stopsAtEdges(0.0F, 2.5)));
     }
 

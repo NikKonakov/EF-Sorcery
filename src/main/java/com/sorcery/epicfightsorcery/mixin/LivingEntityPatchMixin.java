@@ -1,7 +1,9 @@
 package com.sorcery.epicfightsorcery.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.fist.SorcererFist;
+import com.sorcery.epicfightsorcery.energy.skills.ShockSlow;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -14,7 +16,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 
 /**
- * Changes two answers of Epic Fight's {@code LivingEntityPatch}, the object Epic Fight keeps next
+ * Changes three answers of Epic Fight's {@code LivingEntityPatch}, the object Epic Fight keeps next
  * to every living entity it animates, on both sides. All mixins of the mod are listed in
  * {@code epicfight_sorcery.mixins.json}, and each says for itself what it changes.
  * <p>
@@ -43,6 +45,10 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
  * runs at the end of the method and turns "blocked" into "success" in one case only: the
  * damage is of the second impact's own type and the target is knocked down.
  * <p>
+ * <b>3. A mob with the Shock slow on it strikes slower.</b> {@code LivingEntityPatch.getAttackSpeed} is the pace Epic Fight plays a blow at. For a body
+ * without the {@code ATTACK_SPEED} value, which is every mob of the game, it answers 1 before its event for this is posted, so there is neither a
+ * value nor a hook to change. The mixin takes the mark's share from that answer.
+ * <p>
  * {@code remap = false}: the target is a class of Epic Fight, not of Minecraft, so its names are
  * never translated. The mixin is listed in {@code epicfight_sorcery.mixins.json}, which
  * {@code neoforge.mods.toml} names.
@@ -64,6 +70,11 @@ public abstract class LivingEntityPatchMixin {
                 callback.setReturnValue(fist);
             }
         }
+    }
+
+    @ModifyReturnValue(method = "getAttackSpeed(Lnet/minecraft/world/InteractionHand;)F", at = @At("RETURN"))
+    private float sorcery$strikesSlowerInAShock(float pace) {
+        return pace * ShockSlow.paceOfAMob(((LivingEntityPatch<?>) (Object) this).getOriginal());
     }
 
     /**

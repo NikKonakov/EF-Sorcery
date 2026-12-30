@@ -17,6 +17,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import com.sorcery.epicfightsorcery.progress.tree.PointWell;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -237,7 +241,6 @@ class SorceryDataTest {
 
         assertEquals(0.0F, afterDeath.getFocus());
         assertEquals(0.0F, afterDeath.getFlow());
-        assertEquals(0.0F, afterDeath.getSpark());
         assertFalse(afterDeath.isInZone());
         assertEquals(0, afterDeath.getZoneTicksLeft());
         assertEquals(0, afterDeath.getZoneChains());
@@ -364,11 +367,12 @@ class SorceryDataTest {
 
         data.setFocus(5.0F);
         data.setFlow(-1.0F);
-        data.setSpark(Float.NaN);
 
         assertEquals(1.0F, data.getFocus());
         assertEquals(0.0F, data.getFlow());
-        assertEquals(0.0F, data.getSpark());
+
+        data.setFlow(Float.NaN);
+        assertEquals(0.0F, data.getFlow());
     }
 
     @Test
@@ -376,11 +380,9 @@ class SorceryDataTest {
         SorceryData data = new SorceryData();
 
         data.setFlow(0.25F);
-        data.setSpark(0.5F);
         data.setZone(40, 2);
 
         assertEquals(0.25F, data.getFlow());
-        assertEquals(0.5F, data.getSpark());
         assertEquals(40, data.getZoneTicksLeft());
     }
 
@@ -644,6 +646,31 @@ class SorceryDataTest {
         assertFalse(data.isStyleChosen());
     }
 
+    /** Whoever played before the tree has all his points free: nothing says which skills he would have chosen. */
+    @Test
+    void aSaveFromBeforeTheTreeStartsWithAllPointsFree() {
+        JsonObject save = new JsonObject();
+        save.addProperty("path", "sorcerer");
+        save.addProperty("style_step", StyleStep.RHYTHM.id());
+        SorceryData loaded = SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow();
+        assertEquals(SkillTree.EMPTY, loaded.getSkillTree());
+        assertEquals(5, PointWell.pointsLeft(loaded.getSkillTree(), loaded.getStyleStep(), new PointWell.Tuning(List.of(1, 3, 5, 8, 10), 2, 3, 2)));
+    }
+
+    /** The tree is progress: death keeps it, only the own client hears of it, and a node this version does not know costs nothing else. */
+    @Test
+    void theTreeSurvivesDeathAndAnUnknownNode() {
+        SkillTree tree = SkillTree.of(SkillNode.RUBBLE, SkillNode.RICOCHET).with(SkillVariation.REDIRECT).withFirstReshuffleUsed(true);
+        SorceryData data = new SorceryData();
+        data.awaken();
+        data.setSkillTree(tree);
+        data.clearOnDeath();
+        assertEquals(tree, saveAndLoad(data).getSkillTree());
+        JsonObject save = SorceryData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject();
+        save.getAsJsonObject("skill_tree").getAsJsonArray("nodes").add("from_a_later_version");
+        assertEquals(tree, SorceryData.CODEC.parse(JsonOps.INSTANCE, save).getOrThrow().getSkillTree());
+    }
+
     @Test
     void aSaveFromBeforeTheChoiceKeepsItsStyleAndMayStillChoose() {
         for (StyleStep step : StyleStep.values()) {
@@ -778,15 +805,14 @@ class SorceryDataTest {
     }
 
     @Test
-    void hiddenMetersAreInNoView() {
+    void combatTimeIsInNoView() {
         SorceryData data = new SorceryData();
         SorceryView before = data.toView();
 
-        data.setSpark(0.9F);
         data.addCombatTicks(TechniqueStage.NONE, 100);
 
         assertFalse(data.needsProgressSync());
-        assertEquals(before, data.toView(), "Spark and combat time are hidden from clients");
+        assertEquals(before, data.toView(), "combat time is hidden from clients");
     }
 
     @Test

@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import com.sorcery.epicfightsorcery.progress.tree.PointWell;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -370,15 +371,14 @@ public final class StyleLadder {
         // There is room for one short line, so of two gains the greater one stands there; the book has both.
         ProgressNotice.show(player, Component.translatable(NOTICE, Component.translatable(nameKey(step))),
             SorceryConfig.SPECIAL.energyFrom() == step ? Component.translatable(NOTICE + ".specials")
-                : step == StyleStep.BLACK_FLASH ? Component.translatable(NOTICE + ".black_flash") : punchesOf(step));
+                : step == StyleStep.BLACK_FLASH ? Component.translatable(NOTICE + ".black_flash") : cellsOf(step));
         // The line after the kill that did it: the fight log says that the step is open.
         tellKill(player, FightLogText.stepOpened(step));
     }
 
-    /** "Full Focus: 3 punches", with the number of the config. */
-    private static Component punchesOf(StyleStep step) {
-        int punches = StyleLadderRules.impacts(step, SorceryConfig.DIVERGENT.styleLadderTuning());
-        return punches == 1 ? Component.translatable(NOTICE + ".punch") : Component.translatable(NOTICE + ".punches", punches);
+    /** "Focus: 4 cells", with the number of the config. */
+    private static Component cellsOf(StyleStep step) {
+        return Component.translatable(NOTICE + ".cells", StyleLadderRules.cells(step, SorceryConfig.DIVERGENT.styleLadderTuning()));
     }
 
     /**
@@ -402,6 +402,10 @@ public final class StyleLadder {
      */
     private static void enter(ServerPlayer player, StyleStep step, boolean clearClock) {
         SorceryData data = SorceryPlayers.get(player);
+        if (!step.isAtLeast(data.getStyleStep())) {
+            // Set back by a command: he keeps of his skills what the points of the lower step pay for.
+            data.setSkillTree(PointWell.fitted(data.getSkillTree(), step, SorceryConfig.TREE.tuning()));
+        }
         data.setStyleStep(step);
         data.setStyleCount(0);
         if (clearClock) {
@@ -436,7 +440,7 @@ public final class StyleLadder {
         int fights = CombatTracker.opponents(player);
         String clean = fights == 0 ? "no open fight" : CombatTracker.cleanFights(player) + " of " + fights + " open";
         panel.section("Style ladder")
-            .row("Step", step.id() + ", " + StyleLadderRules.impacts(step, tuning) + " per Focus")
+            .row("Step", step.id() + ", " + StyleLadderRules.cells(step, tuning) + " cells")
             .row("Style chosen in the book", data.isStyleChosen() ? "yes" : StyleChoiceRules.calls(true, step, false) ? "no, the book calls" : "not yet")
             .row("Next step", next)
             .row("Last kill", LAST_KILL.getOrDefault(player, "none yet"))

@@ -111,7 +111,7 @@ final class BaseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : inTheCircle(player).stream().anyMatch(other -> !WhenFocusCounts.isForTheFollowUpAlone(player) || feelsTheSecondHeel(other));
+                : inTheCircle(player).stream().anyMatch(SecondHeel::feelsTheSecondHeel);
         }
 
         @Override
@@ -261,7 +261,7 @@ final class BaseForms {
      * blow that is blocked or goes past takes nothing. Pressed between two of them, those still to come land again.
      */
     static final class Echoes extends StrengthenedForm {
-        private record Landed(LivingEntity target, int blow, long at) {}
+        private record Landed(LivingEntity target, int blow, long at, boolean brokeAGuard) {}
 
         @Nullable
         private Landed last;
@@ -283,7 +283,7 @@ final class BaseForms {
             int blow = List.of(SpecialHit.RETURN_RIGHT_JAB, SpecialHit.RETURN_LEFT_JAB, SpecialHit.RETURN_STRAIGHT).indexOf(hit);
             // A second enemy whom the same fist touches gets no echo.
             if (blow >= 0 && (last == null || last.blow() != blow)) {
-                last = new Landed(target, blow, now(patch.getOriginal()));
+                last = new Landed(target, blow, now(patch.getOriginal()), blockBroken);
                 landedAt = last.at();
                 if (on) {
                     echoes(patch.getOriginal(), cast, last);
@@ -294,20 +294,61 @@ final class BaseForms {
 
         @Override
         void isPressedLate(ServerPlayerPatch patch, SpecialCast cast) {
-            if (last != null && last.target().isAlive() && StrengthenedRules.isInTime(now(patch.getOriginal()), last.at(), lateSeconds(patch.getOriginal(), cast))) {
+            if (last != null && last.target().isAlive() && StrengthenedRules.isInTime(now(patch.getOriginal()), last.at(), lateSeconds(cast))) {
                 echoes(patch.getOriginal(), cast, last);
             }
         }
 
+        /** The last of the three steps through the guard that has stopped the first two. */
+        @Override
+        boolean goesThroughAGuard(SpecialHit hit) {
+            return hit == SpecialHit.RETURN_STRAIGHT;
+        }
+
         private void echoes(ServerPlayer player, SpecialCast cast, Landed landed) {
-            if (landed.target() instanceof Player) {
-                return; // As with a punch: no second impact on a player.
+            // As with a punch: no second impact on a player. His broken guard has its price all the same.
+            boolean isAPlayer = landed.target() instanceof Player;
+            if (isAPlayer && !landed.brokeAGuard()) {
+                return;
             }
             price = price < 0.0F ? price(player, cast) : price;
             float paid = pays(player, cast, price * StrengthenedRules.echoPart(landed.blow(), SorceryConfig.STRENGTHENED.returnJabShare.get().floatValue()));
+            if (isAPlayer) {
+                return;
+            }
             if (paid > 0.0F) {
                 DivergentFist.follows(player, landed.target(), paid, StrengthenedRules.ticksLeft(delay(), now(player), landed.at()));
             }
+        }
+    }
+
+    // =====================================================================
+    // Flying Kick
+    // =====================================================================
+
+    /**
+     * Both feet go through a raised guard. Nothing else is new, so the form always steps back and the kick carries its energy itself: the late second
+     * impact comes as from a special without a form, and with it the price.
+     */
+    static final class KicksThroughAGuard extends StrengthenedForm {
+
+        @Override
+        boolean goesThroughAGuard(SpecialHit hit) {
+            return hit == SpecialHit.FLYING_KICK;
+        }
+
+        @Override
+        boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
+            return true;
+        }
+
+        @Override
+        boolean lands(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target, SpecialHit hit, boolean blockBroken) {
+            // No second impact comes on a player, and so nothing would be taken for his broken guard.
+            if (on && blockBroken && target instanceof Player && !cast.focusSpent) {
+                pays(patch.getOriginal(), cast, price(patch.getOriginal(), cast));
+            }
+            return false;
         }
     }
 
@@ -420,11 +461,12 @@ final class BaseForms {
         }
     }
 
-    /** The form of this move with Focus; empty for a move of another style and for the Flying Kick. */
+    /** The form of this move with Focus; empty for a move of another style. */
     static Optional<StrengthenedForm> of(SpecialMove move) {
         return switch (move) {
             case TWO_HAND_PUSH -> Optional.of(new OneStays());
             case AXE_KICK -> Optional.of(new SecondHeel());
+            case FLYING_KICK -> Optional.of(new KicksThroughAGuard());
             case RETURN_BLOW -> Optional.of(new Echoes());
             case BACK_KICK -> Optional.of(new PushesOff());
             default -> Optional.empty();

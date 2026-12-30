@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** The Zone, one rule per test, with the first values. */
 class ZoneModelTest {
     private static final float CLOSE = 0.0001F;
-    private static final ZoneTuning T = ZoneTuning.START;
+    private static final ZoneTuning T = RoundNumbers.ZONE;
 
     @Test
     void theHarderTheMoveTheLongerTheZone() {
@@ -29,7 +29,6 @@ class ZoneModelTest {
     @Test
     void aNewMoveAddsAWholeOne() {
         assertEquals(40 + 140, ZoneModel.afterNextFlash(40, Situation.SERIES, true, T));
-        assertEquals(40 + 70, ZoneModel.afterNextFlash(40, Situation.SERIES, true, T.allAlike()));
     }
 
     @Test

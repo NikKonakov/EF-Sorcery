@@ -67,7 +67,7 @@ class DivergentFistLangTest {
             // StyleLadder.nameKey, which is the book's key: the title uses it too.
             assertTrue(lang.has("book.epicfight_sorcery.style_step." + step.id()), step.id());
         }
-        for (String text : new String[] {"", ".punches", ".punch", ".specials", ".black_flash"}) {
+        for (String text : new String[] {"", ".cells", ".specials", ".black_flash"}) {
             assertTrue(lang.has("notice.epicfight_sorcery.style_step" + text), text);
         }
     }

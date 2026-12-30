@@ -1,5 +1,6 @@
 package com.sorcery.epicfightsorcery.combat.special;
 
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
@@ -18,9 +19,13 @@ import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
@@ -52,7 +57,7 @@ final class BrawlerForms {
 
         private boolean isOfUseAfterTheBlow(ServerPlayer player, SpecialCast cast) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            return !WhenFocusCounts.isForTheFollowUpAlone(player) || patch != null && !isUselessOn(patch, cast, met);
+            return patch != null && !isUselessOn(patch, cast, met);
         }
 
         /** The blow has landed, and a late press is in time: has the moment for the new part not gone by? */
@@ -370,63 +375,6 @@ final class BrawlerForms {
         }
     }
 
-    /** From the knee to the end of the series light blows do not break him off ({@link SpecialProtection#isSteady}). It is about him, so a golem changes nothing. The test menu alone has it ({@link KneeBlows}). */
-    static final class StaysSteady extends AboutOne {
-        /** After the last hit no series goes on, and there is nothing to be steady for. Steady already, he gets no more of it. */
-        @Override
-        boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
-            return !cast.extendsTheSeries || SpecialProtection.isSteady(patch.getOriginal());
-        }
-
-        @Override
-        boolean begins(ServerPlayerPatch patch, SpecialCast cast, boolean blockBroken) {
-            getsSteady(patch.getOriginal(), cast);
-            return false;
-        }
-
-        @Override
-        void beginsLate(ServerPlayerPatch patch, SpecialCast cast) {
-            getsSteady(patch.getOriginal(), cast);
-        }
-
-        private void getsSteady(ServerPlayer player, SpecialCast cast) {
-            if (!SpecialProtection.isSteady(player) && pays(player, cast, price(player, cast)) > 0.0F) {
-                cast.waves.add(new Steady());
-                FightLog.note(player, "Light blows do not break him off until the series is over.");
-            }
-        }
-    }
-
-    /** It goes with him from clip to clip and ends with the series. */
-    static final class Steady implements LeftBehind {
-        /** Between two clips of a series there may be a tick in which neither plays. */
-        private static final int WAITS_TICKS = 3;
-        /** The clients are told again after so many ticks, and see it for a few more, so that a late message makes no gap. */
-        private static final int GLOWS_EVERY = 4;
-        private static final int GLOWS_ON = 4;
-
-        private int over;
-        private int age;
-
-        @Override
-        public boolean runsOn(ServerPlayer player) {
-            ServerPlayerPatch patch = player.isAlive() ? EpicFightCapabilities.getServerPlayerPatch(player) : null;
-            if (patch == null) {
-                return false;
-            }
-            over = Chasing.isSeriesRunning(patch) ? 0 : over + 1;
-            if (over > WAITS_TICKS) {
-                FightLog.note(player, "The series is over: any blow breaks him off again.");
-                SpecialFx.isSteady(player, 0);
-                return false;
-            }
-            if (age++ % GLOWS_EVERY == 0) {
-                SpecialFx.isSteady(player, GLOWS_EVERY + GLOWS_ON);
-            }
-            return true;
-        }
-    }
-
     // =====================================================================
     // Rising Uppercut
     // =====================================================================
@@ -615,7 +563,9 @@ final class BrawlerForms {
      * a golem for example, gets the fists where he stands. With nobody he can get to, the kick stays alone and nothing is taken.
      */
     static final class LungesAfterHim extends AboutOne {
-        /** How much higher or lower the enemy may be, and how deep the floor may lie where the lunge ends. */
+        /** Under this name his higher step stands on his body for as long as he lunges. */
+        private static final ResourceLocation CLIMBS = ResourceLocation.fromNamespaceAndPath(EpicFightSorcery.MOD_ID, "lunge_climbs");
+        /** How much lower the enemy may be, and how deep the floor may lie where the lunge ends. */
         private static final double LEVEL = 2.0;
         private static final double FLOOR = 2.5;
         /** Blocks the kick sends him off. An ordinary one takes somebody light, or off the floor already, further than any lunge goes. */
@@ -692,27 +642,47 @@ final class BrawlerForms {
             }
             cast.target = met;
             cast.tookOff = player.position();
+            climbs(player);
             plays(patch, cast, SorcerySpecials.AIR_KICK_LUNGE, 0.0F);
             patch.setModelYRot(SpecialPaths.yawTo(player, met), true);
             FightLog.note(player, "The lunge at " + met.getName().getString() + " follows.");
         }
 
-        /** Straight at him, with nobody and nothing between them and a floor to land on. */
+        /**
+         * His own computer moves him, and the game itself lifts a body over what is no higher than its step. The game tells that computer the value, and it is there
+         * before the feet leave the floor. It is not saved.
+         */
+        private static void climbs(ServerPlayer player) {
+            AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+            double more = SorceryConfig.STRENGTHENED.lungeClimbsBlocks.get() - player.maxUpStep();
+            if (step != null && more > 0.0) {
+                step.addOrUpdateTransientModifier(new AttributeModifier(CLIMBS, more, AttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+
+        @Override
+        void isOver(ServerPlayer player, SpecialCast cast) {
+            AttributeInstance step = player.getAttribute(Attributes.STEP_HEIGHT);
+            if (step != null) {
+                step.removeModifier(CLIMBS);
+            }
+        }
+
+        /** Straight at him, with nobody between them, nothing higher than he can climb, and a floor to land on. */
         private static boolean mayLungeAt(ServerPlayer player, LivingEntity enemy) {
             double blocks = enemy.position().subtract(player.position()).horizontalDistance();
-            if (Math.abs(enemy.getY() - player.getY()) > LEVEL || blocks > SorceryConfig.STRENGTHENED.lungeBlocks.get() || !player.hasLineOfSight(enemy)) {
+            double higher = enemy.getY() - player.getY();
+            if (higher > SorceryConfig.STRENGTHENED.lungeClimbsBlocks.get() || higher < -LEVEL || blocks > SorceryConfig.STRENGTHENED.lungeBlocks.get() || !player.hasLineOfSight(enemy)) {
                 return false;
             }
             float yaw = SpecialPaths.yawTo(player, enemy);
             Vec3 lands = player.position().add(SpecialPaths.ahead(yaw).scale(Math.max(0.0, blocks - StepInSpecials.LUNGE_STANDS_OFF)));
-            return FloorWave.floorUnder(player, lands, FLOOR).isPresent()
-                && SpecialPaths.whoIsAhead(player, yaw, blocks + 1.0).filter(first -> first.who() == enemy).isPresent();
+            // Somebody may stand at the foot of the step or on it.
+            Vec3 upThere = player.position().add(0.0, Math.max(0.0, higher), 0.0);
+            return FloorWave.floorUnder(player, lands.add(0.0, Math.max(0.0, higher), 0.0), FLOOR).isPresent()
+                && SpecialPaths.whoIsAhead(player, yaw, blocks + 1.0).filter(first -> first.who() != enemy).isEmpty()
+                && SpecialPaths.whoIsAhead(player, upThere, yaw, blocks + 1.0).filter(first -> first.who() == enemy).isPresent();
         }
-    }
-
-    /** The same for this player: the test menu may have the older form of the knee. */
-    static Optional<StrengthenedForm> of(ServerPlayer player, SpecialMove move) {
-        return move == SpecialMove.KNEE_UP && KneeBlows.isOffForTest(player) ? Optional.of(new StaysSteady()) : of(move);
     }
 
     /** The form of this move with Focus; empty for a move of another style. */

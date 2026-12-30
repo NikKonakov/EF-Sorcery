@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.energy.skills;
 
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
+import com.sorcery.epicfightsorcery.combat.rules.BlowTargets;
 import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
@@ -17,13 +18,20 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Borrowed time: a blow
@@ -36,17 +44,21 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * He is not out of reach meanwhile (the author: "nobody runs untouchable into a crowd and comes back alive"): a blow of an
  * enemy does not kill him, but it adds a blow to what he owes. Owed three, took one, owes four. One enemy adds one a second at most.
  * <p>
- * Only a blow by the own hand of somebody who is still alive starts a debt, somebody he can strike back: a fall, lava, a
- * shot and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
+ * Only a blow by the own hand of somebody who is still alive starts a debt, or his arrow or trident: somebody he can strike back. A fall, lava,
+ * a fireball and an explosion kill as ever. The totem of undying goes first, because the game asks it before anybody dies.
  * Leaving the game with a debt open lets it fall due.
  * <p>
  * What is seen of it: a ring of blocks round his feet that goes out with his bar, a blade over the creditor for each blow that is
  * owed ({@code client/fx/DebtSigns}), a line above the hotbar and his bar running down.
+ * <p>
+ * Two variations change it. With Any Blood Pays the debt has no creditor: whatever killed him in a fight counts, and blows on any enemy pay.
+ * With Debtor's Fury the bar runs down faster, and while it runs his blows are harder and he does not tire.
  */
 public final class BorrowedTime {
     private BorrowedTime() {}
 
     private static final String OWES_KEY = "message.epicfight_sorcery.borrowed_time";
+    private static final String OWES_ANYBODY_KEY = "message.epicfight_sorcery.borrowed_time_any";
     private static final String PAID_KEY = "message.epicfight_sorcery.borrowed_time_paid";
     /** With this much health he stands while the debt runs. */
     private static final float STANDS_WITH = 1.0F;
@@ -66,16 +78,21 @@ public final class BorrowedTime {
         NeoForge.EVENT_BUS.addListener(BorrowedTime::afterABlow);
         NeoForge.EVENT_BUS.addListener(BorrowedTime::afterHisTick);
         NeoForge.EVENT_BUS.addListener(BorrowedTime::onLogout);
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.registerEvent(BorrowedTime::beforeHitDealt);
     }
 
-    /** The share of the full bar the debt takes in a second: the price of this skill. A full bar is the longest a debt can hang. */
-    private static float aSecond() {
-        return EnergySkill.BORROWED_TIME.price();
+    /** The cursed energy the debt takes in a second: the price of this skill, or of its variation with the faster clock. A full bar is the longest a debt can hang. */
+    private static float aSecond(ServerPlayer player) {
+        return clockOf(player).price();
+    }
+
+    private static EnergySkill clockOf(ServerPlayer player) {
+        return EnergySkill.DEBTORS_FURY.has(player) ? EnergySkill.DEBTORS_FURY : EnergySkill.BORROWED_TIME;
     }
 
     /** Server: ticks until the bar of this player is empty at the speed of a debt. */
     public static int ticksLeft(ServerPlayer player) {
-        return CeModel.ticksUntilEmpty(SorceryPlayers.get(player).getCursedEnergy(), aSecond(), SorceryConfig.ceTuning());
+        return CeModel.ticksUntilEmpty(SorceryPlayers.get(player).getCursedEnergy(), aSecond(player));
     }
 
     /** Server: the debt of this player, or {@link Debt#NONE}. */
@@ -91,7 +108,7 @@ public final class BorrowedTime {
     /** Server, for {@code combat/cooldown/Cooldown}. It runs from the blow that would have killed him, so while he owes too. */
     public static Rest rest(Player player) {
         return player.hasData(SorceryAttachments.BORROWED_AT) ? EnergyRules.rest(player.level().getGameTime(), player.getData(SorceryAttachments.BORROWED_AT),
-            EnergyRules.ticks(SorceryConfig.ENERGY_SKILLS.borrowedTimeRestSeconds.get())) : Rest.OVER;
+            EnergyRules.ticks(SorceryConfig.BALANCE.rest(SorceryConfig.ENERGY_SKILLS.borrowedTimeRestSeconds.get()))) : Rest.OVER;
     }
 
     /** Server, for {@code combat/cooldown/Cooldown}. What he owes he still owes. */
@@ -116,6 +133,17 @@ public final class BorrowedTime {
         }
     }
 
+    /** A blow of his own hand, or an arrow or a trident of his: an archer can be reached before the bar is empty. */
+    private static boolean isHisOwn(DamageSource blow, LivingEntity creditor) {
+        return blow.getDirectEntity() == creditor
+            || SorceryConfig.ENERGY_SKILLS.borrowedTimeShots.get() && blow.getDirectEntity() instanceof AbstractArrow;
+    }
+
+    /** With Any Blood Pays: whatever an enemy or a spell did, whether or not somebody is there to pay. A fall, hunger and the void are nobody's blood. */
+    private static boolean isOfAFight(DamageSource blow) {
+        return blow.getEntity() instanceof LivingEntity || blow.is(DamageTypeTags.IS_EXPLOSION) || blow.is(DamageTypeTags.IS_PROJECTILE) || blow.is(Tags.DamageTypes.IS_MAGIC);
+    }
+
     /**
      * Server. This blow is about to kill him: does he get borrowed time? If so he stands, the debt hangs and his bar begins
      * to run down. Nothing is taken at once, but the bar has to hold a second of that time: with less the blow kills as ever,
@@ -123,17 +151,30 @@ public final class BorrowedTime {
      */
     public static boolean borrows(ServerPlayer player, DamageSource blow) {
         if (fallingDue || !EnergySkill.BORROWED_TIME.has(player) || debtOf(player).runs() || restLeft(player) > 0
-                || !(blow.getEntity() instanceof LivingEntity creditor) || creditor == player || !creditor.isAlive()
-                // A blow of his own hand, as it was shown to the author: a shot comes from somebody out of reach, and whoever blew up is gone.
-                || blow.getDirectEntity() != creditor || blow.is(DamageTypeTags.IS_EXPLOSION)
-                || !EnergySkill.BORROWED_TIME.canPay(player)) {
+                || !clockOf(player).canPay(player)) {
             return false;
         }
-        player.setData(SorceryAttachments.DEBT, Debt.of(creditor.getId(), SorceryConfig.ENERGY_SKILLS.borrowedTimeHits.get(), player.level().getGameTime()));
+        LivingEntity creditor = blow.getEntity() instanceof LivingEntity striker && striker != player && striker.isAlive() ? striker : null;
+        long now = player.level().getGameTime();
+        Debt debt;
+        if (EnergySkill.ANY_BLOOD_PAYS.has(player)) {
+            // What ignores every protection, such as the void and /kill, still kills.
+            if (!isOfAFight(blow) || blow.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                return false;
+            }
+            debt = Debt.ofAnybody(creditor == null ? Debt.NOBODY : creditor.getId(), SorceryConfig.ENERGY_SKILLS.anyBloodHits.get(), now);
+        } else {
+            // Whoever blew up is gone, so an explosion has no creditor.
+            if (creditor == null || !isHisOwn(blow, creditor) || blow.is(DamageTypeTags.IS_EXPLOSION)) {
+                return false;
+            }
+            debt = Debt.of(creditor.getId(), SorceryConfig.ENERGY_SKILLS.borrowedTimeHits.get(), now);
+        }
+        player.setData(SorceryAttachments.DEBT, debt);
         player.setData(SorceryAttachments.BORROWED_AT, player.level().getGameTime());
         player.setHealth(STANDS_WITH);
-        shows(player, creditor);
-        FightLog.note(player, "Borrowed time: " + debtOf(player).hitsLeft() + " blows on " + creditor.getName().getString() + " before the bar is empty, in "
+        shows(player);
+        FightLog.note(player, "Borrowed time: " + debt.hitsLeft() + " blows on " + (debt.anybody() ? "any enemy" : creditor.getName().getString()) + " before the bar is empty, in "
             + NumberText.oneDecimal(NumberText.inSeconds(ticksLeft(player))) + " s, or he dies.");
         return true;
     }
@@ -162,9 +203,7 @@ public final class BorrowedTime {
             return;
         }
         player.setData(SorceryAttachments.DEBT, after);
-        if (player.level().getEntity(debt.creditor()) instanceof LivingEntity creditor) {
-            shows(player, creditor);
-        }
+        shows(player);
         FightLog.note(player, "Borrowed time: " + striker.getName().getString() + " struck him, " + debtOf(player).hitsLeft() + " blows owed now.");
     }
 
@@ -174,24 +213,24 @@ public final class BorrowedTime {
         }
     }
 
-    /** Server. A blow of his own hand has hurt this one. If it is the creditor, one blow less is owed. */
+    /** Server. A blow of his own hand has hurt this one. If it is the creditor, or anybody's blood pays and this is an enemy, one blow less is owed. */
     public static void landed(ServerPlayer player, LivingEntity target) {
         Debt debt = debtOf(player);
-        if (!debt.runs() || target.getId() != debt.creditor()) {
+        Debt after = !debt.anybody() || BlowTargets.isMeant(player, target) ? debt.hit(target.getId()) : debt;
+        if (after == debt) {
             return;
         }
-        Debt after = debt.hit();
         if (!after.runs()) {
             paid(player);
         } else {
             player.setData(SorceryAttachments.DEBT, after);
-            shows(player, target);
+            shows(player);
         }
     }
 
-    /** Server. Somebody died. If he was the creditor of this player, the debt is paid: he took the life back. */
+    /** Server. Somebody died. If he was the creditor of this player, the debt is paid: he took the life back. When anybody's blood pays, only blows do. */
     public static void creditorDied(ServerPlayer player, LivingEntity dead) {
-        if (debtOf(player).runs() && dead.getId() == debtOf(player).creditor()) {
+        if (debtOf(player).runs() && !debtOf(player).anybody() && dead.getId() == debtOf(player).creditor()) {
             paid(player);
         }
     }
@@ -217,17 +256,26 @@ public final class BorrowedTime {
             player.removeData(SorceryAttachments.DEBT);
             return;
         }
-        if (!player.isAlive() || CursedEnergy.runDown(player, aSecond()) <= 0.0F) {
+        if (!player.isAlive() || CursedEnergy.runDown(player, aSecond(player)) <= 0.0F) {
             fallsDue(player);
             return;
         }
-        if (player.tickCount % SHOWS_EVERY == 0) {
-            if (player.level().getEntity(debt.creditor()) instanceof LivingEntity creditor) {
-                shows(player, creditor);
-            } else {
-                // In another world the clock still runs, with nobody to pay.
-                showsSigns(player, player);
+        if (EnergySkill.DEBTORS_FURY.has(player)) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+            if (patch != null) {
+                patch.setStamina(patch.getMaxStamina());
             }
+        }
+        if (player.tickCount % SHOWS_EVERY == 0) {
+            shows(player);
+        }
+    }
+
+    /** With Debtor's Fury his own blows are harder while he owes. */
+    private static void beforeHitDealt(DealDamageEvent.Pre event) {
+        if (event.getEntityPatch().getOriginal() instanceof ServerPlayer player && debtOf(player).runs() && EnergySkill.DEBTORS_FURY.has(player)
+                && MeleeHits.isBlowOf(event.getDamageSource(), player)) {
+            event.getDamageSource().attachDamageModifier(ValueModifier.multiplier(SorceryConfig.ENERGY_SKILLS.debtorsFuryDamage.get().floatValue()));
         }
     }
 
@@ -258,10 +306,17 @@ public final class BorrowedTime {
     }
 
     /** The signs of the debt as it stands now, and the line above the hotbar for whoever looks out of his own eyes. */
-    private static void shows(ServerPlayer player, LivingEntity creditor) {
-        showsSigns(player, creditor);
+    private static void shows(ServerPlayer player) {
+        Debt debt = debtOf(player);
+        LivingEntity creditor = player.level().getEntity(debt.creditor()) instanceof LivingEntity there ? there : null;
+        // In another world, or after a blast, the clock still runs, with nobody to stand under the signs but himself.
+        showsSigns(player, creditor == null ? player : creditor);
         // No numbers above the hotbar (AGENTS.md): how many blows and how long is on the test panel and in the fight log.
-        player.displayClientMessage(Component.translatable(OWES_KEY, creditor.getName()), true);
+        if (debt.anybody()) {
+            player.displayClientMessage(Component.translatable(OWES_ANYBODY_KEY), true);
+        } else if (creditor != null) {
+            player.displayClientMessage(Component.translatable(OWES_KEY, creditor.getName()), true);
+        }
     }
 
     /** @param creditor himself when the one he owes is not in this world */
@@ -276,7 +331,7 @@ public final class BorrowedTime {
         int rest = restLeft(player);
         return debt.runs() ? debt.hitsLeft() + " blows owed, the bar is empty in " + NumberText.oneDecimal(NumberText.inSeconds(ticksLeft(player))) + " s"
             : rest > 0 ? "rests " + NumberText.oneDecimal(NumberText.inSeconds(rest)) + " s more"
-            : EnergySkill.BORROWED_TIME.canPay(player)
+            : clockOf(player).canPay(player)
                 ? "ready: a blow that kills gives him " + NumberText.oneDecimal(NumberText.inSeconds(ticksLeft(player))) + " s"
                 : "needs a second of time in the bar";
     }

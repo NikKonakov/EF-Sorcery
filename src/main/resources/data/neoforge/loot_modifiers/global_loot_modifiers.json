@@ -1,6 +1,12 @@
 {
   "replace": false,
   "entries": [
-    "epicfight_sorcery:cursed_relic_drop"
+    "epicfight_sorcery:cursed_relic_drop",
+    "epicfight_sorcery:scroll_of_still_core",
+    "epicfight_sorcery:scroll_of_ash_and_blood",
+    "epicfight_sorcery:scroll_of_weightlessness",
+    "epicfight_sorcery:scroll_of_blind_sight",
+    "epicfight_sorcery:scroll_of_overtime",
+    "epicfight_sorcery:scroll_of_crushing_tide"
   ]
 }

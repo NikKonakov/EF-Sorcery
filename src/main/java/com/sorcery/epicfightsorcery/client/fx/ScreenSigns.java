@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.client.fx;
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.client.ui.HudSpots;
 import com.sorcery.epicfightsorcery.client.ui.UiBuilder;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
@@ -114,7 +115,7 @@ public final class ScreenSigns {
         HEART.update(hurts ? player.getHealth() / Math.max(1.0F, player.getMaxHealth()) : 1.0F, TICK);
 
         SorceryView view = SorceryPlayers.view(player);
-        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.ENERGY.capacity.get().floatValue() : 0.0F;
+        float capacity = SorceryConfig.SPEC.isLoaded() ? SorceryConfig.BALANCE.number(ProfileNumber.CE_CAPACITY) : 0.0F;
         float energy = view.isSorcerer() && capacity > 0.0F ? view.cursedEnergy() / capacity : 1.0F;
         if (known == player) {
             if (knownNumbers && energy < lastEnergy && energy < RUNS_OUT) {
@@ -173,14 +174,16 @@ public final class ScreenSigns {
             if (!isDark && !BlackFlashView.isGrey()) {
                 double zone = EffectSwitches.ZONE_WIRE.isOn() ? FlashSigns.secondsOfTheZone(known, partialTick) : 0.0;
                 boolean calm = !BlackFlashView.showsHardPictures();
+                double ink = FlashSigns.inTheCorners(known, partialTick);
                 if (EffectSwitches.ONE_LIGHTNING.isOn()) {
-                    EdgeLightning.Gauge gauge = FlashSigns.inTheCorners(known);
-                    LIGHTNING.draw(EDGE, zone, gauge, seconds, calm);
+                    LIGHTNING.draw(EDGE, zone, ink, seconds, calm);
                 } else {
                     WIRE.draw(EDGE, zone, seconds, calm);
+                    if (ink > 0.0) {
+                        EDGE.bolts(ink, seconds);
+                    }
                 }
             }
-            FlashSigns.corners(EDGE, known, seconds, isDark);
             BlackFlashSparks.overThePicture(EDGE, partialTick);
         }
         double side = share(now, sideFrom, SIDE_LASTS);

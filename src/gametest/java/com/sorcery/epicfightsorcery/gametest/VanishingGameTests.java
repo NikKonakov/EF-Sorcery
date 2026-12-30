@@ -190,7 +190,7 @@ public final class VanishingGameTests {
                 run.play();
                 check("an enemy at " + away + ", " + side + " beside", run.gone && run.came() > away + 0.9 && run.came() < away + 2.2
                     && Math.abs(run.looked) > 120.0F && run.uppercut && run.kicked && !run.stopped && run.blows == 2
-                    && run.focus() < 0.002F && !run.slid, run, wrong);
+                    && TestPlayers.paid(run.focus(), 3) && !run.slid, run, wrong);
                 if (next.getHealth() < HEALTH) {
                     wrong.add("the one behind was hit too");
                 }
@@ -242,7 +242,7 @@ public final class VanishingGameTests {
         run.with(EntityType.IRON_GOLEM, 0.0, 6.0).setTarget(run.player);
         run.play();
         int impacts = DivergentFist.waiting(run.player);
-        check(impacts + " late impacts", run.slid && !run.gone && impacts == 1 && run.focus() < 0.002F, run, wrong);
+        check(impacts + " late impacts", run.slid && !run.gone && impacts == 1 && TestPlayers.paid(run.focus(), 1), run, wrong);
         succeed(helper, wrong);
     }
 

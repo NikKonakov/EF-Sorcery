@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Kept;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Opening;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
@@ -402,26 +403,24 @@ class DefenseRulesTest {
     @Test
     void aZoneWithEnergyIsRememberedUntilTheNextZone() {
         DefenseState state = new DefenseState();
-        assertFalse(state.zoneHasEnergy());
-        state.zoneBegins(100, 200, true);
-        assertTrue(state.zoneHasEnergy());
+        assertEquals(Optional.empty(), state.outburst());
+        state.zoneBegins(100, 200, Optional.of(OutburstForm.IMPLOSION));
+        assertEquals(Optional.of(OutburstForm.IMPLOSION), state.outburst());
         assertFalse(state.mayZone(299), "it rests for its own time");
         assertTrue(state.mayZone(300));
         state.zoneBegins(300, 60);
-        assertFalse(state.zoneHasEnergy(), "the next one is plain");
+        assertEquals(Optional.empty(), state.outburst(), "the next one is plain");
     }
 
     /** The Brawler dodges twice to the side, and only there. */
     @Test
     void theBrawlersSecondDodgeGoesAside() {
         for (DefenseMove move : DefenseMove.values()) {
-            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 0, 2, false), move + " as the first");
-            assertEquals(move != DefenseMove.BACK, SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2, false), move + " as the second");
-            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2, true), move + " as the second, as before");
-            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 0, false));
-            assertEquals(move.withoutSlant(), SideDodges.wayOf(FightingStyle.STEP_IN, move, 1, false));
-            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 1, true));
-            assertEquals(move, SideDodges.wayOf(FightingStyle.FOLDING, move, 1, false));
+            assertTrue(SideDodges.mayDodge(FightingStyle.STEP_IN, move, 0, 2), move + " as the first");
+            assertEquals(move != DefenseMove.BACK, SideDodges.mayDodge(FightingStyle.STEP_IN, move, 1, 2), move + " as the second");
+            assertEquals(move, SideDodges.wayOf(FightingStyle.STEP_IN, move, 0));
+            assertEquals(move.withoutSlant(), SideDodges.wayOf(FightingStyle.STEP_IN, move, 1));
+            assertEquals(move, SideDodges.wayOf(FightingStyle.FOLDING, move, 1));
         }
     }
 
@@ -429,10 +428,10 @@ class DefenseRulesTest {
     @Test
     void theDashAndTheDodgesHaveTheirOwnPriceAndProtection() {
         DefenseNumbers rock = DefenseNumbers.defaultsOf(FightingStyle.BRACED);
-        assertEquals(3.0F, rock.stamina(DefenseMove.DASH));
+        assertEquals(2.5F, rock.stamina(DefenseMove.DASH));
         assertEquals(0.0F, rock.protectedSeconds(DefenseMove.DASH), "nothing but the distance protects him");
         for (DefenseMove dodge : new DefenseMove[] {DefenseMove.LEFT, DefenseMove.RIGHT, DefenseMove.BACK, DefenseMove.SLANT_LEFT, DefenseMove.SLANT_RIGHT}) {
-            assertEquals(4.0F, rock.stamina(dodge), dodge + " costs");
+            assertEquals(2.5F, rock.stamina(dodge), dodge + " costs");
             assertEquals(0.41F, rock.protectedSeconds(dodge), dodge + " protects");
         }
     }

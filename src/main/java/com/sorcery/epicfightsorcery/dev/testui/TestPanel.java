@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.dev.testui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 
 /**
@@ -64,19 +65,24 @@ public final class TestPanel {
      *
      * @param on       false = debug mode is off for this player and the client draws no panel
      * @param sections the groups, in the order they are drawn
-     * @param switches which switches for testing are on, one bit for each {@link TestSwitch}
-     * @param changed  which of them are not as usual for this player, one bit for each
+     * @param switches which switches for testing are on
+     * @param changed  which of them are not as usual for this player
+     * @param formsOff which forms of the specials the tester has taken away ({@code combat/special/SpecialForms}), by their words
      * @param enemy    what the window "Enemy" shows, or null while it is switched off
      */
-    public record Snapshot(boolean on, List<Section> sections, long switches, long changed, @Nullable EnemyState enemy) {
+    public record Snapshot(boolean on, List<Section> sections, Set<TestSwitch> switches, Set<TestSwitch> changed, List<String> formsOff,
+            @Nullable EnemyState enemy) {
         /** Debug mode off: nothing to draw. Also what a client has before the first packet. */
-        public static final Snapshot OFF = new Snapshot(false, List.of(), 0);
+        public static final Snapshot OFF = new Snapshot(false, List.of(), Set.of());
 
-        public Snapshot(boolean on, List<Section> sections, long switches) {
-            this(on, sections, switches, 0L, null);
+        public Snapshot(boolean on, List<Section> sections, Set<TestSwitch> switches) {
+            this(on, sections, switches, Set.of(), List.of(), null);
         }
 
         public Snapshot {
+            switches = Set.copyOf(switches);
+            changed = Set.copyOf(changed);
+            formsOff = List.copyOf(formsOff);
             sections = sections == null ? List.of()
                 : List.copyOf(sections.size() > MAX_SECTIONS_IN_PACKET ? sections.subList(0, MAX_SECTIONS_IN_PACKET) : sections);
         }
@@ -102,7 +108,7 @@ public final class TestPanel {
             if (rows.isEmpty()) {
                 rows.add(new Row("Short view", "no fight values yet"));
             }
-            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)), switches, changed, enemy);
+            return new Snapshot(true, List.of(new Section(SHORT_TITLE, rows)), switches, changed, formsOff, enemy);
         }
 
         /** How many rows all groups have together. */
@@ -129,8 +135,9 @@ public final class TestPanel {
         private List<Row> rows;
         private int groupsCut;
         private int rowsCut;
-        private long switches;
-        private long changed;
+        private Set<TestSwitch> switches = Set.of();
+        private Set<TestSwitch> changed = Set.of();
+        private List<String> formsOff = List.of();
         private EnemyState enemy;
 
         /** Starts a new group. */
@@ -180,14 +187,20 @@ public final class TestPanel {
         }
 
         /** Which switches for testing are on, see {@link Snapshot#switches}. */
-        Builder switches(long on) {
+        Builder switches(Set<TestSwitch> on) {
             switches = on;
             return this;
         }
 
         /** Which switches are not as usual, see {@link Snapshot#changed}. */
-        Builder changed(long notUsual) {
+        Builder changed(Set<TestSwitch> notUsual) {
             changed = notUsual;
+            return this;
+        }
+
+        /** Which forms of the specials are taken away, see {@link Snapshot#formsOff}. */
+        Builder formsOff(List<String> words) {
+            formsOff = words;
             return this;
         }
 
@@ -210,7 +223,7 @@ public final class TestPanel {
             if (!own.isEmpty()) {
                 all.add(new Section(NOTES_TITLE, own));
             }
-            return new Snapshot(true, all, switches, changed, enemy);
+            return new Snapshot(true, all, switches, changed, formsOff, enemy);
         }
 
         private void close() {

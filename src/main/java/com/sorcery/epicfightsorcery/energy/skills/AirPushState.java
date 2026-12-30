@@ -73,6 +73,11 @@ public final class AirPushState {
         return true;
     }
 
+    /** Was the last one taken among the first so many of this jump? Those of a vow cost nothing. Asked after {@link #takesOne}. */
+    public boolean isAmongTheFirst(int many) {
+        return this.used <= many;
+    }
+
     /** The first is with the right leg, the next one with the left. Asked after {@link #takesOne}. */
     public boolean isWithTheRightLeg() {
         return this.used % 2 == 1;

@@ -6,6 +6,7 @@ import com.sorcery.epicfightsorcery.combat.fist.BlowOutcome;
 import com.sorcery.epicfightsorcery.combat.flash.FlashImpact;
 import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.KillingBlow;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
@@ -19,9 +20,11 @@ import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
@@ -74,6 +77,8 @@ public final class SpecialMoves {
 
     /** How far ahead somebody may stand for the long rush, when the push-off has left nobody to go back to. */
     private static final double RUSH_LOOKS = 11.0;
+    /** They go on with the series with Focus too. With it every other special throws him, unless its form keeps him near. */
+    private static final Set<SpecialMove> STAYS_AN_EXTENDER = EnumSet.of(SpecialMove.RETURN_BLOW, SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP);
     /** Seconds after the picture out of which the rush is drawn in which it still fits, and the blending when it begins later. */
     private static final float RUSH_NEEDS_NO_BLEND = 0.06F;
     private static final float RUSH_BLENDS = 0.10F;
@@ -199,15 +204,28 @@ public final class SpecialMoves {
     static void start(ServerPlayerPatch patch, ChaseRules.Held pressed) {
         ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
         SideAfterDodge.Aim aim = SideAfterDodge.of(patch, held).orElse(null);
-        SpecialPress.moveNow(patch, held).filter(move -> !WaitsForTheFocus.begins(patch, move, held)).filter(move -> paysFor(patch, move))
-            .ifPresent(move -> start(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
+        SpecialPress.moveNow(patch, held).filter(move -> !WaitsForTheFocus.begins(patch, move, held))
+            .ifPresent(move -> paysAndStarts(patch, move, aim == null ? held == ChaseRules.Held.LEFT : aim.toTheLeft(), aim));
     }
 
     /** Server. The move that has waited for the Focus begins, whatever the key would give by now. */
     static void startAfterTheWait(ServerPlayerPatch patch, SpecialMove move, ChaseRules.Held held) {
+        paysAndStarts(patch, move, held == ChaseRules.Held.LEFT, null);
+    }
+
+    private static void paysAndStarts(ServerPlayerPatch patch, SpecialMove move, boolean toTheLeft, @Nullable SideAfterDodge.Aim afterADodge) {
+        float before = patch.getStamina();
         if (paysFor(patch, move)) {
-            start(patch, move, held == ChaseRules.Held.LEFT);
+            float paid = before - patch.getStamina();
+            start(patch, move, toTheLeft, afterADodge);
+            castOf(patch.getOriginal()).staminaPaid = paid;
         }
+    }
+
+    /** Server. The Focus has come into a special that began without it: now that pays, and the stamina comes back. */
+    static void focusPaysAfterAll(ServerPlayer player, SpecialCast cast) {
+        Stamina.give(player, cast.staminaPaid);
+        cast.staminaPaid = 0.0F;
     }
 
     /** Server. Takes the stamina through Epic Fight, so that what others say about the price of a skill counts here too. */
@@ -239,7 +257,6 @@ public final class SpecialMoves {
         cast.outOfARun = move == SpecialMove.CHASE_START && SpecialPress.situation(patch) == SpecialRules.Situation.RUNNING;
         cast.hopsUp = move == SpecialMove.CHASE_STORM && player.onGround();
         cast.near = nearClip(patch, cast).orElse(null);
-        cast.endsAsBefore = RunEndings.areAsBeforeForTest(player);
         float needed = SpecialCharge.needed(player, move);
         // A special asks for energy when it begins: its picture has to be true from the start.
         asksForTheFocus(player, cast);
@@ -254,8 +271,8 @@ public final class SpecialMoves {
         }
         // With energy the others throw him: that is the blow that ends a series.
         cast.mayExtend = Chasing.of(player).mayExtend(move);
-        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
-        cast.nextOfTheSeries = SeriesAnew.hitAfter(player, Chasing.nextOfTheSeries(patch));
+        cast.extendsTheSeries = (!cast.withEnergy || STAYS_AN_EXTENDER.contains(move) || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
+        cast.nextOfTheSeries = SpecialCard.of(move).nextInTheSeries();
         boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {
             Chasing.followUpBegins(player);
@@ -321,7 +338,7 @@ public final class SpecialMoves {
             cast.saidTooLittle = !Strengthened.leavesItToTheBlackFlash(player, cast) && SpecialCharge.tellsOfTooLittle(player, needed, 0.0F);
         } else if (move == SpecialMove.CHASE_OFF && cast.withEnergy && !cast.flipsFar && !cast.laysDown) {
             FightLog.note(player, "The long rush will not follow: it needs the Focus of two leaps.");
-            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.priceOfALeap(true, false), 0.0F);
+            cast.saidTooLittle = SpecialCharge.tellsOfTooLittle(player, SpecialCharge.ofTheNewPart(player, SpecialMove.CHASE_OFF, false), 0.0F);
         }
     }
 
@@ -692,11 +709,6 @@ public final class SpecialMoves {
 
     /** The clip that goes on when this part of the move has met nobody. */
     private static Optional<SpecialClips.Miss> missOf(SpecialCast cast) {
-        Optional<SpecialClips.Miss> miss = missAsDrawnLast(cast);
-        return cast.endsAsBefore ? miss.map(SpecialClips::asBefore) : miss;
-    }
-
-    private static Optional<SpecialClips.Miss> missAsDrawnLast(SpecialCast cast) {
         return cast.ran ? Optional.of(SpecialClips.missOfTheChase())
             : cast.flipsFar ? Optional.of(SpecialClips.missOfTheRush()).filter(miss -> cast.part != SpecialCast.Part.MOVE)
             : cast.hopsUp ? Optional.of(SpecialClips.missOfTheHop())

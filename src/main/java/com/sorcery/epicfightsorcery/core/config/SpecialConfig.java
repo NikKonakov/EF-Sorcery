@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.fist.PhaseClock.Lengths;
 import com.sorcery.epicfightsorcery.combat.special.ChaseRules;
 import com.sorcery.epicfightsorcery.combat.special.LariatRules;
 import com.sorcery.epicfightsorcery.combat.special.PutAside;
+import com.sorcery.epicfightsorcery.combat.special.SpecialCard;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
@@ -63,7 +64,10 @@ public final class SpecialConfig {
     public final ModConfigSpec.DoubleValue lariatBlocks;
     public final ModConfigSpec.DoubleValue axeRadius;
     public final ModConfigSpec.DoubleValue axeMissHurts;
+    public final ModConfigSpec.DoubleValue minStaminaToStart;
+    public final ModConfigSpec.DoubleValue staminaInTheZone;
     public final ModConfigSpec.DoubleValue backKickStamina;
+    private final Map<SpecialCard.Effort, ModConfigSpec.DoubleValue> stamina = new EnumMap<>(SpecialCard.Effort.class);
     public final ModConfigSpec.DoubleValue notReadySoundSeconds;
     public final ModConfigSpec.DoubleValue finalBlowBreakOffSeconds;
     public final ModConfigSpec.DoubleValue finalBlowFeintSeconds;
@@ -92,7 +96,6 @@ public final class SpecialConfig {
     // The Trickster's chase. Read them through chaseLimits and chaseCatchUp.
     private final ModConfigSpec.IntValue chaseLeaps;
     private final ModConfigSpec.IntValue chaseLeapsUncharged;
-    private final ModConfigSpec.DoubleValue chaseFocusShare;
     private final ModConfigSpec.DoubleValue chasePauseSeconds;
     private final ModConfigSpec.DoubleValue chaseCatchUp;
     private final ModConfigSpec.BooleanValue chaseSteered;
@@ -212,9 +215,21 @@ public final class SpecialConfig {
         axeMissHurts = file.track(builder
             .comment("Health this kick costs Base when it meets nobody but the floor; 1 is half a heart. It never takes the last half heart.")
             .defineInRange("axeKickMissHurts", 1.0, 0.0, 20.0));
+        minStaminaToStart = file.track(builder
+            .comment("With so much stamina any special may begin, whatever it costs: it takes what is there and leaves the bar empty. With less he has to wait.",
+                "A special that costs less than this begins with its price. One that the Focus pays for never asks.")
+            .defineInRange("minStaminaToStart", 1.0, 0.0, 100.0));
+        for (SpecialCard.Effort effort : SpecialCard.Effort.values()) {
+            stamina.put(effort, file.track(builder
+                .comment("Stamina a special costs without Focus: " + effort.inWords() + ". Heavy armor makes it dearer, the Zone cheaper. 0 = free.")
+                .defineInRange(effort.key(), effort.usual(), 0.0, 100.0)));
+        }
+        staminaInTheZone = file.track(builder
+            .comment("The same for the moves that only the Zone has, before blackFlash.zone.staminaCostFactor.")
+            .defineInRange("staminaInTheZone", 2.0, 0.0, 100.0));
         backKickStamina = file.track(builder
-            .comment("Stamina Base's kick to the side costs, as much as his dodge: no blow finds him while he rolls. With less he does not begin it. 0 = free.")
-            .defineInRange("backKickStamina", 2.0, 0.0, 100.0));
+            .comment("The same for Base's kick to the side alone: as much as his dodge, because no blow finds him while he rolls. 0 = free.")
+            .defineInRange("backKickStamina", 1.5, 0.0, 100.0));
         finalBlowBreakOffSeconds = file.track(builder
             .comment("The block key breaks the wind-up of the Brawler's Final Blow off until so many seconds before the fist goes.",
                 "0 = until it goes. As much as the wind-up lasts (phases.finalBlowWeight.windUpSeconds) = never.")
@@ -328,17 +343,13 @@ public final class SpecialConfig {
             "down, and never the same way twice in a row. How soon the same leap may come again: special.cooldown.").push("chase");
         chaseLeaps = file.track(builder
             .comment("Leaps in one chase when each of them is paid: special.energyFrom is reached, the energy key is on and the Focus holds",
-                "focusShare when the leap begins.",
+                "the cell for it when the leap begins.",
                 "The last of them lays the enemy down, the others leave him standing.")
             .defineInRange("leaps", 3, 1, 10));
         chaseLeapsUncharged = file.track(builder
             .comment("How many of them are plain: they need neither the energy key nor the Focus, and take nothing.",
                 "Before the step special.energyFrom these are all he has. An ordinary hit that lands opens them anew.")
             .defineInRange("leapsUncharged", 1, 0, 10));
-        chaseFocusShare = file.track(builder
-            .comment("The part of a full Focus a paid leap takes when it lands. A leap that began with less than this in the Focus, without the",
-                "energy key or before the step special.energyFrom is plain.")
-            .defineInRange("focusShare", 1.0 / 3.0, 0.01, 1.0));
         chasePauseSeconds = file.track(builder
             .comment("A chase is forgotten after this many seconds without a landed hit. When it is over (its last leap, a miss,",
                 "a blow you take), the next ordinary hit that lands begins a new one. A leap without a hit before it (out of a run)",
@@ -440,6 +451,12 @@ public final class SpecialConfig {
         return seconds == null ? 0.0 : seconds.get();
     }
 
+    /** What this special costs in stamina without Focus, before armor, the balance profile and the Zone. */
+    public float staminaOf(SpecialMove move) {
+        // The oldest of these keys stays in players' files, and he rolls in this kick as in no other.
+        return (move == SpecialMove.BACK_KICK ? backKickStamina : stamina.get(SpecialCard.of(move).effort())).get().floatValue();
+    }
+
     /** From this step of the style ladder on a special may carry energy, whatever the style. */
     public StyleStep energyFrom() {
         return energyFrom.get();
@@ -453,7 +470,7 @@ public final class SpecialConfig {
     /** The numbers of the Trickster's chase, for {@link ChaseRules}. */
     public ChaseRules.Limits chaseLimits() {
         return new ChaseRules.Limits(chaseLeaps.get(), chaseLeapsUncharged.get(),
-            chaseFocusShare.get().floatValue(), (int) Math.round(chasePauseSeconds.get() * 20.0),
+            (int) Math.round(chasePauseSeconds.get() * 20.0),
             chaseSteered.get());
     }
 

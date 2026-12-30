@@ -1,8 +1,10 @@
 package com.sorcery.epicfightsorcery.dev.testui;
 
+import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -58,11 +60,13 @@ public final class KeptSwitches {
                     each.flip(player);
                 }
             }
+            SpecialForms.byWord(word).ifPresent(cell -> SpecialForms.flip(player, cell));
         }
     }
 
     private static List<String> changed(ServerPlayer player) {
-        return Arrays.stream(TestSwitch.values()).filter(each -> each.isChanged(player)).map(TestSwitch::word).toList();
+        Stream<String> switches = Arrays.stream(TestSwitch.values()).filter(each -> each.isChanged(player)).map(TestSwitch::word);
+        return Stream.concat(switches, SpecialForms.wordsOff(player).stream()).toList();
     }
 
     private static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {

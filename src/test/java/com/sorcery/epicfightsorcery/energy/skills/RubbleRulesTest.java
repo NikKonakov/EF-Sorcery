@@ -62,8 +62,8 @@ class RubbleRulesTest {
     @Test
     void theMomentsOfBothFormsAreInOrder() {
         for (RubbleForm form : RubbleForm.values()) {
-            assertTrue(0.0F < form.tears() && form.tears() < form.charges() && form.charges() < form.windsUp()
-                && form.windsUp() < form.releases() && form.releases() < form.free(), form + ": the moments");
+            assertTrue(0.0F < form.tears() && form.tears() < form.charges() && form.charges() < form.releases()
+                && form.releases() < form.free(), form + ": the moments");
             assertTrue(form.releases() > 4.0F && form.releases() < 4.5F, form + ": about four seconds");
             assertTrue(form.tilt(1.0F) > form.tilt(0.0F), form + ": it tips forward");
         }

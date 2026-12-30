@@ -129,13 +129,13 @@ public final class GuardDebug {
     /** The parry: what it would do now, how the last hit was judged, and the config values it uses. */
     private static void parryRows(ServerPlayer player, TestPanel.Builder panel, boolean guardUp) {
         long now = player.level().getGameTime();
-        int window = CeGuardSkill.windowTicks();
+        int window = CeGuardSkill.windowTicks(player);
         ParryTimer timer = player.getData(SorceryAttachments.PARRY_TIMER);
         panel.fightRow("Parry", GuardDebugText.parryNow(timer.look(now, window), guardUp, window, timer.restLeft(now, CeGuardSkill.restTicks())));
         LastParryCheck last = player.getData(SorceryAttachments.LAST_PARRY_CHECK).orElse(null);
         panel.row("Last hit on the guard", last == null ? "none yet" : GuardDebugText.parryCheck(last.result()));
         panel.row("Parry values", String.format(Locale.ROOT, "window %.2f s, for shots %.2f s, wait %.2f s, stagger %.2f s, push %.1f blocks, fills the Focus: %s",
-            SorceryConfig.GUARD.parryWindowSeconds.get(), SorceryConfig.GUARD.shotsParryWindowSeconds.get(), SorceryConfig.GUARD.parryRestSeconds.get(),
+            SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.parryWindowSeconds.get()), SorceryConfig.BALANCE.timingWindow(SorceryConfig.GUARD.shotsParryWindowSeconds.get()), SorceryConfig.GUARD.parryRestSeconds.get(),
             SorceryConfig.GUARD.parryStunSeconds.get(), SorceryConfig.GUARD.parryPushBlocks.get(),
             SorceryConfig.GUARD.parryChargesFocus.get() ? "yes" : "no"));
     }

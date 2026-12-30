@@ -8,7 +8,6 @@ import com.sorcery.epicfightsorcery.client.ui.UiSize;
 import com.sorcery.epicfightsorcery.combat.cooldown.Cooldown;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
-import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import java.lang.ref.WeakReference;
 import java.util.EnumMap;
@@ -86,9 +85,9 @@ public final class SkillRestsSign {
 
     /** The four windows, from the left: which rest each one shows, whether its skill can come, and how its sign is cut. */
     private enum Skill {
-        /** Two arrow heads forward. The sprint is a part of the cursed dash, with a switch of its own, and takes the dash's price. */
+        /** Two arrow heads forward. */
         SPRINT(Cooldown.CURSED_SPRINT,
-            player -> CursedRun.isHis(player) && EnergySkill.QUICK_LEGS.seemsPayable(player),
+            player -> isPossible(EnergySkill.CURSED_SPRINT, player),
             "............",
             ".#...#......",
             ".##..##.....",
@@ -142,7 +141,77 @@ public final class SkillRestsSign {
             "...#....#...",
             "..#..##..#..",
             ".#.######.#.",
-            ".##########.");
+            ".##########."),
+        /** A ring on the ground, and he in it. */
+        WARDING_RING(Cooldown.WARDING_RING, player -> isPossible(EnergySkill.WARDING_RING, player),
+            "............",
+            ".....##.....",
+            ".....##.....",
+            "....####....",
+            "..#.####.#..",
+            ".#..####..#.",
+            "#....##....#",
+            "#....##....#",
+            ".#........#.",
+            "..########..",
+            "............",
+            "............"),
+        /** An arrow up out of a row of cells. */
+        ENERGY_SURGE(Cooldown.ENERGY_SURGE, player -> isPossible(EnergySkill.ENERGY_SURGE, player),
+            "............",
+            ".....##.....",
+            "....####....",
+            "...######...",
+            ".....##.....",
+            ".....##.....",
+            "............",
+            "..########..",
+            "..#..#..##..",
+            "..#..#..##..",
+            "..########..",
+            "............"),
+        /** He stands, and it runs away from him on both sides. */
+        CURSED_PRESENCE(Cooldown.CURSED_PRESENCE, player -> isPossible(EnergySkill.CURSED_PRESENCE, player),
+            "............",
+            ".....##.....",
+            ".....##.....",
+            "#..######..#",
+            ".#...##...#.",
+            "#....##....#",
+            ".#..#..#..#.",
+            "#...#..#...#",
+            "............",
+            "..########..",
+            ".#........#.",
+            "............"),
+        /** A body with hoops round it. */
+        CURSED_SHROUD(Cooldown.CURSED_SHROUD, player -> isPossible(EnergySkill.CURSED_SHROUD, player),
+            "............",
+            "....###.....",
+            "...#####....",
+            "##..###..##.",
+            "..#######...",
+            "....###.....",
+            "##.#####.##.",
+            "..#######...",
+            "....#.#.....",
+            "##..#.#..##.",
+            "..#######...",
+            "............"),
+        /** He, and the outline he leaves. */
+        AFTERIMAGE_FEINT(Cooldown.AFTERIMAGE_FEINT, player -> isPossible(EnergySkill.AFTERIMAGE_FEINT, player),
+            "............",
+            "..##....##..",
+            ".#..#..####.",
+            ".#..#..####.",
+            "..##....##..",
+            ".#..#..####.",
+            "#....##.##.#",
+            ".#..#...##..",
+            ".#..#...##..",
+            ".#..#..#..#.",
+            ".#..#..#..#.",
+            "............");
 
         private final Cooldown rest;
         private final Predicate<LocalPlayer> possible;

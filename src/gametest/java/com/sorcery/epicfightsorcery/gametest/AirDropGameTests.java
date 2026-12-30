@@ -281,7 +281,7 @@ public final class AirDropGameTests {
         runway(helper, Blocks.STONE, LENGTH, null);
         List<String> wrong = new ArrayList<>();
         Seen seen = play(helper, new Scene(1.0, 0.0F).with(EntityType.HUSK, 1.8, 0.0).withFocusOutOfAJump());
-        expect(wrong, "a husk", seen, seen.played(STOMP, TURNED) && seen.losses.size() == 2 && seen.fell && seen.focus < 0.002F && seen.impacts == 1);
+        expect(wrong, "a husk", seen, seen.played(STOMP, TURNED) && seen.losses.size() == 2 && seen.fell && TestPlayers.paid(seen.focus, 3) && seen.impacts == 1);
         Seen nobody = play(helper, new Scene(1.0, 0.0F).withFocusOutOfAJump());
         expect(wrong, "nobody", nobody, nobody.clips.getFirst().startsWith("lariat") && nobody.focus > 0.998F && nobody.impacts == 0);
         try {

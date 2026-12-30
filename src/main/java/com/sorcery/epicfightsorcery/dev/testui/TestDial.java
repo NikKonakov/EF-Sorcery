@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.dev.testui;
 
 import com.sorcery.epicfightsorcery.combat.hitstop.HitStopSet;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPhases;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
@@ -43,8 +44,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.GUARD.parryWindowSeconds), 0.05, 1.0, 0.05),
     PARRY_SHOTS("parryshots", "Parry time, arrows", "The same for arrows and everything thrown, without the skill key. Too early = the arm still blocks it, for stamina. 0 = no parry of arrows",
         Unit.SECONDS, () -> List.of(SorceryConfig.GUARD.shotsParryWindowSeconds), 0.0, 1.0, 0.05),
-    BLOCK_ENERGY("blockenergy", "Energy for blocks", "How much of the energy bar a block with the skill key takes. x1 = a full energy bar stops as much as a full stamina bar. Lower = the energy lasts longer",
-        Unit.TIMES, () -> List.of(SorceryConfig.GUARD.energyForFullStamina), 0.2, 3.0, 0.1),
+    BLOCK_ENERGY("blockenergy", "Energy for blocks", "How much cursed energy a block with the skill key takes for each point of stamina it would have cost. Lower = the energy lasts longer",
+        Unit.COUNT, () -> List.of(SorceryConfig.GUARD.energyPerStamina), 1.0, 20.0, 0.5),
     DODGE_SPEED("dodgespeed", "Cursed dodge speed", "How fast a dodge to the left or right, straight or forward and aside, is with the skill key. x1 = 1.7 times as fast as the plain one. Part of the cursed dash",
         Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.quickLegsDodgeSpeed), 0.6, 1.6, 0.1),
     RUN_WAIT("runwait", "Cursed sprint waits", "How long you hold the skill key before the cursed sprint begins. With 0 it begins at once, and a cursed dash on the run is paid on top of it",
@@ -77,8 +78,8 @@ public enum TestDial {
         Unit.SECONDS, () -> List.of(SorceryConfig.SPECIAL.windUp(SpecialPhases.ZONE_BREACH)), 0.6, 2.5, 0.1),
     BREACH_BLOCKS("breachblocks", "Zone breach, how far", "How far he runs behind his forearms when nobody is in the way. It always lasts as long, so further is faster too",
         Unit.BLOCKS, () -> List.of(SorceryConfig.STRENGTHENED.zoneBreachBlocks), 3.0, 16.0, 1.0),
-    LATE_COSTS("latecosts", "Late Focus costs", "What Focus costs when it is pressed after the blow, for what follows it. x1 = twice the usual price, x0.5 = the usual one. So far only the Trickster's leaps feel it",
-        Unit.TIMES, () -> List.of(SorceryConfig.STRENGTHENED.lateCostsTimes), 0.5, 1.5, 0.25),
+    LATE_COSTS("latecosts", "Late Focus costs", "How many cells more Focus costs when it is pressed after the blow has met somebody, for what follows it. In every style",
+        Unit.COUNT, () -> List.of(SorceryConfig.STRENGTHENED.lateCostsCells), 0.0, 4.0, 1.0),
     SLOW_FROM("slowfrom", "Slow special from", "A special that is wound up for so long takes Focus only at its start. Shorter ones, and all in the middle of a series, take it until the blow lands",
         Unit.SECONDS, () -> List.of(SorceryConfig.STRENGTHENED.slowFromSeconds), 0.0, 3.0, 0.1),
     FOCUS_START("focusstart", "Focus at the start", "How long a slow special takes Focus once it runs. x1 = the first third of its wind-up. Never less than a quarter of a second",
@@ -91,14 +92,14 @@ public enum TestDial {
         Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpAhead), 0.0, 5.0, 0.5),
     JUMP_CHARGE("jumpcharge", "Cursed jump charge", "How long until the charge is full, counted from the moment you are down in the crouch. That is half a second after the press",
         Unit.SECONDS, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpFullSeconds), 0.2, 3.0, 0.1),
-    JUMP_PRICE("jumpprice", "Cursed jump price", "How much energy the cursed jump takes. x1 = a quarter of the bar for a full charge, a tenth for the shortest",
-        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpPrice), 0.0, 2.0, 0.1),
+    JUMP_PRICE("jumpprice", "Cursed jump price", "How much energy the cursed jump takes. x1 = 25 for a full charge, 10 for the shortest",
+        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.cursedJumpPrice.points()), 0.0, 2.0, 0.1),
     PUSH_COUNT("pushes", "Air pushes, how many", "How many times you can push yourself off the air in one jump. Part of the cursed jump",
         Unit.COUNT, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushesMost), 0.0, 5.0, 1.0),
     PUSH_HEIGHT("pushhigh", "Air push height", "How much higher one push off the air takes you. A plain jump is one and a quarter",
         Unit.BLOCKS, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushBlocks), 0.4, 4.0, 0.2),
-    PUSH_PRICE("pushprice", "Air push price", "How much energy one push off the air takes. x1 = a tenth of the bar",
-        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushPrice), 0.0, 3.0, 0.25),
+    PUSH_PRICE("pushprice", "Air push price", "How much energy one push off the air takes. x1 = 10",
+        Unit.TIMES, () -> List.of(SorceryConfig.ENERGY_SKILLS.airPushPrice.points()), 0.0, 3.0, 0.25),
     AIM_BLOCKS("aimblocks", "Jump at an enemy, from", "How far away an enemy above you may stand for the cursed jump to take you to him",
         Unit.BLOCKS, () -> List.of(SorceryConfig.ENERGY_SKILLS.jumpAtEnemyBlocks), 2.0, 12.0, 0.5),
     AIM_WIDTH("aimwidth", "Jump at an enemy, aim", "How near to the crosshair he has to be. x1 = about a body's width at five blocks, to either side",
@@ -109,8 +110,8 @@ public enum TestDial {
         Unit.BLOCKS, () -> List.of(SorceryConfig.STYLE.zoneReach), 1.0, 6.0, 0.5),
     FLASH_FREEZE("flashfreeze", "Black Flash freeze", "How long you and the enemy stand still at a Black Flash, the first one and every further one. The row Freeze is for all other hits",
         Unit.SECONDS, () -> List.of(SorceryConfig.HIT_STOP.blackFlashSeconds()), 0.4, 2.0, 0.2),
-    ZONE_REST("zonerest", "Next in the Zone", "In the Zone: how long after a Black Flash until the next one is ready. The bolts in the corners grow meanwhile",
-        Unit.SECONDS, () -> List.of(SorceryConfig.FLASH.nextFlashRestSeconds), 0.0, 6.0, 0.5),
+    ZONE_REST("zonerest", "Next in the Zone", "In the Zone: how long after a Black Flash until the next one is ready, in the balance profile in use. The bolts in the corners grow meanwhile",
+        Unit.SECONDS, () -> List.of(SorceryConfig.BALANCE.setting(ProfileNumber.ZONE_NEXT_FLASH)), 0.0, 6.0, 0.5),
     ZONE_LENGTH("zonelength", "Flash Zone length", "How long the Zone after a Black Flash lasts, from the next Black Flash on. x1 is 7, 10 or 14 seconds: the harder the special, the longer",
         Unit.TIMES, () -> List.of(SorceryConfig.FLASH.seriesZoneSeconds, SorceryConfig.FLASH.defenceZoneSeconds, SorceryConfig.FLASH.bigZoneSeconds), 0.4, 3.0, 0.2),
     DUMMY_BACK("dummyback", "Dummy comes back", "A dummy that can be thrown (Set, row Dummy, Flies) is back at its place once nobody has hit it for this long",

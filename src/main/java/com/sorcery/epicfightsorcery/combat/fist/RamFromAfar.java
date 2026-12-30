@@ -3,9 +3,7 @@ package com.sorcery.epicfightsorcery.combat.fist;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
-import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
-import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
@@ -16,21 +14,9 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class RamFromAfar {
     private RamFromAfar() {}
 
-    /** Testers who ram from every distance. */
-    private static final Testers OFF_FOR_TEST = new Testers();
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleForTest(ServerPlayer player) {
-        OFF_FOR_TEST.toggle(player);
-    }
-
     /** Server, at the click of somebody who runs. Is the enemy so near that he strikes as if he stood? */
     public static boolean isTooNear(ServerPlayerPatch patch, FightingStyle style) {
-        if (style != FightingStyle.BRACED || isOffForTest(patch.getOriginal())
+        if (style != FightingStyle.BRACED
             // Before that Epic Fight gives the ordinary hit anyway.
             || patch.getSprintTickCount() < SpecialRules.SPRINT_TICKS
             || !(SorceryStyleHits.of(style).sprint().get() instanceof SprintHit ram) || !ram.wouldBeginLatest(patch)) {

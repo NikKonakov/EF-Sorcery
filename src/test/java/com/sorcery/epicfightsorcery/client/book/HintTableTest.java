@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.google.gson.JsonObject;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
@@ -72,7 +73,7 @@ class HintTableTest {
 
     /** The words of the row "When", as the page has them. */
     private static String momentOf(JsonObject lang, FightingStyle style, BookMove move) {
-        boolean toTheSide = GuideMove.of(style, SpecialHit::breaksBlockByDefault).stream().anyMatch(one -> one.line().equals(move) && one.isToTheSide());
+        boolean toTheSide = GuideMove.of(style, StyleStep.BLACK_FLASH, SpecialHit::breaksBlockByDefault).stream().anyMatch(one -> one.line().equals(move) && one.isToTheSide());
         return lang.get(toTheSide ? "book.epicfight_sorcery.moves.side_or_dodge" : move.when().aloneKey()).getAsString();
     }
 

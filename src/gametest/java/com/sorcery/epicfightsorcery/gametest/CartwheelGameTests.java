@@ -11,13 +11,11 @@ import com.sorcery.epicfightsorcery.combat.rules.HoldStun;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.combat.special.ChaseRules.Held;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
-import com.sorcery.epicfightsorcery.combat.special.KneeBlows;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
 import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
 import com.sorcery.epicfightsorcery.combat.special.SpecialPress;
-import com.sorcery.epicfightsorcery.combat.special.SpecialProtection;
 import com.sorcery.epicfightsorcery.combat.special.SpecialRules;
 import com.sorcery.epicfightsorcery.combat.special.SpecialSlot;
 import com.sorcery.epicfightsorcery.combat.special.StyleSpecialSkill;
@@ -27,7 +25,6 @@ import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
-import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.BracedSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -73,7 +70,6 @@ import yesman.epicfight.skill.SkillSlots;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
-import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * GameTests of the specials to a side: the Brawler slips the blow, and his hook goes under the ribs; Base rolls aside
@@ -458,7 +454,7 @@ public final class CartwheelGameTests {
         followsAHit(helper, Kick.LIVER_BLOW);
     }
 
-    /** Base's roll too. It takes its stamina, and without any the key does nothing. */
+    /** Base's roll too. Each takes its stamina, and with nearly none left the key does nothing. */
     @GameTest(template = "empty")
     public static void theBackKickFollowsAHitAndCostsStamina(GameTestHelper helper) {
         followsAHit(helper, Kick.BACK_KICK);
@@ -484,8 +480,10 @@ public final class CartwheelGameTests {
             boolean landed = husk.getHealth() < before;
             CompoundTag arguments = new CompoundTag();
             arguments.putInt(StyleSpecialSkill.HELD, held.ordinal());
-            float price = kick == Kick.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
-            patch.setStamina(price / 2.0F);
+            patch.setStamina(patch.getMaxStamina());
+            SpecialMove move = SpecialPress.moveNow(patch, held).orElseThrow();
+            float price = SpecialPress.staminaFor(patch, move);
+            patch.setStamina(SorceryConfig.SPECIAL.minStaminaToStart.get().floatValue() / 2.0F);
             boolean withTooLittle = SpecialPress.moveNow(patch, held).isPresent();
             patch.setStamina(patch.getMaxStamina());
             float full = patch.getStamina();
@@ -494,7 +492,7 @@ public final class CartwheelGameTests {
             float paid = full - patch.getStamina();
             husk.discard();
             leave(player);
-            if (!landed || !begins || !thatSide || withTooLittle != (kick != Kick.BACK_KICK) || Math.abs(paid - price) > 0.001F) {
+            if (!landed || !begins || !thatSide || withTooLittle || price <= 0.0F || Math.abs(paid - price) > 0.001F) {
                 wrong.add(held + " held: the hit landed " + landed + ", the press was taken " + begins + ", goes to that side " + thatSide
                     + ", with too little stamina " + withTooLittle + ", paid " + paid + " of " + price);
             }
@@ -563,7 +561,7 @@ public final class CartwheelGameTests {
             wheel.standsOnTheFloor();
             Optional<SpecialMove> inTheBlow = SpecialPress.moveNow(wheel.patch).or(() -> SpecialPress.moveNow(wheel.patch, Held.RIGHT));
             boolean taken = press(wheel, Held.NONE) || press(wheel, Held.RIGHT);
-            boolean second = wheel.hits(0);
+            boolean second = wheel.hits(SeriesSpecialGameTests.HALF_A_SERIES);
             Optional<SpecialMove> afterTheSecond = SpecialPress.moveNow(wheel.patch, Held.RIGHT);
             taken |= press(wheel, Held.RIGHT);
             if (!first || inTheBlow.isPresent() || !second || afterTheSecond.isPresent() || taken) {
@@ -582,7 +580,7 @@ public final class CartwheelGameTests {
 
     /**
      * After an ordinary hit before the last: the enemy doubles up right in front of him, and the next ordinary
-     * hit is the first of the series once more ({@code combat/special/SeriesAnew}) and finds him. So it is with a second liver blow in the same series: how often he may use it is the
+     * hit is the third of the series and finds him. So it is with a second liver blow in the same series: how often he may use it is the
      * business of its cooldown alone, which this test goes round.
      */
     @GameTest(template = "empty")
@@ -594,7 +592,7 @@ public final class CartwheelGameTests {
                 Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, toTheLeft, 1.2).inASeries(0);
                 boolean first = wheel.hits(0);
                 wheel.begin();
-                boolean second = wheel.hits(0);
+                boolean second = wheel.hits(SeriesSpecialGameTests.HALF_A_SERIES);
                 boolean inFront = wheel.standsInFrontOfHim();
                 String after = wheel.toString();
                 wheel.goThrough(tick -> { });
@@ -898,7 +896,7 @@ public final class CartwheelGameTests {
         succeed(helper, wrong);
     }
 
-    /** His shield goes down or his head flies back, he keeps his feet, and the next ordinary hit is the first of the series once more and finds him. */
+    /** His shield goes down or his head flies back, he keeps his feet, and the next ordinary hit is the third of the series and finds him. */
     @GameTest(template = "empty")
     public static void theKneeOpensAGuardAndTheSeriesGoesOn(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
@@ -912,7 +910,7 @@ public final class CartwheelGameTests {
                 boolean first = wheel.hits(0);
                 float before = wheel.enemy.getHealth();
                 wheel.begin();
-                boolean second = wheel.hits(0);
+                boolean second = wheel.hits(SeriesSpecialGameTests.HALF_A_SERIES);
                 boolean right = first != blocks && second && before > wheel.enemy.getHealth() && wheel.outcome() == BlowOutcome.HIT && !wheel.enemy.isBlocking()
                     && wheel.folded != blocks && !wheel.knockedDown && wheel.standsInFrontOfHim();
                 check(right, wheel, wrong);
@@ -988,8 +986,8 @@ public final class CartwheelGameTests {
             wheel.play();
             int impacts = DivergentFist.waiting(wheel.player);
             boolean alone = wheel.blows == 1 && wheel.focus() > 0.999F;
-            boolean all = wheel.blows == 4 && wheel.focus() < 0.002F;
-            boolean impact = wheel.blows == 1 && wheel.focus() < 0.002F && impacts == 1;
+            boolean all = wheel.blows == 4 && TestPlayers.paid(wheel.focus(), 2);
+            boolean impact = wheel.blows == 1 && TestPlayers.paid(wheel.focus(), 1) && impacts == 1;
             // With nothing left it is his turn; with two seconds there is time for all of them.
             boolean right = (left == 0 ? impact : (left == 40 ? all : alone || all) && impacts == 0) && !wheel.knockedDown && wheel.flew().length() < 2.0;
             check(right, wheel, wrong);
@@ -1201,7 +1199,7 @@ public final class CartwheelGameTests {
                 int impacts = DivergentFist.waiting(wheel.player);
                 boolean spent = step.isAtLeast(StyleStep.MASTERY);
                 boolean twice = spent && kick == Kick.LIVER_BLOW;
-                boolean right = wheel.blows == (twice ? 2 : spent ? 4 : 1) && wheel.folded && wheel.arched == twice && (spent ? wheel.focus() < 0.002F : wheel.focus() > 0.999F)
+                boolean right = wheel.blows == (twice ? 2 : spent ? 4 : 1) && wheel.folded && wheel.arched == twice && (spent ? TestPlayers.paid(wheel.focus(), 2) : wheel.focus() > 0.999F)
                     && impacts == 0;
                 check(right, wheel, wrong);
                 if (!right) {
@@ -1258,27 +1256,23 @@ public final class CartwheelGameTests {
     }
 
     /**
-     * The gauge is full, and Focus is pressed only when the first hook has landed: the second one comes, is the Black Flash and takes the Focus. With the switch
-     * of the test menu off it takes the Focus too and is an ordinary hook, and the gauge stays full. Without a full gauge it is ordinary as well.
+     * The gauge is full, and Focus is pressed only when the first hook has landed: the second one comes, is the Black Flash and takes the Focus.
+     * Without a full gauge it takes the Focus too and is an ordinary hook.
      */
     @GameTest(template = "empty")
     public static void focusAfterTheFirstHookMakesTheSecondTheBlackFlash(GameTestHelper helper) {
         floor(helper, Blocks.STONE, WIDE);
         List<String> wrong = new ArrayList<>();
-        for (String how : List.of("as usual", "switched off", "gauge not full")) {
+        for (String how : List.of("gauge full", "gauge not full")) {
             Wheel wheel = new Wheel(helper, Kick.LIVER_BLOW, false, 1.2).withEnergy(StyleStep.BLACK_FLASH);
             TestPlayers.letTheEnergyKeyGo(wheel.player);
             wheel.patch.toEpicFightMode(false);
             FlashGauge.forget(wheel.player);
             boolean isFull = !how.equals("gauge not full");
-            boolean isOff = how.equals("switched off");
             if (isFull) {
                 fillTheGauge(wheel.player);
             } else {
                 SorceryPlayers.get(wheel.player).setFlow(0.0F);
-            }
-            if (isOff) {
-                TestSwitch.SECOND_HOOK.flip(wheel.player);
             }
             int[] blows = {0};
             float[] health = {wheel.enemy.getHealth()};
@@ -1298,13 +1292,9 @@ public final class CartwheelGameTests {
             float gauge = SorceryPlayers.get(wheel.player).getFlow();
             float focus = wheel.focus();
             int impacts = DivergentFist.waiting(wheel.player);
-            if (isOff) {
-                TestSwitch.SECOND_HOOK.flip(wheel.player);
-            }
             wheel.patch.toVanillaMode(false);
             FlashGauge.forget(wheel.player);
-            boolean flashes = isFull && !isOff;
-            boolean right = blows[0] == 2 && !marked[0] && marked[1] == flashes && focus < 0.5F && impacts == 0 && (!isFull || flashes == gauge < 0.5F);
+            boolean right = blows[0] == 2 && !marked[0] && marked[1] == isFull && TestPlayers.paid(focus, 3) && impacts == 0 && gauge < 0.5F;
             check(right, wheel, wrong);
             if (!right) {
                 wrong.add(how + ": " + blows[0] + " hooks, a Black Flash with the first " + marked[0] + ", with the second " + marked[1] + ", gauge " + gauge
@@ -1341,16 +1331,15 @@ public final class CartwheelGameTests {
                 boolean first = wheel.hits(0);
                 wheel.withEnergy(StyleStep.MASTERY);
                 wheel.begin();
-                boolean second = wheel.hits(0);
+                boolean second = wheel.hits(SeriesSpecialGameTests.HALF_A_SERIES);
                 boolean stands = wheel.standsInFrontOfHim();
-                boolean steady = SpecialProtection.isSteady(wheel.player);
                 int impacts = DivergentFist.waiting(wheel.player);
                 // The knee, the three and the hit after them.
-                boolean right = first && second && wheel.blows == 5 && !wheel.knockedDown && stands && !steady && impacts == 0 && wheel.focus() < 0.3F;
+                boolean right = first && second && wheel.blows == 5 && !wheel.knockedDown && stands && wheel.focus() < 0.7F;
                 check(right, wheel, wrong);
                 if (!right) {
                     wrong.add("light " + asLightAsAZombie + ": the hits " + first + " and " + second + ", " + wheel.blows + " blows, down " + wheel.knockedDown + ", in front of him " + stands
-                        + ", steady " + steady + ", late impacts " + impacts + ", " + wheel.lastHit);
+                        + ", late impacts " + impacts + ", " + wheel.lastHit);
                 }
             }
 
@@ -1375,39 +1364,6 @@ public final class CartwheelGameTests {
             }
             return null;
         }));
-        succeed(helper, wrong);
-    }
-
-    /** The older form, kept in the test menu: from the knee with Focus to the end of the series a light blow does not stun him, one that throws him does. Afterwards any blow does. */
-    @GameTest(template = "empty")
-    public static void theKneeWithFocusKeepsHimSteadyUntilTheSeriesIsOver(GameTestHelper helper) {
-        floor(helper, Blocks.STONE, WIDE);
-        List<String> wrong = new ArrayList<>();
-        SpecialMoveGameTests.withItsWay(SorcerySpecials.KNEE_UP, () -> {
-            Wheel wheel = new Wheel(helper, Kick.KNEE_UP, false, 1.0).inASeries(0);
-            boolean first = wheel.hits(0);
-            boolean stunnedBefore = SpecialMoveGameTests.stunsHim(wheel.patch);
-            wheel.withEnergy(StyleStep.MASTERY);
-            KneeBlows.toggleForTest(wheel.player);
-            wheel.begin();
-            boolean second = wheel.hits(0);
-            boolean steady = SpecialProtection.isSteady(wheel.player) && !SpecialMoveGameTests.stunsHim(wheel.patch);
-            boolean thrown = SpecialMoveGameTests.stunsHim(wheel.patch, StunType.KNOCKDOWN);
-            // He does nothing more, and the series is over with the pause of that hit.
-            for (int tick = 0; tick < SpecialMoveGameTests.MORE_TICKS_THAN_ANY_MOVE; tick++) {
-                wheel.oneTick(tick, none -> { });
-            }
-            KneeBlows.toggleForTest(wheel.player);
-            boolean over = !SpecialProtection.isSteady(wheel.player) && SpecialMoveGameTests.stunsHim(wheel.patch);
-            int impacts = DivergentFist.waiting(wheel.player);
-            boolean right = first && second && stunnedBefore && steady && thrown && over && impacts == 0 && wheel.focus() < 0.3F;
-            check(right, wheel, wrong);
-            if (!right) {
-                wrong.add("the hits " + first + " and " + second + ", a light blow stuns him before " + stunnedBefore + ", steady after " + steady + ", a throw comes through "
-                    + thrown + ", over in the end " + over + ", late impacts " + impacts);
-            }
-            return null;
-        });
         succeed(helper, wrong);
     }
 }

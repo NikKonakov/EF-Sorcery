@@ -724,11 +724,16 @@ public final class SpecialPaths {
         return first(mover, start, yaw, reach, CORRIDOR, counts);
     }
 
+    /** Blocks a player goes up without a jump, as Minecraft has it. */
+    private static final double USUAL_STEP = 0.6;
+
     /** @param beside blocks to the side of the line up to which somebody is still in the way */
     @Nullable
     private static Ahead first(LivingEntity mover, Vec3 start, float yaw, double reach, double beside, Predicate<LivingEntity> counts) {
         Vec3 ahead = ahead(yaw);
-        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(beside, 0.0, beside).expandTowards(0.0, 1.5, 0.0)
+        AABB corridor = new AABB(start, start.add(ahead.scale(reach))).inflate(beside, 0.0, beside)
+            // Whoever climbs higher steps than usual also gets to those who stand up there.
+            .expandTowards(0.0, 1.5 + Math.max(0.0, mover.maxUpStep() - USUAL_STEP), 0.0)
             // In a leap he is higher than a wolf, and it is in his way all the same.
             .expandTowards(0.0, mover.onGround() ? 0.0 : -LEAP, 0.0);
         // Whoever dodges leaves a living entity behind for a moment, by which Epic Fight sees a blow that would have met him. Nobody is there.

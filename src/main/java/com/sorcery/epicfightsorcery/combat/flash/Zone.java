@@ -4,16 +4,22 @@ import static com.sorcery.epicfightsorcery.core.text.NumberText.oneDecimal;
 
 import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.rules.MeleeHits;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
+import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
@@ -33,7 +39,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
  * <ul>
  *   <li>every blow of his bare hands in battle mode is a little harder ({@link #beforeHitDealt});</li>
  *   <li>a strengthened attack costs no Focus ({@link #strengthenedIsFree}, asked by {@code combat/divergent/DivergentFist}). A strengthened
- *       special still does: it takes the whole Focus for one big blow, and free it would be all he does;</li>
+ *       special still does: it takes two to four cells for one big blow, and free it would be all he does;</li>
  *   <li>the next Black Flash is ready again after a short rest, without a blow that fills the gauge ({@link FlashModel#rested}), up to
  *       a limit.</li>
  * </ul>
@@ -105,7 +111,7 @@ public final class Zone {
     /** What the gauge has to know before it takes anything. */
     static void tells(ServerPlayer player, FlashState gauge) {
         ZoneState zone = stateOf(player);
-        FlashModel.Refill refill = !zone.isIn() || isFilledByBlows(player) ? FlashModel.Refill.BY_BLOWS
+        FlashModel.Refill refill = !zone.isIn() ? FlashModel.Refill.BY_BLOWS
             : zone.standsForAPicture() ? FlashModel.Refill.STANDS : FlashModel.Refill.BY_TIME;
         gauge.zoneIs(zone.isIn(), zone.isAsleep(), zone.isFull(SorceryConfig.FLASH.zoneTuning()), refill);
     }
@@ -118,15 +124,16 @@ public final class Zone {
         ZoneState zone = stateOf(player);
         long now = player.level().getGameTime();
         if (zone.isEndless()) {
-            return new FlashView(gauge, ZoneView.NEVER, zone.whole(), false);
+            return new FlashView(gauge, ZoneView.NEVER, zone.whole(), false, Set.of());
         }
-        return zone.isIn() && !isFilledByBlows(player) ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
+        return zone.isIn() ? FlashView.of(gauge, zone.ticksUntilItEnds(), zone.whole(), now)
             : FlashView.of(gauge, state.lockTicksLeft(), FlashModel.lockTicks(SorceryConfig.FLASH.gaugeTuning()), now);
     }
 
     /** The same picture for his own game, with the sleep after the Zone in it. This only reads. */
     static FlashView view(ServerPlayer player, FlashView gauge) {
-        return stateOf(player).isAsleep() ? gauge.fallsAsleep() : gauge;
+        FlashView told = gauge.with(stateOf(player).usedUp());
+        return stateOf(player).isAsleep() ? told.fallsAsleep() : told;
     }
 
     /** Called by {@code SorceryPayloads} when NeoForge collects the mod's packets. */
@@ -154,45 +161,10 @@ public final class Zone {
         FightLog.add(player, off ? "The Zone: off" : "The Zone: on", "");
     }
 
-    /** Server. Is a further Black Flash of this player earned with blows, as outside the Zone, to compare the two? */
-    public static boolean isFilledByBlowsForTest(ServerPlayer player) {
-        return player.hasData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST) && player.getData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST);
-    }
-
-    /** Does the gauge fill with blows in his Zone too? In one without end it is always full. */
-    static boolean isFilledByBlows(ServerPlayer player) {
-        return isFilledByBlowsForTest(player) && !stateOf(player).isEndless();
-    }
-
-    /** {@code /sorcery test zonerest}: in the Zone the gauge fills with blows and not by itself; and back again. */
-    public static void toggleRestForTest(ServerPlayer player) {
-        boolean byBlows = !isFilledByBlowsForTest(player);
-        player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, byBlows);
-        FightLog.add(player, byBlows ? "The next Black Flash in the Zone: earned with blows" : "The next Black Flash in the Zone: after a rest", "");
-    }
-
-    /** Server. Does every further Black Flash of this player lengthen the Zone by the same share, to compare? */
-    public static boolean areMovesAlikeForTest(ServerPlayer player) {
-        return player.hasData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST) && player.getData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST);
-    }
-
-    /** {@code /sorcery test zonemoves}: a new move lengthens the Zone no more than a repeated one; and back again. */
-    public static void toggleMovesForTest(ServerPlayer player) {
-        boolean alike = !areMovesAlikeForTest(player);
-        player.setData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST, alike);
-        FightLog.add(player, alike ? "The Zone: every further Black Flash adds the same" : "The Zone: a Black Flash with a new move adds more", "");
-    }
-
-    /** A new player object, after a death or on the way out of the End, keeps the test switches and nothing else. */
+    /** A new player object, after a death or on the way out of the End, keeps the test switch and nothing else. */
     private static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isOffForTest(before)) {
             player.setData(SorceryAttachments.NO_ZONE_FOR_TEST, true);
-        }
-        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && isFilledByBlowsForTest(before)) {
-            player.setData(SorceryAttachments.ZONE_BY_BLOWS_FOR_TEST, true);
-        }
-        if (event.getOriginal() instanceof ServerPlayer before && event.getEntity() instanceof ServerPlayer player && areMovesAlikeForTest(before)) {
-            player.setData(SorceryAttachments.ZONE_MOVES_ALIKE_FOR_TEST, true);
         }
     }
 
@@ -212,16 +184,20 @@ public final class Zone {
             return;
         }
         ZoneState zone = stateOf(player);
-        boolean alike = areMovesAlikeForTest(player);
-        ZoneTuning tuning = alike ? SorceryConfig.FLASH.zoneTuning().allAlike() : SorceryConfig.FLASH.zoneTuning();
+        ZoneTuning tuning = SorceryConfig.FLASH.zoneTuning();
         boolean further = zone.isIn() && !zone.isEndless();
         boolean isNew = zone.isNew(move);
+        boolean none = !zone.isIn() && !zone.isComing();
         int before = zone.ticksLeft();
         zone.flashLanded(move, Math.round(Math.max(0.0F, freezeSeconds) * FlashModel.TICKS), tuning);
         if (further) {
             FightLog.add(player, "The Zone goes on: Black Flash " + zone.flashes() + " of " + tuning.maxFlashes(),
-                (alike ? "It adds " : isNew ? "A new move adds " : "The same move again adds ") + seconds(zone.ticksLeft() - before) + " s, "
+                (isNew ? "A new move adds " : "The same move again adds ") + seconds(zone.ticksLeft() - before) + " s, "
                     + seconds(zone.ticksLeft()) + " s are left.");
+        }
+        float refilled = none && zone.isComing() ? CursedEnergy.refill(player, SorceryConfig.BALANCE.number(ProfileNumber.ZONE_ENTRY_SHARE)) : 0.0F;
+        if (refilled > 0.0F) {
+            FightLog.note(player, "The Zone gave back " + NumberText.oneDecimal(refilled) + " CE.");
         }
         saves(player, zone);
     }
@@ -353,6 +329,7 @@ public final class Zone {
         panel.section("Zone")
             .fightRow("Zone", isOffForTest(player) ? "off" : zone.isEndless() ? "without end, for a test" : zone.isIn() ? seconds(zone.ticksLeft()) + " s left" + (zone.standsTicks() > 0 ? ", the clock stands" : "") : zone.isComing() ? "begins" : "not in it")
             .row("Black Flashes in it", zone.flashes() + " of " + SorceryConfig.FLASH.zoneTuning().maxFlashes())
+            .row("Flashed twice in it", zone.usedUp().isEmpty() ? "none" : zone.usedUp().stream().map(move -> move.name().toLowerCase(Locale.ROOT).replace('_', ' ')).collect(Collectors.joining(", ")))
             .row("The gauge sleeps", zone.isAsleep() ? seconds(zone.sleepTicksLeft()) + " s left" : "no");
     }
 }

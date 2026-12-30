@@ -56,8 +56,7 @@ final class StatsCommand {
         lines.add("-- Bare hands --");
         StyleLadderRules.Tuning ladder = SorceryConfig.DIVERGENT.styleLadderTuning();
         StyleStep step = data.getStyleStep();
-        lines.add("Step on the style ladder: " + step.id() + " (" + StyleLadderRules.impacts(step, ladder)
-            + (StyleLadderRules.impacts(step, ladder) == 1 ? " second impact" : " second impacts") + " per full Focus)");
+        lines.add("Step on the style ladder: " + step.id() + " (" + StyleLadderRules.cells(step, ladder) + " cells of Focus)");
         if (step.countedNext().isPresent()) {
             int minutesGoal = StyleLadderRules.combatMinutesGoal(step, ladder);
             lines.add("Next step, " + step.countedNext().get().id() + ": " + data.getStyleCount() + " of "
@@ -107,7 +106,6 @@ final class StatsCommand {
                 : "")
             + " (focus.holdSeconds = " + oneDecimal(SorceryConfig.ENERGY.focusHoldSeconds.get().floatValue()) + ")");
         lines.add("Black Flash gauge: " + percent(data.getFlow()));
-        lines.add("Hidden meter: Spark " + percent(data.getSpark()));
         lines.add(data.isInZone()
             ? "Zone: " + oneDecimal(inSeconds(data.getZoneTicksLeft())) + " s left, Black Flashes in it: " + data.getZoneChains()
             : "Zone: not active");

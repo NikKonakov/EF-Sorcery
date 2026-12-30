@@ -7,20 +7,26 @@ import com.sorcery.epicfightsorcery.combat.fist.SorcererFist;
 import com.sorcery.epicfightsorcery.combat.fist.SprintHit;
 import com.sorcery.epicfightsorcery.combat.flash.FlashHold;
 import com.sorcery.epicfightsorcery.combat.rules.Airborne;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
+import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
+import com.sorcery.epicfightsorcery.energy.vow.CrushingTide;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import java.util.Arrays;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationPlayer;
 import yesman.epicfight.api.event.types.player.SkillCastEvent;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * What the special key would give right now: which move fits what he does, whether it may begin, and what it costs. Both
@@ -64,10 +70,10 @@ public final class SpecialPress {
 
     /** The special this movement key asks for now, also when its cooldown is not over. Then the key gives nothing, and no other special in its place. */
     private static Optional<SpecialMove> moveAsked(PlayerPatch<?> patch, ChaseRules.Held pressed) {
-        ChaseRules.Held held = AnswerStance.keyThatCounts(patch.getOriginal(), pressed);
+        ChaseRules.Held held = keyAtHisStep(patch, AnswerStance.keyThatCounts(patch.getOriginal(), pressed));
         Optional<SpecialMove> afterADodge = SideAfterDodge.of(patch, held).map(SideAfterDodge.Aim::move);
         if (afterADodge.isPresent()) {
-            return afterADodge;
+            return afterADodge.filter(move -> !SpecialForms.isOff(patch.getOriginal(), move, SpecialCard.Form.ORDINARY));
         }
         SpecialRules.Situation situation = situation(patch);
         if (situation.isInTheAir() && SpecialMoves.isPlaying(patch, SorcerySpecials.RISING_UPPERCUT.registryName().toString())) {
@@ -78,8 +84,18 @@ public final class SpecialPress {
             : Chasing.next(patch, held).filter(move -> move.isLeap() || !situation.isInTheAir());
         return (followUp.isPresent() ? followUp
             : styleInHand(patch).flatMap(style -> SpecialRules.pick(style, situation, held, Chasing.isInASeries(patch), move -> canBegin(patch, move, held)))
+                .filter(move -> isOpen(patch, move))
                 .filter(move -> !SpecialRules.onlyFromNeutral(move) || !Chasing.isInASeries(patch)))
-            .filter(move -> hasStaminaFor(patch, move));
+            .filter(move -> hasStaminaFor(patch, move) && !SpecialForms.isOff(patch.getOriginal(), move, SpecialCard.Form.ORDINARY));
+    }
+
+    /** Has he this special at his step of the style ladder ({@link SpecialRules#isOpen})? */
+    static boolean isOpen(PlayerPatch<?> patch, SpecialMove move) {
+        return styleInHand(patch).filter(style -> SpecialRules.isOpen(style, SorceryPlayers.view(patch.getOriginal()).styleStep(), move)).isPresent();
+    }
+
+    static ChaseRules.Held keyAtHisStep(PlayerPatch<?> patch, ChaseRules.Held held) {
+        return styleInHand(patch).map(style -> SpecialRules.keyAt(style, SorceryPlayers.view(patch.getOriginal()).styleStep(), held)).orElse(held);
     }
 
     /** From standing: may the move that belongs to this movement key begin, or does the key give the one without a key ({@link SpecialRules#pick})? */
@@ -92,8 +108,22 @@ public final class SpecialPress {
         return SpecialCooldowns.isReady(patch.getOriginal(), move) && hasStaminaFor(patch, move);
     }
 
+    /** A little is enough: a special takes what is there ({@link Stamina}), so that a series does not stop in the middle. */
     private static boolean hasStaminaFor(PlayerPatch<?> patch, SpecialMove move) {
-        return staminaFor(patch, move) <= 0.0F || patch.hasStamina(staminaFor(patch, move));
+        return patch.hasStamina(Math.min(staminaFor(patch, move), SorceryConfig.SPECIAL.minStaminaToStart.get().floatValue()));
+    }
+
+    /**
+     * Does the Focus pay for it? His client does not ask whether he has called for the Focus, so it may show a special for which the server then
+     * finds no stamina, and never hides one that he can do.
+     */
+    private static boolean focusPaysFor(PlayerPatch<?> patch, SpecialMove move) {
+        if (patch.getOriginal() instanceof ServerPlayer player) {
+            return SpecialCharge.carriesEnergy(player, move);
+        }
+        SorceryView view = SorceryPlayers.view(patch.getOriginal());
+        return SpecialRules.carriesEnergy(true, view.styleStep(), SorceryConfig.SPECIAL.energyFrom(), view.own().map(SorceryView.Own::focus).orElse(0.0F),
+            SpecialCharge.priceBefore(view.styleStep(), move, false));
     }
 
     /**
@@ -144,14 +174,22 @@ public final class SpecialPress {
         }
     }
 
-    /** What this move costs him in stamina; 0 for nearly all of them. As for a dodge, heavy armor makes it dearer. */
-    static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
-        return move == SpecialMove.BACK_KICK ? patch.getModifiedStaminaConsume(SorceryConfig.SPECIAL.backKickStamina.get().floatValue()) : 0.0F;
+    /**
+     * What this move costs him in stamina, before the Zone ({@link Stamina#priceFactor}); 0 when the Focus pays, and in creative mode, where Epic
+     * Fight takes none for a dodge either. As for a dodge, heavy armor makes it dearer. Public for the GameTests.
+     */
+    public static float staminaFor(PlayerPatch<?> patch, SpecialMove move) {
+        if (patch.getOriginal().isCreative() || focusPaysFor(patch, move)) {
+            return 0.0F;
+        }
+        float price = patch instanceof ServerPlayerPatch server && ZoneForm.changes(server, move) ? SorceryConfig.SPECIAL.staminaInTheZone.get().floatValue()
+            : SorceryConfig.SPECIAL.staminaOf(move);
+        return patch.getModifiedStaminaConsume(price * SorceryConfig.BALANCE.number(ProfileNumber.SPECIAL_STAMINA_FACTOR));
     }
 
     /** The special whose icon the slot shows ({@link SpecialRules#shown}), also while it waits for its cooldown; empty for a Human and with a weapon in hand. */
     public static Optional<SpecialMove> moveShown(PlayerPatch<?> patch, ChaseRules.Held held) {
-        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, moveAsked(patch, held)));
+        return styleInHand(patch).flatMap(style -> SpecialRules.shown(style, SorceryPlayers.view(patch.getOriginal()).styleStep(), moveAsked(patch, held)));
     }
 
     /**
@@ -233,15 +271,17 @@ public final class SpecialPress {
 
     static SpecialRules.Situation situation(PlayerPatch<?> patch) {
         Player player = patch.getOriginal();
+        boolean fightsInWater = CrushingTide.fightsInWater(player);
         boolean canAct = player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isFallFlying()
-            && !player.getAbilities().flying && !player.isSwimming() && !player.isInLava() && !player.onClimbable()
-            && (player.onGround() || !player.isInWater());
+            && !player.getAbilities().flying && (!player.isSwimming() || fightsInWater) && !player.isInLava() && !player.onClimbable()
+            && (player.onGround() || !player.isInWater() || fightsInWater);
         if (canAct && isInTheThrow(player)) {
             return SpecialRules.Situation.NONE;
         }
         // Thrown off the floor by a blow he has not jumped, and he does not run either.
         boolean thrown = Airborne.isThrown(player);
-        boolean floorNear = player.onGround() || thrown
+        // The water carries him as a floor does.
+        boolean floorNear = player.onGround() || thrown || fightsInWater
             || !player.level().noCollision(player, player.getBoundingBox().move(0.0, -SpecialRules.AIR_FROM_BLOCKS, 0.0));
         return SpecialRules.situation(canAct, floorNear, player.isSprinting() && !thrown ? sprintTicks(patch) : 0, player.fallDistance);
     }

@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.progress.book.SorceryBook;
 import com.sorcery.epicfightsorcery.progress.feat.FeatNetwork;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVows;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -50,7 +51,7 @@ public final class SorceryPayloads {
      * when a packet is added or its layout changes, and when an enum that a packet sends gains,
      * loses or reorders a value (enums travel as their place in the list).
      */
-    private static final String PROTOCOL_VERSION = "65";
+    private static final String PROTOCOL_VERSION = "77";
 
     /** Listener for the mod event bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -82,6 +83,7 @@ public final class SorceryPayloads {
         BreakFree.registerPayloads(registrar);   // the dodge key was pressed in a stun
         Zone.registerPayloads(registrar);        // what the player wants his Zone to look like on his body
         SorceryBook.registerPayloads(registrar); // the book was opened, a path or a style was confirmed
+        AncientVows.registerPayloads(registrar); // another Ancient Vow in the slot
 
         // In both directions (playBidirectional).
         EmptySlot.registerPayloads(registrar);   // the empty hotbar slot was chosen or left

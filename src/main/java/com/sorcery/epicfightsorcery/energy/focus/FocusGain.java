@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.energy.focus;
 
-import static com.sorcery.epicfightsorcery.core.text.NumberText.oneDecimal;
-import static com.sorcery.epicfightsorcery.core.text.NumberText.percent;
+import static com.sorcery.epicfightsorcery.core.text.NumberText.twoDecimals;
 
 import com.sorcery.epicfightsorcery.combat.fist.HitSplash;
 import com.sorcery.epicfightsorcery.combat.flash.FlashGauge;
@@ -14,6 +13,7 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -237,16 +237,35 @@ public final class FocusGain {
         }
         SorceryData data = SorceryPlayers.get(player);
         float before = data.getFocus();
-        float after = FocusGainRules.after(before, gain);
+        // A parry stands outside the vow: whoever has given up his guard makes none.
+        float vow = action == FocusGainRules.Action.PARRY ? 1.0F : RiskVow.gains(player);
+        float cells = gain.amount() * SorceryConfig.BALANCE.numbers().focusGainFactor() * vow;
+        float share = FocusCharge.shareOf(player, cells);
+        float after = FocusGainRules.after(before, share);
         data.setFocus(after);
         // The time before the Focus drains is counted from the last gain, also when the bar was full already.
         FocusCharge.heldFromNow(player);
-        FightLog.note(player, "Focus +" + oneDecimal(gain.amount() * 100.0F) + "% for a " + action.words()
+        FightLog.note(player, "Focus +" + twoDecimals(cells) + " cells for a " + action.words()
             + (gain.isDoubled() ? ", doubled: attack and defence within " + SorceryConfig.ENERGY.focusGainMixSeconds.get() + " s" : "")
             + (gain.mix() == FocusGainRules.Mix.DEFENCE_ONLY ? ", a part only: no blow of his own landed before it" : "")
-            + ": " + percent(before) + "% -> " + percent(after) + "%.");
+            + ": " + FocusCharge.inCells(player, before) + " -> " + FocusCharge.inCells(player, after) + ".");
         // His own game is told also when the bar was full already: the good action is seen all the same.
-        FocusSignals.gained(player, gain.amount(), gain.isDoubled());
+        FocusSignals.gained(player, share, gain.isDoubled());
         return after - before;
+    }
+
+    /**
+     * Cells that a skill of cursed energy gives him, outside of the rules for good actions: nothing doubles or shortens them. The caller writes the fight log.
+     *
+     * @return how much the Focus grew, as a share of the full one
+     */
+    public static float fill(ServerPlayer player, float cells) {
+        SorceryData data = SorceryPlayers.get(player);
+        float before = data.getFocus();
+        float share = FocusCharge.shareOf(player, cells);
+        data.setFocus(FocusGainRules.after(before, share));
+        FocusCharge.heldFromNow(player);
+        FocusSignals.gained(player, share, false);
+        return data.getFocus() - before;
     }
 }

@@ -9,13 +9,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * Black Flash: the gauge that good fighting fills, the blow, the Zone after it, and how the first one comes. Section {@code blackFlash}.
+ * The numbers in which the balance profiles differ are {@link ProfileNumber}s, and the tunings below put them in.
  * Read the numbers through {@link #gaugeTuning}, {@link #strikeTuning}, {@link #zoneTuning} and {@link #stepTuning}, only while a world is running.
  * <p>
  * A number that nothing in the game feeds yet has no line here: it keeps the start value of {@link FlashTuning#START} or {@link StrikeTuning#START} until
  * its part is built (the pieces of the answer to a shot, a wall in the way of the flight).
  */
 public final class FlashConfig {
-    public final ModConfigSpec.DoubleValue piecesToFull;
     public final ModConfigSpec.DoubleValue pieceHit;
     public final ModConfigSpec.DoubleValue pieceSpecial;
     public final ModConfigSpec.DoubleValue pieceDefence;
@@ -33,7 +33,6 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue pieceShotAnswer;
     public final ModConfigSpec.BooleanValue lockFreesDeliveringMoves;
     // ---- the blow itself ----
-    public final ModConfigSpec.DoubleValue extraHits;
     public final ModConfigSpec.DoubleValue enderDamageFactor;
     public final ModConfigSpec.DoubleValue nearFlightBlocks;
     public final ModConfigSpec.DoubleValue extraFlightBlocks;
@@ -56,10 +55,8 @@ public final class FlashConfig {
     public final ModConfigSpec.DoubleValue bigZoneSeconds;
     public final ModConfigSpec.DoubleValue nextShare;
     public final ModConfigSpec.DoubleValue newMoveShare;
-    public final ModConfigSpec.IntValue maxFlashes;
-    public final ModConfigSpec.DoubleValue damageFactor;
     public final ModConfigSpec.BooleanValue strengthenedFree;
-    public final ModConfigSpec.DoubleValue nextFlashRestSeconds;
+    public final ModConfigSpec.DoubleValue zoneStaminaCostFactor;
     public final ModConfigSpec.DoubleValue gaugeFactor;
     public final ModConfigSpec.DoubleValue secondsLostPerBlow;
     public final ModConfigSpec.DoubleValue sleepShare;
@@ -74,12 +71,9 @@ public final class FlashConfig {
     FlashConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
 
-        builder.comment("Black Flash. All numbers are plain start values; the balance stage replaces them.").push("blackFlash");
+        builder.comment("Black Flash, what is the same in every balance profile. How soon it comes, how hard it hits and how much a Zone holds is in profile.<profile>.blackFlash.").push("blackFlash");
         builder.comment("The gauge of Black Flash: bare-hand blows that land fill it, a blow he takes lowers it, and a full gauge is locked for a while.",
             "It counts from the step Black Flash on, in Epic Fight's battle mode, and is empty again when he leaves that mode or dies.").push("gauge");
-        piecesToFull = file.track(builder
-            .comment("How many pieces make a full gauge. With 12, twelve different ordinary attacks that land fill it.")
-            .defineInRange("piecesToFull", start(FlashTuning.START.piecesToFull()), 1.0, 1000.0));
         pieceHit = file.track(builder
             .comment("Pieces for an ordinary attack that lands. One swing counts once, however many enemies it meets.")
             .defineInRange("pieceHit", start(FlashTuning.START.pieceHit()), 0.0, 1000.0));
@@ -140,9 +134,6 @@ public final class FlashConfig {
         builder.comment("The blow itself. While the gauge is locked, the next delivering special with Focus that takes health is a Black Flash. By what that special is for:",
             "one that ends a series throws him far and hurts more; one in the middle of a series keeps him near, and the attack key goes after him;",
             "one that opens a fight breaks the ground, and the next blow comes by itself. How long the picture stands is hitStop.blackFlashStopSeconds.").push("strike");
-        extraHits = file.track(builder
-            .comment("The cursed energy that lands with the fist on top of the blow's own damage, in plain punches of the style.")
-            .defineInRange("extraHits", start(StrikeTuning.START.extraHits()), 0.0, 1000.0));
         enderDamageFactor = file.track(builder
             .comment("A special that ends a series carries this many times that energy.")
             .defineInRange("enderDamageFactor", start(StrikeTuning.START.enderDamageFactor()), 1.0, 100.0));
@@ -212,19 +203,12 @@ public final class FlashConfig {
         newMoveShare = file.track(builder
             .comment("The same when that special has landed none in this Zone yet. The end of a series counts as one move.")
             .defineInRange("newMoveShare", start(ZoneTuning.START.newShare()), 0.0, 10.0));
-        maxFlashes = file.track(builder
-            .comment("How many Black Flashes one Zone can hold, the one that opens it counted. After the last one the gauge takes nothing until the Zone is over.")
-            .defineInRange("maxFlashes", ZoneTuning.START.maxFlashes(), 1, 100));
-        damageFactor = file.track(builder
-            .comment("What the damage of every bare-hand blow in battle mode is multiplied by. The second impact is not: it is worth its Focus.")
-            .defineInRange("damageFactor", start(ZoneTuning.START.damageFactor()), 0.0, 100.0));
         strengthenedFree = file.track(builder
-            .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes the whole Focus.")
+            .comment("On: an ordinary attack with the energy key costs no Focus and works with an empty one. A special with it still takes its cells.")
             .define("strengthenedFree", true));
-        nextFlashRestSeconds = file.track(builder
-            .comment("In the Zone the gauge fills by itself: so many seconds after a Black Flash the next one is ready, and stays so until the Zone ends.",
-                "The clock stands with the picture. 0 = ready at once.")
-            .defineInRange("nextFlashRestSeconds", start(FlashTuning.START.zoneRestSeconds()), 0.0, 60.0));
+        zoneStaminaCostFactor = file.track(builder
+            .comment("What every price in stamina is multiplied by in the Zone: a block, a dash, a dodge, a special. 1.0 = as outside.")
+            .defineInRange("staminaCostFactor", 0.5, 0.0, 10.0));
         gaugeFactor = file.track(builder
             .comment("How many times faster blows fill the gauge in the Zone, for a tester who has switched the rest off.")
             .defineInRange("gaugeFactor", start(FlashTuning.START.zoneFactor()), 0.0, 100.0));
@@ -262,7 +246,7 @@ public final class FlashConfig {
     /** The numbers of the gauge as plain values, for {@code combat/flash/FlashModel}. Call it only while a world is running. */
     public FlashTuning gaugeTuning() {
         return new FlashTuning(
-            piecesToFull.get().floatValue(),
+            SorceryConfig.BALANCE.number(ProfileNumber.GAUGE_PIECES),
             pieceHit.get().floatValue(),
             pieceSpecial.get().floatValue(),
             pieceDefence.get().floatValue(),
@@ -271,21 +255,21 @@ public final class FlashConfig {
             pieceChain.get().floatValue(),
             repeatShare.get().floatValue(),
             memory.get(),
-            lossPerHealthShare.get().floatValue(),
+            lossPerHealthShare.get().floatValue() * SorceryConfig.BALANCE.number(ProfileNumber.GAUGE_LOSS_FACTOR),
             graceSeconds.get().floatValue(),
             drainSeconds.get().floatValue(),
             lockSeconds.get().floatValue(),
             afterLock.get().floatValue(),
             lockedAgainstDamage.get(),
             gaugeFactor.get().floatValue(),
-            nextFlashRestSeconds.get().floatValue(),
+            SorceryConfig.BALANCE.number(ProfileNumber.ZONE_NEXT_FLASH),
             chainWindowSeconds.get().floatValue());
     }
 
     /** The numbers of the blow as plain values, for {@code combat/flash/FlashStrike}. Call it only while a world is running. */
     public StrikeTuning strikeTuning() {
         return new StrikeTuning(
-            extraHits.get().floatValue(),
+            SorceryConfig.BALANCE.number(ProfileNumber.STRIKE_EXTRA_HITS),
             enderDamageFactor.get().floatValue(),
             nearFlightBlocks.get().floatValue(),
             extraFlightBlocks.get().floatValue(),
@@ -303,21 +287,23 @@ public final class FlashConfig {
 
     /** The numbers of the Zone as plain values, for {@code combat/flash/ZoneModel}. Call it only while a world is running. */
     public ZoneTuning zoneTuning() {
+        float longer = SorceryConfig.BALANCE.number(ProfileNumber.ZONE_DURATION_FACTOR);
         return new ZoneTuning(
-            seriesZoneSeconds.get().floatValue(),
-            defenceZoneSeconds.get().floatValue(),
-            bigZoneSeconds.get().floatValue(),
+            seriesZoneSeconds.get().floatValue() * longer,
+            defenceZoneSeconds.get().floatValue() * longer,
+            bigZoneSeconds.get().floatValue() * longer,
             nextShare.get().floatValue(),
             newMoveShare.get().floatValue(),
-            maxFlashes.get(),
-            damageFactor.get().floatValue(),
+            Math.round(SorceryConfig.BALANCE.number(ProfileNumber.ZONE_MAX_FLASHES)),
+            SorceryConfig.BALANCE.number(ProfileNumber.ZONE_DAMAGE_FACTOR),
             secondsLostPerBlow.get().floatValue(),
             sleepShare.get().floatValue());
     }
 
     /** The numbers of the first one as plain values, for {@code combat/flash/FirstFlash}. Call it only while a world is running. */
     public FirstFlashTuning stepTuning() {
-        return new FirstFlashTuning(carrier.get(), risePerTry.get().floatValue(), certainAt.get(), gapSeconds.get().floatValue(),
+        float tries = SorceryConfig.BALANCE.number(ProfileNumber.FIRST_FLASH_TRIES);
+        return new FirstFlashTuning(carrier.get(), Math.min(1.0F, risePerTry.get().floatValue() / tries), Math.max(1, Math.round(certainAt.get() * tries)), gapSeconds.get().floatValue(),
             sameBlowShare.get().floatValue(), opensZone.get());
     }
 

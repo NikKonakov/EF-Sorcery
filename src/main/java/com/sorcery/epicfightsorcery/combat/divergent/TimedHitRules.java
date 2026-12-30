@@ -45,10 +45,8 @@ public final class TimedHitRules {
      * @param earlySeconds {@code timedHit.earlySeconds}: how long before the touch a tap counts already
      * @param lagSeconds   {@code timedHit.lagSeconds}: by how much at most the window grows for a slow connection
      * @param missSeconds  {@code timedHit.missSeconds}: for so long after a press that timed nothing no tap is a timed hit
-     * @param damageTimes  {@code timedHit.damageTimes}: the energy of a timed hit is worth this many times its usual damage
      */
-    public record Tuning(boolean enabled, float tapSeconds, float earlySeconds, float lagSeconds, float missSeconds,
-                         float damageTimes) {
+    public record Tuning(boolean enabled, float tapSeconds, float earlySeconds, float lagSeconds, float missSeconds) {
     }
 
     /** What a tap of the energy key is to the touch of a blow. */
@@ -175,10 +173,5 @@ public final class TimedHitRules {
             return opensAt - tappedAt;
         }
         return Math.max(0L, tappedAt - closesAt);
-    }
-
-    /** The damage of the energy when it lands with the fist. Never less than the second impact's own. */
-    public static float damage(float impactDamage, Tuning tuning) {
-        return impactDamage * Math.max(1.0F, tuning.damageTimes());
     }
 }

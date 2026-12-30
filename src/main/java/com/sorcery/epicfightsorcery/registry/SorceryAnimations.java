@@ -77,7 +77,6 @@ public final class SorceryAnimations {
             // For the test menu: the stances as they began before.
             SorcerySpecials.buildShortEntries(builder);
             // For the test menu too: the Brawler's dodge aside as it was.
-            SorceryDefense.buildAsideAndAhead(builder);
             SorceryDefense.buildQuickDodges(builder);
             SorceryBodyClips.buildJump(builder);
             // The series of the styles with a weapon.

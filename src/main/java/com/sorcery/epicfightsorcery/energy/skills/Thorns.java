@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.energy.skills;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.rules.ForearmBlock;
+import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
@@ -23,13 +24,13 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 
 /**
  * Thorns: cursed thorns in the raised guard (the author: "a part of the attack goes back to the enemy. The attacker takes
- * damage, but he is not thrown back, and it does nothing to his combo"). While he feeds the guard with the skill key ({@link StartedSkills}), every blow it stops
- * gives a share of itself back to whoever struck with his own hand, for a small price each time. A parry gives back more.
+ * damage, but he is not thrown back"). While he feeds the guard with the skill key ({@link StartedSkills}), every blow it stops
+ * gives a share of itself back to whoever struck with his own hand, for a small price each time. A parry gives back more, and may kill.
  * The key is the player's say over his bar: thorns that were always out would eat it in every block, and each payment stops the
  * bar's refill for a while ({@code thornsNeedsKey = false} makes them so). The key stays as it is: a waiting press is not used up.
  * <p>
- * What goes back is no blow of the player ({@link Prick}): the attacker stays where he is, and his series goes on. It never takes his last
- * health ({@link EnergyRules#thorns}).
+ * What goes back is no blow of the player ({@link Prick}): the attacker stays where he is. He flinches for a moment, which
+ * breaks his series and is too short for a free blow. How much goes back, and when it may kill, is in {@link EnergyRules#thorns}.
  */
 public final class Thorns {
     private Thorns() {}
@@ -61,11 +62,23 @@ public final class Thorns {
             // A parry that led the blow away is the Redirect's: one blow, one skill, one price.
             return;
         }
+        if (EnergySkill.STORED_PULSE.has(player)) {
+            StoredPulse.keeps(player, attacker, event.getDamage(), event.isParried());
+            return;
+        }
+        if (EnergySkill.SHOCK_SLOW.has(player)) {
+            ShockSlow.slows(player, attacker);
+            return;
+        }
         float back = EnergyRules.thorns(event.getDamage(), SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue(), event.isParried(),
-            SorceryConfig.ENERGY_SKILLS.thornsParryFactor.get().floatValue(), SorceryConfig.ENERGY_SKILLS.thornsMost.get().floatValue(), attacker.getHealth());
+            SorceryConfig.ENERGY_SKILLS.thornsParryFactor.get().floatValue(), SorceryConfig.ENERGY_SKILLS.thornsMost.get().floatValue(),
+            SorceryConfig.ENERGY_SKILLS.thornsParryKills.get(), attacker.getHealth());
         // Paid only for a prick that hurt: whoever takes nothing from it costs nothing.
         if (back <= 0.0F || !EnergySkill.THORNS.canPay(player) || !Prick.hurts(player, attacker, DAMAGE_TYPE, back) || !EnergySkill.THORNS.pay(player)) {
             return;
+        }
+        if (attacker.isAlive()) {
+            Stuns.apply(attacker, SorceryConfig.ENERGY_SKILLS.thornsFlinchSeconds.get().floatValue());
         }
         SpecialFx.thorns(player, attacker);
         EnergyVoice.atAGuard(player);

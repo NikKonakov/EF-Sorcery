@@ -14,7 +14,6 @@ import com.sorcery.epicfightsorcery.client.ui.UiButton;
 import com.sorcery.epicfightsorcery.combat.fist.StyleChoiceRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryPath;
-import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.progress.book.BookRules;
 import com.sorcery.epicfightsorcery.progress.book.BookState;
 import com.sorcery.epicfightsorcery.progress.book.BookStep;
@@ -139,8 +138,10 @@ public class SorceryBookScreen extends Screen {
     private StylesView styles;
     /** The button that opens the choice of a style later on, or null. */
     private StyleViewButton changeButton;
-    /** The tree of the Trials page; null on the other tabs. A Human has one too. */
+    /** The tree of the Trials page, for a Human; null on the other tabs. */
     private TrialsView trials;
+    /** What stands on that page once he is a Sorcerer: the skill tree. */
+    private TreeView tree;
     /** The tab the widgets and the diagram were made for. A click changes the tab at once and these at the next tick. */
     private BookTab widgetsTab;
     /** The black lightning of the Style page. */
@@ -218,7 +219,7 @@ public class SorceryBookScreen extends Screen {
 
         for (BookTab bookTab : BookTab.values()) {
             this.addRenderableWidget(new BookTabButton(this.left + BookTabButton.leftOf(bookTab), this.top + BookTabButton.TOP,
-                    bookTab, this.tab, this.look(), () -> this.selectTab(bookTab)));
+                    bookTab, this.shown.isSorcerer(), this.tab, this.look(), () -> this.selectTab(bookTab)));
         }
 
         if (this.tab == BookTab.PATH) {
@@ -235,7 +236,7 @@ public class SorceryBookScreen extends Screen {
         }
         this.moves = stylePage && lastStyleView == StyleView.MOVES
                 ? new MovesView(this.font, this.look().accent(), this.shown.fightingStyle(), MoveOrderMenu.order(), this.focusShown, this.letters(),
-                    this.shown.style().step() >= StyleStep.BLACK_FLASH.place(), this.left, this.top) : null;
+                    this.shown.styleStep(), this.left, this.top) : null;
         if (this.moves == null) {
             this.focusShown.stop();
         } else {
@@ -253,8 +254,13 @@ public class SorceryBookScreen extends Screen {
                     Component.translatable("book.epicfight_sorcery.styles.title"), this::chooseStyle);
             this.addRenderableWidget(this.brand);
         }
-        this.trials = this.tab == BookTab.FEATS
+        this.trials = this.tab == BookTab.FEATS && !this.shown.isSorcerer()
                 ? new TrialsView(this.font, this.look().accent(), this.shown, this.left, this.top) : null;
+        this.tree = this.tab == BookTab.FEATS && this.shown.isSorcerer()
+                ? new TreeView(this.font, this.look().accent(), this.minecraft.player, this.left, this.top) : null;
+        if (this.tree != null) {
+            this.tree.buttons().forEach(this::addRenderableWidget);
+        }
         this.widgetsTab = this.tab;
     }
 
@@ -522,6 +528,9 @@ public class SorceryBookScreen extends Screen {
             this.focusShown.press(SorceryConfig.ENERGY.keyToggle.get());
             return true;
         }
+        if (this.tree != null && this.widgetsTab == this.tab && this.tree.click(mouseX, mouseY, button)) {
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -563,6 +572,9 @@ public class SorceryBookScreen extends Screen {
                 if (this.trials != null && this.widgetsTab == this.tab) {
                     this.trials.draw(graphics, mouseX, mouseY);
                 }
+                if (this.tree != null && this.widgetsTab == this.tab) {
+                    this.tree.draw(graphics, mouseX, mouseY);
+                }
             }
         }
     }
@@ -596,6 +608,9 @@ public class SorceryBookScreen extends Screen {
             }
             if (this.trials != null) {
                 this.trials.drawHint(graphics, mouseX, mouseY, this.width, this.height);
+            }
+            if (this.tree != null) {
+                this.tree.drawHint(graphics, mouseX, mouseY, this.width, this.height);
             }
             if (this.moves != null && !this.ordersAreOpen()) {
                 this.moves.drawHint(graphics, mouseX, mouseY, this.width, this.height);
@@ -645,6 +660,9 @@ public class SorceryBookScreen extends Screen {
         }
         if (this.trials != null && this.widgetsTab == this.tab) {
             return this.trials.title(title);
+        }
+        if (this.tree != null && this.widgetsTab == this.tab) {
+            return this.tree.title();
         }
         return title;
     }

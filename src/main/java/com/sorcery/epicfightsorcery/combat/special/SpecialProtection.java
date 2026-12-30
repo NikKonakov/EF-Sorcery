@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.defense.GuardZone;
 import com.sorcery.epicfightsorcery.combat.rules.ForearmBlock;
 import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +19,6 @@ import yesman.epicfight.api.event.types.entity.TakeDamageEvent;
 import yesman.epicfight.api.utils.AttackResult;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
-import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Server. What can get at a player while he is in a special: the forearms that stop a blow, the parts of a move in which
@@ -37,7 +37,8 @@ public final class SpecialProtection {
      */
     public static boolean cannotBeBrokenOff(LivingEntity target) {
         return target instanceof ServerPlayer player && player.isAlive()
-            && (protectionOf(player) != Protection.NONE || standsFirm(player) || isInAZone(player) || ofHisOrdinaryHit(player) != Protection.NONE);
+            && (protectionOf(player) != Protection.NONE || standsFirm(player) || isInAZone(player) || ofHisOrdinaryHit(player) != Protection.NONE
+                || Rubble.isBeyondStopping(player));
     }
 
     private static boolean isInAZone(ServerPlayer player) {
@@ -91,23 +92,9 @@ public final class SpecialProtection {
             && (cast.target != null || Strengthened.standsFirm(cast));
     }
 
-    /**
-     * Do light blows not break him off, from the Brawler's Rising Knee with Focus to the end of the series, in its older form ({@link BrawlerForms.Steady})? Their damage
-     * counts, but he neither flinches nor is pushed. A blow that throws, or that breaks his guard, still does what it does.
-     */
-    public static boolean isSteady(LivingEntity who) {
-        return who instanceof ServerPlayer player && SpecialMoves.castOf(player).waves.stream().anyMatch(BrawlerForms.Steady.class::isInstance);
-    }
-
-    /** The two kinds of stun a light blow gives. */
-    private static boolean isLight(StunType stun) {
-        return stun == StunType.SHORT || stun == StunType.LONG;
-    }
-
     static void beforeHeIsStunned(StunnedEvent event) {
         LivingEntity who = event.getEntityPatch().getOriginal();
-        // A throw of the mod begins with the short flinch, and that one has to come through.
-        if (cannotBeBrokenOff(who) || isLight(event.getStunType()) && isSteady(who) && !Stuns.isGivenNow(who)) {
+        if (cannotBeBrokenOff(who)) {
             event.cancel();
         }
     }
@@ -116,7 +103,7 @@ public final class SpecialProtection {
         // A stun takes the game's own push of the same hit away. Whoever has been held up to the limit gets none, and a blow that leaves him in reach
         // would send him three blocks off.
         boolean hasToStay = SpecialBlows.hitOfBlow().filter(SpecialHit::leavesHimStanding).isPresent();
-        if (hasToStay || cannotBeBrokenOff(event.getEntity()) || isSteady(event.getEntity()) && !Stuns.isKnockedDown(event.getEntity())) {
+        if (hasToStay || cannotBeBrokenOff(event.getEntity())) {
             event.setCanceled(true);
         }
     }

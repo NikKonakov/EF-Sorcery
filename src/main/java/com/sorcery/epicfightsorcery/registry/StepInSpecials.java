@@ -33,7 +33,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialTiming;
 import com.sorcery.epicfightsorcery.combat.special.StanceAnimation;
 import com.sorcery.epicfightsorcery.combat.special.StrengthenedRules;
 import com.sorcery.epicfightsorcery.combat.special.TurnRound;
-import com.sorcery.epicfightsorcery.combat.special.Untouchable;
+import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.ZoneGlideRules;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import java.util.ArrayList;
@@ -178,7 +178,7 @@ public final class StepInSpecials {
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, SpecialPaths.stepsBackAndEndsInFront(timing.stands(), 1.20F))
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));
-        return HitSplash.cracksTheFloor(blow.withHyperArmor().givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0, STONE_FOLLOWS);
+        return HitSplash.cracksTheFloor(blow.protectedAsOnTheCardOf(SpecialMove.FINAL_BLOW).givesWayToTheGuard(), 2.100F, 0.45, () -> 1.0, STONE_FOLLOWS);
     }
 
     /**
@@ -190,8 +190,7 @@ public final class StepInSpecials {
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.kicksWhomHeTouched(0.330F, 0.74F, 1.5F);
         // The touch and the kick are one blow, so nothing gets in between.
         return new SpecialAnimation(0.05F, clip, timing, List.of(SpecialHit.SLIDE_KICK), SpecialAims::strikeTouched,
-            strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).untouchable(Untouchable.ALL_OF_IT).goesOnWith(GoesOn.SERIES)
-            .endedBefore(SorcerySpecials.SLIDE_KICK_BEFORE, 0.390F, 0.0F)
+            strike(timing, 0.0F, 0.0F, 0.310F, foot(body().legR), foot(body().legL))).protectedAsOnTheCardOf(SpecialMove.SLIDE).goesOnWith(GoesOn.SERIES)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, MoveCoordFunctions.RAW_COORD)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 3.2));
@@ -345,7 +344,7 @@ public final class StepInSpecials {
     static SpecialAnimation lungeFromBehind(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_LUNGE, SHOT_LUNGE_STEPS, 0.420F, 0.500F, 0.880F, 0.940F);
         return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.COUNTER_SHOT), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).untouchable(Untouchable.ALL_OF_IT),
+            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolR))).protectedAsOnTheCardOf(SpecialMove.COUNTER_BARRAGE),
             SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(SHOT_LUNGE_STEPS, timing.strikes()), SHOT_LUNGE_ARRIVES, LUNGE_STANDS_OFF, () -> LEAPS_FURTHER));
     }
 
@@ -356,7 +355,7 @@ public final class StepInSpecials {
     static SpecialAnimation hookFromBehind(AnimationAccessor<SpecialAnimation> clip) {
         SpecialTiming timing = SpecialTiming.of(SpecialPhases.COUNTER_BEHIND_HOOK, SHOT_HOOK_WAITS, 0.330F, 0.410F, 0.860F, 0.980F);
         return stopsAtEdges(new SpecialAnimation(0.0F, clip, timing, List.of(SpecialHit.COUNTER_SHOT), SpecialAims::strikeInTheRush,
-            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolL))).untouchable(Untouchable.ALL_OF_IT),
+            strike(timing, 0.0F, 0.0F, timing.strikes(), fist(body().toolL))).protectedAsOnTheCardOf(SpecialMove.COUNTER_BARRAGE),
             SpecialPaths.jumpsAfter(new SpecialPaths.OffTheFloor(SHOT_HOOK_STEPS, timing.strikes()), SHOT_HOOK_ARRIVES, HOOK_STANDS_OFF, () -> LEAPS_FURTHER));
     }
 
@@ -394,7 +393,7 @@ public final class StepInSpecials {
         strikes.add(strike(timing, begins, begins, ANSWER_LAST - ANSWER_WINDOW, fist(body().toolR)));
         hits.add(SpecialHit.COUNTER_LAST);
         MoveCoordFunctions.MoveCoordSetter way = SpecialPaths.goesAlongWith(ANSWER_PLACES, 0.100F, () -> ANSWER_CATCHES_UP, ANSWER_LAST);
-        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::answerEverybodyInFront, strikes.toArray(Phase[]::new)).untouchable(Untouchable.ALL_OF_IT)
+        return new SpecialAnimation(ANSWER_BLEND, clip, timing, List.copyOf(hits), SpecialAims::answerEverybodyInFront, strikes.toArray(Phase[]::new)).protectedAsOnTheCardOf(SpecialMove.COUNTER_BARRAGE)
             .addProperty(ActionAnimationProperty.COORD_SET_BEGIN, way)
             .addProperty(ActionAnimationProperty.COORD_SET_TICK, way)
             .addProperty(ActionAnimationProperty.COORD_GET, SpecialPaths.stopsAtEdges(0.0F, 2.5));

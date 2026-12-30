@@ -40,6 +40,7 @@ public final class PerfectDodgeConfig {
 
     /** The numbers as plain values, for {@link PerfectDodgeRules}. Call it only while a world is running. */
     public PerfectDodgeRules.Tuning tuning() {
-        return new PerfectDodgeRules.Tuning(enabled.get(), lastMomentSeconds.get().floatValue(), tricksterSeconds.get().floatValue(), oneForOne.get());
+        return new PerfectDodgeRules.Tuning(enabled.get(), (float) SorceryConfig.BALANCE.timingWindow(lastMomentSeconds.get()),
+            (float) SorceryConfig.BALANCE.timingWindow(tricksterSeconds.get()), oneForOne.get());
     }
 }

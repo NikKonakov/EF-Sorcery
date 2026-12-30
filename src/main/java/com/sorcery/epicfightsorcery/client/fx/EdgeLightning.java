@@ -1,15 +1,13 @@
 package com.sorcery.epicfightsorcery.client.fx;
 
-import com.sorcery.epicfightsorcery.combat.flash.FlashModel;
-
 /**
- * One black lightning at the edge of the player's own picture that says two things. In the Zone it runs round the whole screen, and breaks into
- * pieces before the end. Its thickness in the corners is the gauge of Black Flash: the thicker, the fuller, and a white vein in the black says
- * that the next blow may be one. Outside the Zone only the corners are there, so that a closed frame always means the Zone.
+ * One black lightning at the edge of the player's own picture. In the Zone it runs round the whole screen, and breaks into pieces before the
+ * end. When the gauge of Black Flash locks, thick ink with a white vein stands in the corners for half a second ({@link #inkAfter}) and thins
+ * out again. Outside the Zone only the corners are there, so that a closed frame always means the Zone. How full the gauge is, and how much of
+ * the lock is left, stands on the slot of the specials ({@code client/SpecialSeal}) and not here: the edge is quiet while he fights.
  * <p>
- * It takes the place of three signs that lay over each other: {@link ZoneWire}, {@link ScreenEdge#bolts} and the bits round the slot
- * ({@code client/SlotLightning} draws the same lightning there). By night its black is not seen, so a red line on the side of the
- * picture and a darker one on the other tell how thick it is.
+ * By night its black is not seen, so a red line on the side of the picture and a darker one on the other tell how thick it is. With this one
+ * switched off {@link ZoneWire} and {@link ScreenEdge#bolts} say the same two things.
  * <p>
  * Its shape is plain numbers ({@link Course}), so that it can be tested.
  */
@@ -23,13 +21,15 @@ final class EdgeLightning {
     private static final int COURSE_STAYS = 5;
     /** Pixels between two bends. */
     private static final double BEND = 8.0;
-    /** Half of its width in pixels, of the 135 from the top of the screen to its bottom: away from the corners, and in them at an empty and a full gauge. */
+    /** Half of its width in pixels, of the 135 from the top of the screen to its bottom: away from the corners, and in them when the ink is nearly gone and when it is fresh. */
     static final double THIN = 1.6;
     private static final double CORNER_LEAST = 2.1;
     static final double CORNER_MOST = 5.6;
-    /** How far from a corner it is thicker, in shares of the height: at an empty and a full gauge. */
+    /** How far from a corner it is thicker, in shares of the height: the same two. */
     private static final double REACH_LEAST = 0.20;
     private static final double REACH_MOST = 0.46;
+    /** Seconds for which the ink stands in the corners when the gauge locks: long enough to be noticed out of the corner of the eye. */
+    static final double INK_LASTS = 0.5;
     /** The share of its pieces that have a white line within the red one. */
     private static final double WHITE_IN_THE_CORNERS = 0.35;
     private static final double WHITE_ALONG_THE_EDGE = 0.14;
@@ -47,49 +47,34 @@ final class EdgeLightning {
     private Shown shown;
 
     /** What makes another picture necessary before the next one is due. */
-    private record Shown(int picture, int columns, boolean isZone, boolean hasGauge, boolean isReady, boolean calm) {}
+    private record Shown(int picture, int columns, boolean isZone, boolean hasInk, boolean calm) {}
 
-    /**
-     * What the corners show.
-     *
-     * @param full  0 to 1, how full the gauge is from the third on at which it begins to show; below 0 = nothing
-     * @param ready how much of the time is left in which the next blow may be a Black Flash, 0 to 1
-     */
-    record Gauge(double full, double ready) {
-
-        static final Gauge NONE = new Gauge(-1.0, 0.0);
-
-        /** @param within how far the gauge is through its stage, 0 to 1 */
-        static Gauge of(FlashModel.Stage stage, double within, double lockLeft) {
-            return switch (stage) {
-                case NOTHING, ASLEEP -> NONE;
-                case LOWER_CORNERS -> new Gauge(0.5 * within, 0.0);
-                case ALL_CORNERS -> new Gauge(0.5 + 0.5 * within, 0.0);
-                case LOCKED -> new Gauge(1.0, lockLeft);
-            };
-        }
+    /** How strong the ink in the corners is so many seconds after the lock began: 1 at once, 0 when it is over. */
+    static double inkAfter(double seconds) {
+        return seconds < 0.0 || seconds >= INK_LASTS ? 0.0 : 1.0 - seconds / INK_LASTS;
     }
 
     /**
      * @param secondsLeft of the Zone; 0 = he is in none
+     * @param ink         in the corners, 0 to 1
      * @param calm        for somebody who has turned lightning flashes off in the game: its course stands still
      */
-    void draw(ScreenEdge edge, double secondsLeft, Gauge gauge, double seconds, boolean calm) {
+    void draw(ScreenEdge edge, double secondsLeft, double ink, double seconds, boolean calm) {
         if (secondsLeft <= 0.0) {
             began = Double.NaN;
         } else if (Double.isNaN(began)) {
             began = seconds;
         }
-        if (secondsLeft <= 0.0 && gauge.full() < 0.0) {
+        if (secondsLeft <= 0.0 && ink <= 0.0) {
             return;
         }
         double comes = secondsLeft <= 0.0 ? 0.0 : Math.min(1.0, (seconds - began) / RUNS_ROUND);
-        Shown now = new Shown((int) (seconds * PICTURES_A_SECOND), edge.columns(), secondsLeft > 0.0, gauge.full() >= 0.0, gauge.ready() > 0.0, calm);
+        Shown now = new Shown((int) (seconds * PICTURES_A_SECOND), edge.columns(), secondsLeft > 0.0, ink > 0.0, calm);
         boolean runs = comes > 0.0 && seconds - began < RUNS_ROUND + 0.1;
         if (runs || !now.equals(shown)) {
             shown = now;
             sheet = new Sheet(edge.columns());
-            new Course(edge.columns() - 1, ScreenEdge.ROWS - 1, comes, secondsLeft, gauge.full(), gauge.ready(), seconds, calm).paint(sheet);
+            new Course(edge.columns() - 1, ScreenEdge.ROWS - 1, comes, secondsLeft, ink, seconds, calm).paint(sheet);
         }
         sheet.onto(edge);
     }
@@ -129,7 +114,7 @@ final class EdgeLightning {
      * @param right  the last column of the picture; bottom its last row
      * @param comes  the share of the round that it has run since the Zone began
      */
-    record Course(int right, int bottom, double comes, double secondsLeft, double full, double ready, double seconds, boolean calm) {
+    record Course(int right, int bottom, double comes, double secondsLeft, double ink, double seconds, boolean calm) {
 
         int round() {
             return 2 * (right + bottom);
@@ -152,12 +137,12 @@ final class EdgeLightning {
         /** Half of its width here, 0 where it is not. */
         double half(double along) {
             double wire = isZoneAt(along) ? THIN : 0.0;
-            if (full < 0.0) {
+            if (ink <= 0.0) {
                 return wire;
             }
-            double reach = ScreenEdge.ROWS * (REACH_LEAST + (REACH_MOST - REACH_LEAST) * full);
+            double reach = ScreenEdge.ROWS * (REACH_LEAST + (REACH_MOST - REACH_LEAST) * ink);
             double near = 1.0 - fromTheCorner(along) / reach;
-            return near <= 0.0 ? wire : Math.max(wire, (CORNER_LEAST + (CORNER_MOST - CORNER_LEAST) * full) * Math.pow(near, 0.9));
+            return near <= 0.0 ? wire : Math.max(wire, (CORNER_LEAST + (CORNER_MOST - CORNER_LEAST) * ink) * Math.pow(near, 0.9));
         }
 
         /** The part that says he is in the Zone; the corners stay when it breaks. */
@@ -165,9 +150,9 @@ final class EdgeLightning {
             return secondsLeft > 0.0 && new ZoneWire.Wire(round(), (int) (round() * comes), secondsLeft, seconds, calm).isThere((int) along);
         }
 
-        /** Whether the vein is seen here: it draws back into the corners as its time runs out. */
+        /** Whether the vein is seen here: it draws back into the corners as the ink thins out. */
         boolean hasVein(double along) {
-            return ready > 0.0 && fromTheCorner(along) < ScreenEdge.ROWS * REACH_MOST * (0.18 + 0.62 * ready);
+            return ink > 0.0 && fromTheCorner(along) < ScreenEdge.ROWS * REACH_MOST * (0.18 + 0.62 * ink);
         }
 
         /** Where bend number so and so is: along the edge, and in from it. */

@@ -13,6 +13,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -55,7 +56,9 @@ public final class SpecialFxClient {
 
     /** The moments in which a player pays for a skill of cursed energy, and burns for it ({@link BurningBody}). */
     private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
-        FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK);
+        FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK, FxMoment.BLOW_KEPT, FxMoment.PULSE_BURSTS, FxMoment.IS_SLOWED, FxMoment.IS_CRUSHED,
+        FxMoment.FIST_GROWS, FxMoment.SEAL_THROWS_BACK, FxMoment.PINNED_TO_WALL, FxMoment.SHOT_KEPT,
+        FxMoment.RING_DRAWN, FxMoment.SHROUDED, FxMoment.MIRE, FxMoment.LEAVES_AN_IMAGE);
 
     /** The dust runs so many blocks beyond the blocks that break. */
     private static final double PRESSED_BEYOND = 0.6;
@@ -81,7 +84,6 @@ public final class SpecialFxClient {
             ZoneEdges.onClientTick();
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-            SteadyLook.forgetAll();
             DebtSigns.forgetAll();
             BlowLedAway.forgetAll();
             AuraInMoves.forgetAll();
@@ -97,10 +99,16 @@ public final class SpecialFxClient {
             ZoneEdges.forgetAll();
             PickedSign.forgetAll();
             RubbleEnergy.forgetAll();
+            RingOnTheFloor.forgetAll();
+            ShroudLook.forgetAll();
+            SensedOnes.forgetAll();
             TornMob.forgetAll();
         });
-        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-            event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));
+        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
+            event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new);
+            // What is seen of it is the Afterimage.
+            event.registerEntityRenderer(SorceryEntities.AFTERIMAGE_DECOY.get(), NoopRenderer::new);
+        });
     }
 
     private static void draw(SpecialFxPayload payload) {
@@ -115,8 +123,8 @@ public final class SpecialFxClient {
             BurningBody.uses(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
         }
         switch (payload.moment()) {
-            case SKILL_BEGINS, PIERCED -> VioletLimbs.strikes(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
-            case THORNS, BLOW_LED_AWAY, SHOT_TURNS_ROUND -> VioletLimbs.work(level.getEntity(payload.playerId()));
+            case SKILL_BEGINS, PIERCED, IS_CRUSHED, FIST_GROWS -> VioletLimbs.strikes(level.getEntity(payload.playerId()), payload.moment() == FxMoment.SKILL_BEGINS);
+            case THORNS, BLOW_LED_AWAY, SHOT_TURNS_ROUND, SHOT_KEPT, BLOW_KEPT, PULSE_BURSTS, IS_SLOWED -> VioletLimbs.work(level.getEntity(payload.playerId()));
             default -> {}
         }
         switch (payload.moment()) {
@@ -149,7 +157,6 @@ public final class SpecialFxClient {
             }
             case BURSTS_THROUGH -> BurstThrough.at(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
                 payload.reach(), payload.endWidth(), payload.seed());
-            case STEADY -> SteadyLook.on(level.getEntity(payload.playerId()), payload.durationTicks());
             case ENERGY_BREAKS_OUT -> EnergyBurst.at(level.getEntity(payload.playerId()));
             case FOCUS_CALLED -> {
                 AuraInMoves.begins(level.getEntity(payload.playerId()), LiftedBlocks.Use.FOCUS);
@@ -173,6 +180,18 @@ public final class SpecialFxClient {
             case CAME_BACK -> WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
             case ENERGY_RUNS_OUT, ENERGY_STANDS -> BlocksOnTheFloor.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.moment() == FxMoment.ENERGY_RUNS_OUT, payload.durationTicks(), payload.seed());
             case PIERCED -> PierceRays.at(level, payload.targets(), payload.seed());
+            case RING_DRAWN -> RingOnTheFloor.at(level, level.getEntity(payload.playerId()), new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.durationTicks());
+            case RING_PARRIES -> RingOnTheFloor.parries(payload.playerId(), new Vec3(payload.x(), payload.y(), payload.z()),
+                new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+            case SHROUDED -> ShroudLook.at(level.getEntity(payload.playerId()), payload.durationTicks());
+            case SENSES -> SensedOnes.at(level, payload);
+            case MIRE -> MireOnTheFloor.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.durationTicks());
+            case SHOT_KEPT -> ShotInOrb.at(level.getEntity(payload.playerId()), new Vec3(payload.x(), payload.y(), payload.z()), payload.durationTicks());
+            case KEPT_SHOT_GOES -> {
+                ShotInOrb.goesOff(payload.playerId(), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+                TailOfAShot.at(level, payload.targets(), new Vec3(payload.x(), payload.y(), payload.z()), TailOfAShot.OF_A_SPEAR);
+            }
+            case SHOT_SCATTERS -> TailOfAShot.at(level, payload.targets(), new Vec3(payload.x(), payload.y(), payload.z()), TailOfAShot.OF_A_NEEDLE);
             case SHOT_TURNS_ROUND -> ShotSentBack.at(level, payload.targets(), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.reach(), payload.seed());
             case BLOW_BLOCKED -> {
                 Entity player = level.getEntity(payload.playerId());
@@ -209,6 +228,21 @@ public final class SpecialFxClient {
             case HITS_WALL -> WallStar.at(level, level.getEntity(payload.playerId()), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
             case DRIVES_AHEAD -> Furrow.ofHeels(level, level.getEntity(payload.playerId()), struck(level, payload), payload.durationTicks(), payload.seed());
             case WAS_READY -> ReadyAnswer.at(level.getEntity(payload.playerId()), struck(level, payload), payload.blow() == 1);
+            case BLOW_KEPT -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.KEPT, payload.seed());
+            case IS_SLOWED -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.SLOWED, payload.seed());
+            case IS_CRUSHED -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.CRUSHED, payload.seed());
+            case PULLED_TOGETHER -> PulledTogether.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.targets(), payload.seed());
+            case SEAL_THROWS_BACK -> SealInTheAir.at(struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+            case PINNED_TO_WALL -> {
+                Vec3 flew = new Vec3(payload.dirX(), payload.dirY(), payload.dirZ());
+                WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), flew, payload.seed());
+                WallHolds.at(level, struck(level, payload), flew, payload.durationTicks() / 20.0F);
+            }
+            case SLIPS_AWAY -> Afterimage.leave(payload.playerId());
+            case LEAVES_AN_IMAGE -> Afterimage.leaveFor(payload.playerId(), struck(level, payload));
+            case FIST_GROWS -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.GREW, payload.seed());
+            case PULSE_BURSTS -> BurstThrough.ofAGuard(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
+                payload.reach(), payload.endWidth(), payload.seed());
         }
     }
 

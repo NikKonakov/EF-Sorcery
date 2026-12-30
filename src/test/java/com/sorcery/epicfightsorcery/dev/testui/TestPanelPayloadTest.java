@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +28,8 @@ class TestPanelPayloadTest {
         TestPanel.Snapshot snapshot = new TestPanel.Builder()
             .section("Cursed energy").fightRow("CE", "57.0 / 100.0").row("Reserve", "30.0")
             .section("Focus").row("Focus", "85%")
-            .switches(5)
-            .changed(6)
+            .switches(Set.of(TestSwitch.WHOLE_TREE, TestSwitch.VOICES))
+            .changed(Set.of(TestSwitch.PUSH_STOPS_FALL))
             .build();
         TestPanel.Snapshot received = throughTheWire(new TestPanelPayload(snapshot)).snapshot();
         assertEquals(snapshot, received);
@@ -74,8 +76,9 @@ class TestPanelPayloadTest {
     void aPacketThatNamesMoreGroupsThanPossibleIsRefused() {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBoolean(true);
-        buffer.writeVarInt(0); // no switch is on
-        buffer.writeVarInt(0); // and none is changed
+        buffer.writeEnumSet(EnumSet.noneOf(TestSwitch.class), TestSwitch.class); // no switch is on
+        buffer.writeEnumSet(EnumSet.noneOf(TestSwitch.class), TestSwitch.class); // and none is changed
+        buffer.writeVarInt(0); // and no form of a special is taken away
         buffer.writeVarInt(TestPanel.MAX_SECTIONS_IN_PACKET + 1);
         assertThrows(DecoderException.class, () -> TestPanelPayload.STREAM_CODEC.decode(buffer));
     }

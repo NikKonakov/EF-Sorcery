@@ -59,7 +59,7 @@ import yesman.epicfight.world.damagesource.StunType;
  * his leaps, does not have it. Whoever it meets stays on his feet, bent over and pushed back a step, long enough to run to him.
  * <p>
  * It comes in place of the special of the special key, from standing, with the skill key on. What keeps it fair is the time: about four seconds in
- * which any blow that hurts him breaks it off. The price goes when the charge begins. A copy flies, the ground keeps its blocks.
+ * which any blow that hurts him breaks it off; whoever struck him from near then gets the stone on his head. The price goes when the charge begins. A copy flies, the ground keeps its blocks.
  * <p>
  * The moments an effect can hang on: {@link #tearsOut}, {@link #charges}, {@link #throwsIt}, {@link #meets} for each it hits, {@link #breaks}. A client
  * sees the first three at the stone itself ({@link RubbleStone#stage}).
@@ -88,24 +88,14 @@ public final class Rubble {
     // The form
     // =====================================================================
 
-    /** Which form this player throws. One block for everybody: the big chunk is to be won by hits with one block (roadmap question 317), and until that is built only a tester has it. */
+    /** Which form this player throws: one block, or the big chunk once he has its node of the skill tree. */
     public static RubbleForm formOf(ServerPlayer player) {
-        return isChunkForTest(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
+        return EnergySkill.RUBBLE_CHUNK.has(player) ? RubbleForm.CHUNK : RubbleForm.BLOCK;
     }
 
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isChunkForTest(ServerPlayer player) {
-        // Asked with hasData first, so that nothing is made for a player who never used it.
-        return player.hasData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST) && player.getData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST);
-    }
-
-    public static void toggleChunkForTest(ServerPlayer player) {
-        player.setData(SorceryAttachments.RUBBLE_CHUNK_FOR_TEST, !isChunkForTest(player));
-    }
-
-    /** How many times the skill's price this form costs. */
-    private static float times(RubbleForm form) {
-        return form == RubbleForm.CHUNK ? SorceryConfig.ENERGY_SKILLS.rubbleChunkPriceTimes.get().floatValue() : 1.0F;
+    /** Whose price this form has. */
+    private static EnergySkill priced(RubbleForm form) {
+        return form == RubbleForm.CHUNK ? EnergySkill.RUBBLE_CHUNK : EnergySkill.RUBBLE;
     }
 
     // =====================================================================
@@ -115,7 +105,7 @@ public final class Rubble {
     /** Server. The special key is pressed: does the Rubble come in place of the special? Takes nothing yet. */
     public static boolean comes(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
-        return EnergyRules.comes(EnergySkill.RUBBLE.has(player), SkillKey.isOn(player), EnergySkill.RUBBLE.canPay(player, times(formOf(player))))
+        return EnergyRules.comes(EnergySkill.RUBBLE.has(player), SkillKey.isOn(player), priced(formOf(player)).canPay(player))
             && SpecialPress.styleInHand(patch).filter(EnergySkill.RUBBLE::suits).isPresent() && SpecialPress.standsFree(patch);
     }
 
@@ -164,7 +154,7 @@ public final class Rubble {
     static void charges(ServerPlayerPatch patch) {
         ServerPlayer player = patch.getOriginal();
         RubbleStone stone = inHisHands(player);
-        if (stone == null || !EnergySkill.RUBBLE.pay(player, times(stone.form()))) {
+        if (stone == null || !priced(stone.form()).pay(player)) {
             breaksOff(patch, "nothing left to pay with");
             return;
         }
@@ -224,6 +214,16 @@ public final class Rubble {
             && (playing.getAnimation().get().isLinkAnimation() || playing.getElapsedTime() < clip.form().releases()) ? Optional.of(clip.form()) : Optional.empty();
     }
 
+    /**
+     * Server. The big chunk is about to be thrown: from here on a blow still hurts him, but does not break it off, stagger or push him. It begins
+     * when the energy goes in, so the violet veins in the stone are the sign of it.
+     */
+    public static boolean isBeyondStopping(ServerPlayer player) {
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        return formHeLifts(patch).filter(form -> form == RubbleForm.CHUNK && !patch.getAnimator().getPlayerFor(null).getAnimation().get().isLinkAnimation()
+            && patch.getAnimator().getPlayerFor(null).getElapsedTime() >= form.releases() - SorceryConfig.ENERGY_SKILLS.rubbleChunkArmorSeconds.get().floatValue()).isPresent();
+    }
+
     /** Server, asked by the stone. The move that carried it is over: it falls to pieces and hurts nobody. */
     public static void crumbles(RubbleStone stone) {
         if (stone.thrower() != null && inHisHands(stone.thrower()) == stone) {
@@ -233,16 +233,36 @@ public final class Rubble {
         stone.discard();
     }
 
-    /** A blow that hurts him before the throw breaks it off, also one that would not stagger him or that golden hearts take. Fire, poison and a fall do not. */
+    /** A blow that hurts him before the throw breaks it off (the big chunk only until {@link #isBeyondStopping}), also one that would not stagger him or that golden hearts take. Fire, poison and a fall do not. */
     private static void afterABlow(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player
-                && event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F && event.getSource().getEntity() != null
-                && event.getSource().getEntity() != player) {
+                && event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) > 0.0F
+                && event.getSource().getEntity() instanceof Entity attacker && attacker != player) {
             ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
-            if (formHeLifts(patch).isPresent()) {
+            if (isBeyondStopping(player)) {
+                FightLog.note(player, "Rubble: a blow does not stop the big chunk any more.");
+            } else if (formHeLifts(patch).isPresent()) {
+                fallsOn(player, attacker);
                 breaksOff(patch, "a blow");
             }
         }
+    }
+
+    /**
+     * A blow has loosened his hands with the stone in them: it falls on whoever struck him, if he stands near enough. It breaks on him and bends
+     * him over, without damage. From farther away, or before the stone is out of the ground, nothing falls.
+     */
+    private static void fallsOn(ServerPlayer player, Entity attacker) {
+        RubbleStone stone = inHisHands(player);
+        if (stone == null || !(attacker instanceof LivingEntity enemy) || !enemy.isAlive() || !BlowTargets.mayHurt(player, enemy)
+                || enemy.distanceTo(player) > SorceryConfig.ENERGY_SKILLS.rubbleDropReach.get()) {
+            return;
+        }
+        player.removeData(SorceryAttachments.RUBBLE_IN_HIS_HANDS);
+        stone.setPos(enemy.position().add(0.0, stone.form().halfHeight(), 0.0));
+        breaks(stone);
+        Stuns.bendOver(enemy, SorceryConfig.ENERGY_SKILLS.rubbleDropStunSeconds.get().floatValue());
+        FightLog.note(player, "Rubble: the stone falls on " + enemy.getName().getString() + ".");
     }
 
     private static void breaksOff(ServerPlayerPatch patch, String why) {
@@ -380,7 +400,7 @@ public final class Rubble {
     static String panelWords(ServerPlayer player) {
         RubbleForm form = formOf(player);
         return form.shownName() + (inHisHands(player) != null ? ": in his hands"
-            : !EnergySkill.RUBBLE.canPay(player, times(form)) ? ": too little energy, the plain special comes"
+            : !priced(form).canPay(player) ? ": too little energy, the plain special comes"
             : SkillKey.isOn(player) ? ": the next special from standing is one" : ": ready; needs the skill key");
     }
 }

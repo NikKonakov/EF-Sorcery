@@ -40,7 +40,6 @@ import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.animation.types.EntityState;
 import yesman.epicfight.api.animation.types.EntityState.StateFactor;
 import yesman.epicfight.api.animation.types.LinkAnimation;
-import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.utils.TimePairList;
 import yesman.epicfight.api.utils.datastructure.ParameterizedHashMap;
@@ -94,7 +93,6 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     @Nullable private SideAfterDodge.Later later;
     private boolean givesWayToTheGuard;
     @Nullable private GoesOn goesOn;
-    @Nullable private RunEndings.Before before;
 
     /**
      * @param timing where wind-up, attack and struck pose lie in the clip
@@ -264,7 +262,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
      * hurts him and breaks nothing off. No stun, no push, only his shoulders give for a moment ({@link SpecialProtection#cannotBeBrokenOff}).
      * Every other special has that only from the beginning of its attack ({@link Protection}). After a miss he can be stunned like anybody.
      */
-    public SpecialAnimation withHyperArmor() {
+    private SpecialAnimation withHyperArmor() {
         this.hyperArmor = true;
         PoseModifier drawn = getProperty(StaticAnimationProperty.POSE_MODIFIER).orElse(null);
         addProperty(StaticAnimationProperty.POSE_MODIFIER, (playing, pose, patch, time, partialTicks) -> {
@@ -298,10 +296,17 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         return later != null && patch.getAnimator().getVariables().getOrDefault(RunUp.LEFT_OUT, getAccessor()) == later.skips();
     }
 
-    /** In this part of the clip nothing gets at him ({@link SpecialProtection#isUntouchable}). */
-    public SpecialAnimation untouchable(Untouchable when) {
-        this.untouchable = when;
-        return this;
+    /**
+     * What the card of its move says protects him in this clip: nothing gets at him in a part of it ({@link SpecialCard.Cover}, found by the last blow of
+     * the clip), and for an armored move no hit breaks it off. Fails for a card that says neither, so the clip and the card cannot part.
+     */
+    public SpecialAnimation protectedAsOnTheCardOf(SpecialMove move) {
+        SpecialCard card = SpecialCard.of(move);
+        this.untouchable = card.cover(hits.getLast()).orElse(null);
+        if (untouchable == null && !card.armored()) {
+            throw new IllegalStateException("The card of " + move.id() + " protects nobody in the clip of " + hits.getLast());
+        }
+        return card.armored() ? withHyperArmor() : this;
     }
 
     /** Null when all of it can be broken off. Public for the GameTest over the whole table. */
@@ -324,24 +329,6 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
     /** After a hit: is the attack over, and can he do something again? */
     boolean isFreeAt(LivingEntityPatch<?> patch, float time) {
         return time >= phases[phases.length - 1].contact && clock(patch).isFree(time);
-    }
-
-    /**
-     * Its last part has been drawn anew, and a tester can see it as it was ({@link RunEndings}).
-     *
-     * @param clip  the drawing of before
-     * @param from  seconds in this clip from which the two differ
-     * @param later by so many seconds everything comes later here than there
-     */
-    public SpecialAnimation endedBefore(AnimationAccessor<? extends StaticAnimation> clip, float from, float later) {
-        this.before = new RunEndings.Before(clip, from, later);
-        return this;
-    }
-
-    @Override
-    public Pose getPoseByTime(LivingEntityPatch<?> patch, float time, float partialTicks) {
-        Pose drawnBefore = before == null ? null : before.pictureFor(this, patch, time, partialTicks);
-        return drawnBefore != null ? drawnBefore : super.getPoseByTime(patch, time, partialTicks);
     }
 
     /** After a hit this comes a moment before everything else. */
@@ -599,7 +586,7 @@ public class SpecialAnimation extends AttackAnimation implements PhasedClip {
         SpecialHit hit = SpecialBlows.hitOfBlow().orElse(hitOf(phase));
         // The setting is a multiple of an ordinary punch, and that one has this impact.
         source.attachImpactModifier(ValueModifier.multiplier(SorceryAnimations.COMBO_IMPACT_MULTIPLIER * SorceryConfig.SPECIAL.blockDamage(hit)));
-        if (SpecialBlows.goesThroughAGuard(hit, target)) {
+        if (patch.getOriginal() instanceof ServerPlayer player && SpecialBlows.goesThroughAGuard(player, SpecialMoves.castOf(player), hit, target)) {
             source.addRuntimeTag(EpicFightDamageTypeTags.GUARD_PUNCTURE);
             // The same for a plain shield, which asks Minecraft's own tag.
             source.addRuntimeTag(DamageTypeTags.BYPASSES_SHIELD);

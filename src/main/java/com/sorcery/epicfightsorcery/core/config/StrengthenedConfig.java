@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue focusWindUpSeconds;
-    public final ModConfigSpec.DoubleValue lateCostsTimes;
+    public final ModConfigSpec.DoubleValue lateCostsCells;
     public final ModConfigSpec.DoubleValue lateSeconds;
     public final ModConfigSpec.DoubleValue slowFromSeconds;
     public final ModConfigSpec.DoubleValue startShare;
@@ -22,6 +22,7 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue tornUpToHealth;
     public final ModConfigSpec.DoubleValue roomAboveBlocks;
     public final ModConfigSpec.DoubleValue lungeBlocks;
+    public final ModConfigSpec.DoubleValue lungeClimbsBlocks;
     public final ModConfigSpec.DoubleValue vanishBlocks;
     public final ModConfigSpec.BooleanValue vanishTurnsView;
     public final ModConfigSpec.DoubleValue glideBlocks;
@@ -32,11 +33,11 @@ public final class StrengthenedConfig {
     public final ModConfigSpec.DoubleValue throwUpBlocks;
     public final ModConfigSpec.DoubleValue heapBlocks;
     public final ModConfigSpec.DoubleValue shotCrackBlocks;
-    public final ModConfigSpec.DoubleValue craterSeconds;
+    public final ModConfigSpec.DoubleValue geyserSeconds;
     public final ModConfigSpec.DoubleValue craterBlocks;
-    public final ModConfigSpec.IntValue craterSlowness;
 
     public final ModConfigSpec.DoubleValue topFindsBlocks;
+    public final ModConfigSpec.DoubleValue topPullsBlocks;
     public final ModConfigSpec.DoubleValue longLeapBlocks;
     public final ModConfigSpec.DoubleValue zoneShadowBlocks;
     public final ModConfigSpec.DoubleValue zoneRollerBlocks;
@@ -56,10 +57,10 @@ public final class StrengthenedConfig {
                 "only then, and one that looks different from the start waits for it. 0 = at once. A blow and the timed hit do not wait,",
                 "and with a full gauge the Focus is never later than the blow that is a Black Flash.")
             .defineInRange("focusWindUpSeconds", 0.25, 0.0, 1.0));
-        lateCostsTimes = file.track(builder
-            .comment("Focus pressed after the blow, for what follows it, costs so many times the usual price. So far only the Trickster's leaps have a price that",
-                "can grow: every other special takes all of the Focus.")
-            .defineInRange("lateCostsTimes", 2.0, 1.0, 3.0));
+        lateCostsCells = file.track(builder
+            .comment("Focus pressed after a blow has met somebody, for what follows it, costs so many cells more than before it, in every style. The energy is",
+                "worth no more for it: he pays for knowing that he has hit. 0 = the usual price.")
+            .defineInRange("lateCostsCells", 1.0, 0.0, 4.0));
         slowFromSeconds = file.track(builder
             .comment("Focus pressed when the special runs already. A move that is wound up for so many seconds is slow: it takes Focus only at its start. A shorter one,",
                 "and every one that comes in the middle of a series, takes it until its blow lands. Moves with a follow-up are neither.")
@@ -97,6 +98,9 @@ public final class StrengthenedConfig {
             .comment("The Brawler's Air Kick: once he has landed he lunges after the enemy he has kicked when that one is no further away than this.",
                 "Further away none follows, and nothing is taken.")
             .defineInRange("lungeBlocks", 7.0, 1.0, 12.0));
+        lungeClimbsBlocks = file.track(builder
+            .comment("The same lunge: it goes up over a step of so many blocks, and after an enemy who stands no higher than this. 0.6 = what everybody walks up.")
+            .defineInRange("lungeClimbsBlocks", 2.0, 0.6, 3.0));
         vanishBlocks = file.track(builder
             .comment("The Brawler's special out of a run: he runs about four and a half blocks, is gone, and comes out behind the first enemy who is no further away",
                 "from there than this. With nobody there the slide comes.")
@@ -119,7 +123,7 @@ public final class StrengthenedConfig {
             .comment("With Focus the Brawler waits in that stance, and the Powerhouse braced, for so many seconds longer than without.")
             .defineInRange("stanceWaitsSeconds", 1.5, 0.0, 5.0));
         throwUpBlocks = file.track(builder
-            .comment("The Powerhouse's Elbow Drop: the floor throws everybody around him so many blocks up. From more than three the landing hurts them too.")
+            .comment("The Powerhouse's Elbow Drop and the stone after his Hammer: the floor throws them so many blocks up. From more than three the landing hurts them too.")
             .defineInRange("throwUpBlocks", 2.2, 0.0, 8.0));
         heapBlocks = file.track(builder
             .comment("The Powerhouse's Side Sweep: he rakes everybody it has passed into a heap that lies so many blocks in front of him.")
@@ -128,19 +132,19 @@ public final class StrengthenedConfig {
             .comment("The Powerhouse braced: the crack in the floor gets to whoever has shot at him when that one is no further away than this.",
                 "Further away the shot hits him, he does not answer, and nothing is taken.")
             .defineInRange("shotCrackBlocks", 12.0, 3.0, 24.0));
-        craterSeconds = file.track(builder
-            .comment("The Powerhouse's Hammer: the crater stays for so many seconds.")
-            .defineInRange("craterSeconds", 4.0, 0.5, 20.0));
+        geyserSeconds = file.track(builder
+            .comment("The Powerhouse's Hammer: so many seconds after his fists the stone shoots up out of the crater.")
+            .defineInRange("geyserSeconds", 0.6, 0.0, 3.0));
         craterBlocks = file.track(builder
-            .comment("How far from its middle enemies are slow in it.")
+            .comment("How far from the middle of the crater it takes enemies along.")
             .defineInRange("craterBlocks", 2.0, 0.5, 8.0));
-        craterSlowness = file.track(builder
-            .comment("The level of the slowness in it. Each one takes 15 % of the speed.")
-            .defineInRange("craterSlowness", 3, 1, 6));
         topFindsBlocks = file.track(builder
             .comment("The Trickster's Spinning Top: it travels when an enemy is no further ahead of him than this. With nobody there it spins on the spot,",
                 "with the late second impact.")
             .defineInRange("topFindsBlocks", 6.0, 1.0, 12.0));
+        topPullsBlocks = file.track(builder
+            .comment("The same top, as it travels: every turn drags whom it meets up to so many blocks towards the player, so that the last kick finds him too. 0 = he stays where he is.")
+            .defineInRange("topPullsBlocks", 1.5, 0.0, 4.0));
         longLeapBlocks = file.track(builder
             .comment("The Trickster's leap out of a run: over the first ones onto the enemy he looks at, who is no further away than this.",
                 "Whom the ordinary leap reaches as well gets the ordinary one.")

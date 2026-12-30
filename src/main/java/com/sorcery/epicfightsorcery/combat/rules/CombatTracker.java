@@ -4,6 +4,7 @@ import com.sorcery.epicfightsorcery.combat.rules.FightVerdict.Limit;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.dev.testui.TestUi;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryTags;
@@ -68,6 +69,11 @@ public final class CombatTracker {
      */
     public static boolean isInCombat(ServerPlayer player) {
         return state(player).inCombat();
+    }
+
+    /** Both sides, on a client only for its own player: nobody changes his skills or his vow in the middle of a fight. */
+    public static boolean isInAFight(Player player) {
+        return player instanceof ServerPlayer serverPlayer ? isInCombat(serverPlayer) : SorceryPlayers.view(player).own().filter(SorceryView.Own::inCombat).isPresent();
     }
 
     /**

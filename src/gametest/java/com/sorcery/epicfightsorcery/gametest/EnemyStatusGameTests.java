@@ -39,6 +39,12 @@ public final class EnemyStatusGameTests {
 
     private static final double HEIGHT = 60.0;
 
+    /**
+     * For creatures that stand far apart: near the middle of the world, where every chunk is loaded, and higher than the fields of the other tests. Beside a
+     * test's own blocks the next chunk is loaded only by chance, by where the number of tests happens to put it, and nobody sees a creature in one that is not.
+     */
+    private static final Vec3 WIDE_PLACE = new Vec3(-20.5, 220.0, 0.5);
+
     private static Vec3 place(GameTestHelper helper, double ahead) {
         return helper.absoluteVec(new Vec3(1.5, HEIGHT, 0.5)).add(0.0, 0.0, ahead);
     }
@@ -63,10 +69,13 @@ public final class EnemyStatusGameTests {
      * chunk may begin behind them, and there the stun of a husk stands still.
      */
     private static Zombie zombie(GameTestHelper helper, double ahead, double higher) {
+        return zombieAt(helper, place(helper, ahead).add(0.0, higher, 0.0));
+    }
+
+    private static Zombie zombieAt(GameTestHelper helper, Vec3 there) {
         Zombie zombie = EntityType.HUSK.create(helper.getLevel());
         helper.assertTrue(zombie != null, "no zombie could be made");
-        Vec3 there = place(helper, ahead);
-        zombie.moveTo(there.x, there.y + higher, there.z, 0.0F, 0.0F);
+        zombie.moveTo(there.x, there.y, there.z, 0.0F, 0.0F);
         zombie.setNoAi(true);
         zombie.setNoGravity(true);
         helper.assertTrue(helper.getLevel().addFreshEntity(zombie), "the zombie could not be put into the world");
@@ -159,9 +168,10 @@ public final class EnemyStatusGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void whoeverIsLookedAtOrWasHitComesBeforeTheNearest(GameTestHelper helper) {
         ServerPlayer player = watcher(helper, "sorcery_enemy_choice");
-        Zombie behind = zombie(helper, -3.0);
-        Zombie ahead = zombie(helper, 7.0);
-        Zombie farBehind = zombie(helper, -20.0);
+        player.setPos(WIDE_PLACE);
+        Zombie behind = zombieAt(helper, WIDE_PLACE.add(0.0, 0.0, -3.0));
+        Zombie ahead = zombieAt(helper, WIDE_PLACE.add(0.0, 0.0, 7.0));
+        Zombie farBehind = zombieAt(helper, WIDE_PLACE.add(0.0, 0.0, -20.0));
         behind.setHealth(11.0F);
         ahead.setHealth(12.0F);
         farBehind.setHealth(13.0F);

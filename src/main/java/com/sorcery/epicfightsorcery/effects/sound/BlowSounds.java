@@ -164,21 +164,23 @@ public final class BlowSounds {
         };
     }
 
-    /** From here on a second impact sounds like that of a whole Focus. Lag never sends less than this. */
-    private static final float WHOLE = 0.75F;
-    /** Between this and {@link #WHOLE} it is about half a Focus, as at the step Echo. */
-    private static final float HALF = 0.4F;
+    /** From so many cells on a second impact sounds like the greatest one: the heavy specials. */
+    private static final float WHOLE = 3.0F;
+    /** Between this and {@link #WHOLE} it is the middle one. One cell, a strengthened punch, is less. */
+    private static final float HALF = 2.0F;
+    /** A share of the Focus that was counted into cells comes back with a rounding. */
+    private static final float ROUNDING = 0.01F;
 
-    /** @param energy the part of a full Focus in the second impact, 0 to 1 */
-    public static SoundEvent secondImpact(float energy) {
-        return (energy >= WHOLE ? SorcerySounds.SECOND_IMPACT_WHOLE
-            : energy >= HALF ? SorcerySounds.SECOND_IMPACT_HALF
+    /** @param cells the cells of energy in the second impact */
+    public static SoundEvent secondImpact(float cells) {
+        return (cells >= WHOLE - ROUNDING ? SorcerySounds.SECOND_IMPACT_WHOLE
+            : cells >= HALF - ROUNDING ? SorcerySounds.SECOND_IMPACT_HALF
             : SorcerySounds.SECOND_IMPACT_PART).get();
     }
 
-    /** Is the second impact of so much energy the short one? That one is close to a heavy fist, so the bowl of the Focus is heard with it. */
-    public static boolean isTheShortSecondImpact(float energy) {
-        return energy < HALF;
+    /** Is the second impact of so many cells the short one? That one is close to a heavy fist, so the bowl of the Focus is heard with it. */
+    public static boolean isTheShortSecondImpact(float cells) {
+        return cells < HALF - ROUNDING;
     }
 
     /** The bowl of the Focus once more, as the Focus arrives in the enemy. */

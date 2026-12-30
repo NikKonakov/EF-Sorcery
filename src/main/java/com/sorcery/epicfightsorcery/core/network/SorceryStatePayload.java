@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.core.network;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.flash.FlashMove;
 import com.sorcery.epicfightsorcery.combat.flash.FlashView;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneLook;
 import com.sorcery.epicfightsorcery.combat.flash.ZoneView;
@@ -13,6 +14,11 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 import com.sorcery.epicfightsorcery.core.data.SorceryView;
 import com.sorcery.epicfightsorcery.core.data.StyleStep;
 import com.sorcery.epicfightsorcery.core.data.TechniqueStage;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.Vows;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -76,11 +82,15 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             buffer.writeFloat(own.cursedEnergy());
             buffer.writeFloat(own.focus());
             buffer.writeBoolean(own.inCombat());
+            buffer.writeVarInt(own.opponents());
             FlashView flash = own.flash();
             buffer.writeFloat(flash.gauge());
             buffer.writeVarLong(flash.lockedUntil());
             buffer.writeVarInt(flash.lockTicks());
             buffer.writeBoolean(flash.asleep());
+            EnumSet<FlashMove> usedUp = EnumSet.noneOf(FlashMove.class);
+            usedUp.addAll(flash.usedUp());
+            buffer.writeEnumSet(usedUp, FlashMove.class);
         }
         buffer.writeBoolean(view.progress().isPresent());
         if (view.progress().isPresent()) {
@@ -103,7 +113,27 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
                 buf.writeVarInt(special.done());
                 buf.writeVarInt(special.goal());
             });
+            writeTree(buffer, progress.skillTree());
         }
+    }
+
+    private static void writeTree(FriendlyByteBuf buffer, SkillTree tree) {
+        EnumSet<SkillNode> nodes = EnumSet.noneOf(SkillNode.class);
+        nodes.addAll(tree.nodes());
+        buffer.writeEnumSet(nodes, SkillNode.class);
+        EnumSet<SkillVariation> variations = EnumSet.noneOf(SkillVariation.class);
+        variations.addAll(tree.variations());
+        buffer.writeEnumSet(variations, SkillVariation.class);
+        EnumSet<AncientVow> vows = EnumSet.noneOf(AncientVow.class);
+        vows.addAll(tree.vows().found());
+        buffer.writeEnumSet(vows, AncientVow.class);
+        buffer.writeOptional(tree.vows().kept(), FriendlyByteBuf::writeEnum);
+        buffer.writeBoolean(tree.firstReshuffleUsed());
+    }
+
+    private static SkillTree readTree(FriendlyByteBuf buffer) {
+        return new SkillTree(buffer.readEnumSet(SkillNode.class), buffer.readEnumSet(SkillVariation.class),
+            new Vows(buffer.readEnumSet(AncientVow.class), buffer.readOptional(in -> in.readEnum(AncientVow.class))), buffer.readBoolean());
     }
 
     private static SorceryStatePayload read(FriendlyByteBuf buffer) {
@@ -122,8 +152,8 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
         JumpShown jump = buffer.readBoolean() ? new JumpShown(buffer.readVarInt(), buffer.readInt(), buffer.readFloat()) : JumpShown.NONE;
         Optional<SorceryView.Own> own = buffer.readBoolean()
             // Java works arguments out from left to right, so they are read in the order they were written.
-            ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(),
-                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean())))
+            ? Optional.of(new SorceryView.Own(buffer.readFloat(), buffer.readFloat(), buffer.readBoolean(), buffer.readVarInt(),
+                new FlashView(buffer.readFloat(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean(), buffer.readEnumSet(FlashMove.class))))
             : Optional.empty();
         Optional<SorceryView.Progress> progress = Optional.empty();
         if (buffer.readBoolean()) {
@@ -139,7 +169,7 @@ public record SorceryStatePayload(int entityId, SorceryView view) implements Cus
             EnumSet<CeStep> steps = EnumSet.noneOf(CeStep.class);
             steps.addAll(stepList);
             progress = Optional.of(new SorceryView.Progress(steps, new LinkedHashSet<>(featList), relicEaten, pathChosen,
-                unseenProgress, awakeningUnseen, style));
+                unseenProgress, awakeningUnseen, style, readTree(buffer)));
         }
         return new SorceryStatePayload(entityId, new SorceryView(path, stage, divergentFist, fightingStyle, styleStep, entry, energy, flashShown, zone, skillKey, energyPays, jump, own, progress));
     }

@@ -447,6 +447,149 @@ final class EffectSigns {
         ".........ss.",
         "............");
 
+    static final UiSign WARDING_RING = sign(
+        "............",
+        "............",
+        ".....vv.....",
+        ".....ww.....",
+        "..vvvwwvvv..",
+        ".v...ww...v.",
+        "v....ww....v",
+        "v..........v",
+        ".v........v.",
+        "..vvvvvvvv..",
+        "............",
+        "............");
+    static final UiSign CURSED_SHROUD = sign(
+        "............",
+        "....www.....",
+        "...wwwww....",
+        "vv..www..vv.",
+        "..vvvvvvv...",
+        "....www.....",
+        "vv.wwwww.vv.",
+        "..vvvvvvv...",
+        "....w.w.....",
+        "vv..w.w..vv.",
+        "..vvvvvvv...",
+        "............");
+    static final UiSign CURSED_SENSE = sign(
+        "............",
+        "....vvvv....",
+        "..vv....vv..",
+        ".v...ww...v.",
+        "v...wwww...v",
+        "v...wwww...v",
+        ".v...ww...v.",
+        "..vv....vv..",
+        "....vvvv....",
+        "............",
+        "............",
+        "............");
+    static final UiSign SURFACE_STRIDE = sign(
+        "............",
+        "......ww....",
+        "......ww....",
+        "....www.....",
+        "...w.www....",
+        ".....ww.....",
+        "....w..w....",
+        "...ww..ww...",
+        "............",
+        ".vv..vv..vv.",
+        "v..vv..vv..v",
+        "............");
+    static final UiSign WALL_VAULT = sign(
+        "vv..........",
+        "vv......ww..",
+        "vv......ww..",
+        "vv....www...",
+        "vv...w.www..",
+        "vvwww..w....",
+        "vv....w.....",
+        "vv...w......",
+        "vv..........",
+        "vv...vvvv...",
+        "vv.......v..",
+        "vv.......v..");
+    static final UiSign SKY_HANG = sign(
+        "............",
+        "..ww....ww..",
+        "..ww....ww..",
+        ".wwwwwwwwww.",
+        "..ww....ww..",
+        "..ww....ww..",
+        ".w..w..w..w.",
+        "............",
+        "..v..v..v...",
+        "..v..v..v...",
+        ".vvvvvvvvvv.",
+        "............");
+    static final UiSign HEAVY_GROUND = sign(
+        "............",
+        ".....ww.....",
+        ".....ww.....",
+        "....wwww....",
+        ".....ww.....",
+        "....w..w....",
+        "....w..w....",
+        "..vvvvvvvv..",
+        ".v........v.",
+        "v..vvvvvv..v",
+        ".v........v.",
+        "..vvvvvvvv..");
+    static final UiSign LIVING_BOMB = sign(
+        "......v.....",
+        "..v...v...v.",
+        "...v.....v..",
+        ".....ww.....",
+        ".....ww.....",
+        "v..wwwwww..v",
+        ".....ww.....",
+        "....w..w....",
+        "...v.....v..",
+        "..v...v...v.",
+        "......v.....",
+        "............");
+    static final UiSign ENERGY_SURGE = sign(
+        "............",
+        ".....vv.....",
+        "....vvvv....",
+        "...vvvvvv...",
+        ".....vv.....",
+        ".....vv.....",
+        "............",
+        "..wwwwwwww..",
+        "..w..w..ww..",
+        "..w..w..ww..",
+        "..wwwwwwww..",
+        "............");
+    static final UiSign SURGE_BACK = sign(
+        "............",
+        "..wwwwwwww..",
+        "..w..w..ww..",
+        "..w..w..ww..",
+        "..wwwwwwww..",
+        "............",
+        ".....vv.....",
+        ".....vv.....",
+        "...vvvvvv...",
+        "....vvvv....",
+        ".....vv.....",
+        "............");
+    static final UiSign CURSED_PRESENCE = sign(
+        "............",
+        ".....ww.....",
+        ".....ww.....",
+        "v..wwwwww..v",
+        ".v...ww...v.",
+        "v....ww....v",
+        ".v..w..w..v.",
+        "v...w..w...v",
+        "............",
+        "..vvvvvvvv..",
+        ".v........v.",
+        "............");
     static final UiSign BORROWED_TIME = sign(
         "....vvvv....",
         "..vvwwwwvv..",
@@ -459,6 +602,171 @@ final class EffectSigns {
         ".vwwwwwwwwv.",
         ".vwwwwwwwwv.",
         "..vvwwwwvv..",
+        "....vvvv....");
+
+    /** The image stands, and he is gone to the back. */
+    static final UiSign FEINT = sign(
+        "............",
+        "..vv....rr..",
+        ".vvvv..rrrr.",
+        ".vvvv..rrrr.",
+        "..vv....rr..",
+        ".vvvv..rrrr.",
+        "v.vv.vr.rr.r",
+        "..vv....rr..",
+        "..vv....rr..",
+        ".v..v..r..r.",
+        ".v..v..r..r.",
+        "............");
+
+    /** Three pushes, one over the other. */
+    static final UiSign AIR_MASTER = sign(
+        ".....rr.....",
+        "....rrrr....",
+        "...rr..rr...",
+        "............",
+        ".....vv.....",
+        "....vvvv....",
+        "...vv..vv...",
+        "............",
+        ".....VV.....",
+        "....VVVV....",
+        "...VV..VV...",
+        "............");
+
+    /** A heart with little left in it. */
+    static final UiSign RISK_VOW = sign(
+        "............",
+        "..vv....vv..",
+        ".v..v..v..v.",
+        "v....vv....v",
+        "v..........v",
+        "v..........v",
+        ".v........v.",
+        "..vrrrrrrv..",
+        "...vrrrrv...",
+        "....vrrv....",
+        ".....vv.....",
+        "............");
+
+    /** A shield, crossed out. */
+    static final UiSign NO_GUARD = sign(
+        "r..........r",
+        ".rvvvvvvvvr.",
+        ".vr......rv.",
+        ".v.r....r.v.",
+        ".v..r..r..v.",
+        ".v...rr...v.",
+        ".v...rr...v.",
+        "..v.r..r.v..",
+        "..vr....rv..",
+        "..r.v..v.r..",
+        ".r...vv...r.",
+        "r..........r");
+
+/** A full core in a quiet ring. */
+    static final UiSign STILL_CORE = sign(
+        "....vvvv....",
+        "..vv....vv..",
+        ".v........v.",
+        ".v...VV...v.",
+        "v...VVVV...v",
+        "v..VVVVVV..v",
+        "v..VVVVVV..v",
+        "v...VVVV...v",
+        ".v...VV...v.",
+        ".v........v.",
+        "..vv....vv..",
+        "....vvvv....");
+
+    /** A drop of blood in a flame. */
+    static final UiSign ASH_AND_BLOOD = sign(
+        ".....V......",
+        ".....VV.....",
+        "....VVV..V..",
+        "..V.VVVV.VV.",
+        ".VV.VVVVVVV.",
+        ".VVVVVrVVVV.",
+        "VVVVVrrVVVVV",
+        "VVVVrrrrVVVV",
+        "VVVVrrrrVVVV",
+        ".VVVrrrrVVV.",
+        "..VVVrrVVV..",
+        "....VVVV....");
+
+    /** A feather over the ground. */
+    static final UiSign WEIGHTLESSNESS = sign(
+        ".........VV.",
+        ".......VVVv.",
+        ".....VVVVv..",
+        "....VVVvV...",
+        "...VVVvVV...",
+        "...VVvVV....",
+        "..VVvVV.....",
+        "..VvV.......",
+        "..v.........",
+        ".v..........",
+        "............",
+        "vvvvvvvvvvvv");
+
+    /** An eye that is closed. */
+    static final UiSign BLIND_SIGHT = sign(
+        "............",
+        "............",
+        "............",
+        "V..........V",
+        "VV........VV",
+        ".VVV....VVV.",
+        "...VVVVVV...",
+        "..v..vv..v..",
+        ".v...vv...v.",
+        ".....vv.....",
+        "............",
+        "............");
+
+    /** An hourglass. */
+    static final UiSign OVERTIME = sign(
+        ".VVVVVVVVVV.",
+        "..V......V..",
+        "..V.vvvv.V..",
+        "...V.vv.V...",
+        "....V..V....",
+        ".....VV.....",
+        ".....VV.....",
+        "....V..V....",
+        "...V.vv.V...",
+        "..V.vvvv.V..",
+        "..V......V..",
+        ".VVVVVVVVVV.");
+
+    /** A wave that breaks. */
+    static final UiSign CRUSHING_TIDE = sign(
+        "............",
+        "....VVVV....",
+        "..VVVvvVV...",
+        ".VVvv...VV..",
+        ".Vv......V..",
+        "VVv...V.VV..",
+        "Vv....VVV...",
+        "Vv..........",
+        "VVv.......vV",
+        ".VVvv...vvVV",
+        "..VVVVVVVVV.",
+        "vvvvvvvvvvvv");
+
+    /** A ring that goes out from a point. */
+    static final UiSign SOUND_RINGS = sign(
+        "....vvvv....",
+        "..vv....vv..",
+        ".v..VVVV..v.",
+        ".v.V....V.v.",
+        "v.V......V.v",
+        "v.V..VV..V.v",
+        "v.V..VV..V.v",
+        "v.V......V.v",
+        ".v.V....V.v.",
+        ".v..VVVV..v.",
+        "..vv....vv..",
         "....vvvv....");
 
     static final UiSign PIERCE = sign(
@@ -698,20 +1006,6 @@ final class EffectSigns {
         "wyw.........",
         ".w....w.....",
         ".....wyw....");
-
-    static final UiSign FLASH_SIDES = sign(
-        "gggggggggggg",
-        "g..........g",
-        "gr........rg",
-        "g.r......r.g",
-        "g..rr..rr..g",
-        "g.r......r.g",
-        "gr........rg",
-        "g.r......r.g",
-        "g..r....r..g",
-        "g..........g",
-        "g..........g",
-        "gggggggggggg");
 
     static final UiSign FLASH_HIT = sign(
         ".....rrrr...",
@@ -1406,6 +1700,11 @@ final class EffectSigns {
         signs.put(EffectSwitches.REDIRECT.shownName(), REDIRECT);
         signs.put(EffectSwitches.REBOUND.shownName(), REBOUND);
         signs.put(EffectSwitches.BORROWED_TIME.shownName(), BORROWED_TIME);
+        signs.put(EffectSwitches.WARDING_RING.shownName(), WARDING_RING);
+        signs.put(EffectSwitches.CURSED_SHROUD.shownName(), CURSED_SHROUD);
+        signs.put(EffectSwitches.CURSED_SENSE.shownName(), CURSED_SENSE);
+        signs.put(EffectSwitches.SURFACE_STRIDE.shownName(), SURFACE_STRIDE);
+        signs.put(EffectSwitches.HEAVY_GROUND.shownName(), HEAVY_GROUND);
         signs.put(EffectSwitches.PIERCE.shownName(), PIERCE);
         signs.put(EffectSwitches.RICOCHET.shownName(), RICOCHET);
         signs.put(EffectSwitches.RUBBLE.shownName(), RUBBLE);
@@ -1423,7 +1722,6 @@ final class EffectSigns {
         signs.put(EffectSwitches.FOCUS_FLARE.shownName(), FOCUS_FLARE);
         signs.put(EffectSwitches.AFTERIMAGE.shownName(), AFTERIMAGE);
         signs.put(EffectSwitches.FLASH_SPARKS.shownName(), FLASH_SPARKS);
-        signs.put(EffectSwitches.FLASH_SIDES.shownName(), FLASH_SIDES);
         signs.put(EffectSwitches.FLASH_HIT.shownName(), FLASH_HIT);
         signs.put(EffectSwitches.SOUND_SET.shownName(), SOUND_SET);
         signs.put(EffectSwitches.RINGS_SOUND.shownName(), RINGS_SOUND);
@@ -1475,6 +1773,28 @@ final class EffectSigns {
         signs.put("Break free", BREAK_FREE);
         signs.put("Rebound", REBOUND);
         signs.put("Borrowed time", BORROWED_TIME);
+        signs.put("Warding ring", WARDING_RING);
+        signs.put("Cursed shroud", CURSED_SHROUD);
+        signs.put("Cursed sense", CURSED_SENSE);
+        signs.put("Surface stride", SURFACE_STRIDE);
+        signs.put("Wall vault", WALL_VAULT);
+        signs.put("Sky hang", SKY_HANG);
+        signs.put("Heavy ground", HEAVY_GROUND);
+        signs.put("Living bomb", LIVING_BOMB);
+        signs.put("Feint", FEINT);
+        signs.put("Air master", AIR_MASTER);
+        signs.put("Risk vow", RISK_VOW);
+        signs.put("No guard", NO_GUARD);
+        signs.put("Still Core", STILL_CORE);
+        signs.put("Ash and Blood", ASH_AND_BLOOD);
+        signs.put("Weightless", WEIGHTLESSNESS);
+        signs.put("Blind Sight", BLIND_SIGHT);
+        signs.put("Overtime", OVERTIME);
+        signs.put("Crushing Tide", CRUSHING_TIDE);
+        signs.put("Sound rings", SOUND_RINGS);
+        signs.put("Energy surge", ENERGY_SURGE);
+        signs.put("Surge back", SURGE_BACK);
+        signs.put("Cursed presence", CURSED_PRESENCE);
         signs.put("Perfect dodge", DODGE);
         signs.put("Black Flash", FLASH);
         return signs;

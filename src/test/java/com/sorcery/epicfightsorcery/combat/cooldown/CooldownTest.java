@@ -21,21 +21,27 @@ class CooldownTest {
     private static final Pattern A_REST = Pattern.compile("(?i)(rest(Seconds|Times)|(dash|dodge)BackAfterSeconds)$|cooldown\\.[a-z]+Seconds$");
 
     /** The end of a setting's key, and what of the list it belongs to. */
-    private static final Map<String, Cooldown> ON_THE_LIST = Map.of(
-        "outburstRestSeconds", Cooldown.OUTBURST,
-        "zoneRestSeconds", Cooldown.OUTBURST,
-        "breakFreeRestSeconds", Cooldown.BREAK_FREE,
-        "cursedRunRestSeconds", Cooldown.CURSED_SPRINT,
-        "borrowedTimeRestSeconds", Cooldown.BORROWED_TIME,
-        "dashBackAfterSeconds", Cooldown.DASH,
-        "dodgeBackAfterSeconds", Cooldown.DODGES,
-        "dodgeRestTimes", Cooldown.DODGES);
+    private static final Map<String, Cooldown> ON_THE_LIST = Map.ofEntries(
+        Map.entry("outburstRestSeconds", Cooldown.OUTBURST),
+        Map.entry("zoneRestSeconds", Cooldown.OUTBURST),
+        Map.entry("instantPulseRestSeconds", Cooldown.OUTBURST),
+        Map.entry("blastEscapeRestSeconds", Cooldown.BREAK_FREE),
+        Map.entry("breakFreeRestSeconds", Cooldown.BREAK_FREE),
+        Map.entry("cursedRunRestSeconds", Cooldown.CURSED_SPRINT),
+        Map.entry("borrowedTimeRestSeconds", Cooldown.BORROWED_TIME),
+        Map.entry("wardingRingRestSeconds", Cooldown.WARDING_RING),
+        Map.entry("energySurgeRestSeconds", Cooldown.ENERGY_SURGE),
+        Map.entry("cursedPresenceRestSeconds", Cooldown.CURSED_PRESENCE),
+        Map.entry("cursedShroudRestSeconds", Cooldown.CURSED_SHROUD),
+        Map.entry("afterimageFeintRestSeconds", Cooldown.AFTERIMAGE_FEINT),
+        Map.entry("dashBackAfterSeconds", Cooldown.DASH),
+        Map.entry("dodgeBackAfterSeconds", Cooldown.DODGES),
+        Map.entry("dodgeRestTimes", Cooldown.DODGES));
 
     /** Not on it, and why. */
     private static final Map<String, String> RULES_OF_THE_FIGHT = Map.of(
         "guard.parry.restSeconds", "the time between two tries of a parry: without it whoever hammers the key parries everything",
-        "style.todo.shoveRestSeconds", "how soon the same enemy can be shoved again: it belongs to the enemy and not to the move",
-        "blackFlash.zone.nextFlashRestSeconds", "the beat of a chain of Black Flashes in the Zone; it has a number of its own to tune");
+        "style.todo.shoveRestSeconds", "how soon the same enemy can be shoved again: it belongs to the enemy and not to the move");
 
     private static List<String> rests() {
         return SorceryConfig.all().stream().map(SorceryConfig::keyOf).filter(key -> A_REST.matcher(key).find()).toList();

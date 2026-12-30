@@ -32,8 +32,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -141,12 +139,12 @@ final class PowerhouseForms {
     }
 
     // =====================================================================
-    // Dropkick
+    // Dropkick and Shoulder Shove
     // =====================================================================
 
     /**
-     * Whom he kicks off is the cannonball: his body knocks over everybody it flies into, and at the first of them the energy goes off. It needs somebody
-     * behind him, and somebody who flies.
+     * Whom the blow sends off is the cannonball: his body knocks over everybody it flies into, and at the first of them the energy goes off. With nobody in
+     * his way it goes off where he stops, at a wall or on the floor, so the form is worth its price against one enemy too. It needs somebody who flies.
      */
     static final class FliesIntoOthers extends StrengthenedForm {
         @Nullable
@@ -155,23 +153,15 @@ final class PowerhouseForms {
 
         @Override
         boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
-            ServerPlayer player = patch.getOriginal();
             if (main == null) {
                 main = target;
             }
-            return target == main && !sent && (!canBeThrown(target) || SpecialBlows.isGuardingAgainst(target, player)
-                || !isSomebodyBehind(player, target, player.position()));
+            return target == main && !sent && (!fliesOff(cast, target) || SpecialBlows.isGuardingAgainst(target, patch.getOriginal()));
         }
 
-        /** @param from the kick pushes him away from there, whichever way the player looks */
-        private static boolean isSomebodyBehind(ServerPlayer player, LivingEntity target, Vec3 from) {
-            Vec3 way = target.position().subtract(from).multiply(1.0, 0.0, 1.0).normalize();
-            double flies = SorceryConfig.SPECIAL.push(SpecialHit.DROPKICK);
-            return FloorWave.touchedFromTheMiddle(player, target.position(), flies).stream().anyMatch(other -> {
-                Vec3 to = other.position().subtract(target.position());
-                return other != target && BlowTargets.isEnemy(player, other)
-                    && PowerhouseRules.isInHisWay(to.dot(way), Math.abs(to.x * way.z - to.z * way.x), target.getBbWidth(), other.getBbWidth(), flies);
-            });
+        /** The shoulder leaves him on his feet, so whoever has only just got up from a throw flies off from it all the same. */
+        private static boolean fliesOff(SpecialCast cast, LivingEntity target) {
+            return cast.move == SpecialMove.SHOULDER_SHOVE ? Stuns.canBeStunned(target) : canBeThrown(target);
         }
 
         @Override
@@ -183,8 +173,11 @@ final class PowerhouseForms {
         }
     }
 
-    /** Whoever the dropkick has met, alive or dead, from the kick until he lies. */
+    /** Whoever the dropkick or the shoulder has met, alive or dead, from the blow until he comes to rest. */
     private static final class Cannonball implements LeftBehind {
+        /** Blocks round the place where he comes to rest in which the floor cracks. */
+        private static final double CRACK = 1.0;
+
         private final SpecialCast cast;
         private final LivingEntity main;
         private final FlyingBody flight;
@@ -203,7 +196,8 @@ final class PowerhouseForms {
                 return false;
             }
             List<LivingEntity> met = flight.flies(player);
-            if (!met.isEmpty() && energy == null && !goesOff(player, met)) {
+            boolean stopsAlone = flight.isOver() && main.isAlive() && main.level() == player.level();
+            if (energy == null && (!met.isEmpty() || stopsAlone) && !goesOff(player, met)) {
                 return false;
             }
             for (LivingEntity other : met) {
@@ -215,7 +209,7 @@ final class PowerhouseForms {
             return !flight.isOver();
         }
 
-        /** The first ones he flies into. @return false when there is no Focus for it any more */
+        /** @param met the first ones he flies into; empty where he has come to rest without. @return false when there is no Focus for it any more */
         private boolean goesOff(ServerPlayer player, List<LivingEntity> met) {
             float paid = StrengthenedForm.pays(player, cast, StrengthenedForm.price(player, cast));
             if (!(paid > 0.0F)) {
@@ -226,7 +220,11 @@ final class PowerhouseForms {
             if (main.isAlive()) {
                 energy.strikes(player, main);
             }
-            FightLog.note(player, main.getName().getString() + " is the cannonball: the energy goes off at the first one he flies into.");
+            if (met.isEmpty()) {
+                FloorWave.crack(player, main.position(), CRACK);
+            }
+            FightLog.note(player, main.getName().getString() + (met.isEmpty() ? " flew into nobody: the energy goes off where he stops."
+                : " is the cannonball: the energy goes off at the first one he flies into."));
             return true;
         }
     }
@@ -686,11 +684,8 @@ final class PowerhouseForms {
     // Hammer
     // =====================================================================
 
-    /** The crater stays for a while, and enemies in it are slow. It hurts nobody. */
+    /** A moment after the fists the stone shoots up out of the crater, with everybody who is still in it ({@link Geyser}). */
     static final class LeavesACrater extends StrengthenedForm {
-        /** With no enemy this near a crater is of no use. */
-        private static final double SOMEBODY_IS_NEAR = 10.0;
-
         private Vec3 middle = Vec3.ZERO;
         private boolean asked;
 
@@ -702,17 +697,13 @@ final class PowerhouseForms {
         @Override
         boolean isInTime(ServerPlayer player, SpecialCast cast, boolean beforeTheLastBlow) {
             return landedAt == StrengthenedRules.NEVER ? beforeTheLastBlow
-                : cast.hits > 0 && isSomebodyNear(player);
+                : cast.hits > 0 && !Geyser.enemiesIn(player, middle).isEmpty();
         }
 
         /** No enemy, as a golem in peace, and none beside him either. */
         @Override
         boolean isUselessOn(ServerPlayerPatch patch, SpecialCast cast, LivingEntity target) {
-            return landedAt != StrengthenedRules.NEVER && !isSomebodyNear(patch.getOriginal());
-        }
-
-        private boolean isSomebodyNear(ServerPlayer player) {
-            return FloorWave.touchedFromTheMiddle(player, middle, SOMEBODY_IS_NEAR).stream().anyMatch(other -> BlowTargets.isEnemy(player, other));
+            return landedAt != StrengthenedRules.NEVER && Geyser.enemiesIn(patch.getOriginal(), middle).isEmpty();
         }
 
         @Override
@@ -728,54 +719,80 @@ final class PowerhouseForms {
                 return;
             }
             asked = true;
-            if (isSomebodyNear(player) && pays(player, cast, price(player, cast)) > 0.0F) {
-                cast.waves.add(new Crater(player, middle));
-                FightLog.note(player, "The crater stays: whoever walks in it is slow.");
+            float paid = Geyser.enemiesIn(player, middle).isEmpty() ? 0.0F : pays(player, cast, price(player, cast));
+            if (paid > 0.0F) {
+                cast.waves.add(new Geyser(player, middle, cast.target, paid, landedAt));
             } else {
-                FightLog.note(player, "No crater stays: no enemy is near. Nothing is taken.");
+                FightLog.note(player, "Nobody is left in the crater: no stone comes. Nothing is taken.");
             }
         }
     }
 
-    /** It belongs to the place, whatever he does meanwhile. */
-    private static final class Crater implements LeftBehind {
-        /** So long the slowness lasts after the last step in it, so often it is given anew. */
-        private static final int SLOW_TICKS = 10;
-        private static final int EVERY = 4;
-
+    /**
+     * The stone that shoots up out of the crater of the Hammer. Its edge is seen from the first tick on, so whoever is not held there can walk out. It
+     * belongs to the place, whatever the player does meanwhile.
+     */
+    private static final class Geyser implements LeftBehind {
         private final ServerLevel level;
         private final Vec3 middle;
-        private int ticksLeft;
+        @Nullable
+        private final LivingEntity main;
+        private final float paid;
+        private final long eruptsAt;
 
-        private Crater(ServerPlayer owner, Vec3 middle) {
+        /** @param landedAt the game time of the blow: a Focus that was pressed late makes the stone come no later */
+        private Geyser(ServerPlayer owner, Vec3 middle, @Nullable LivingEntity main, float paid, long landedAt) {
             this.level = owner.serverLevel();
             this.middle = middle;
-            this.ticksLeft = (int) Math.round(SorceryConfig.STRENGTHENED.craterSeconds.get() * 20.0);
-            SpecialFx.energyStands(owner, middle, SorceryConfig.STRENGTHENED.craterBlocks.get(), ticksLeft);
+            this.main = main;
+            this.paid = paid;
+            this.eruptsAt = landedAt + Math.round(SorceryConfig.STRENGTHENED.geyserSeconds.get() * 20.0);
+            int ticks = (int) (eruptsAt - StrengthenedForm.now(owner));
+            if (ticks > 0) {
+                SpecialFx.energyStands(owner, middle, SorceryConfig.STRENGTHENED.craterBlocks.get(), ticks);
+            }
+        }
+
+        private static List<LivingEntity> enemiesIn(ServerPlayer player, Vec3 middle) {
+            return FloorWave.touchedFromTheMiddle(player, middle, SorceryConfig.STRENGTHENED.craterBlocks.get()).stream()
+                .filter(other -> BlowTargets.isEnemy(player, other)).toList();
         }
 
         @Override
         public boolean runsOn(ServerPlayer player) {
-            if (!player.isAlive() || player.level() != level || --ticksLeft < 0) {
+            if (!player.isAlive() || player.level() != level) {
                 return false;
             }
-            if (ticksLeft % EVERY == 0) {
-                double radius = SorceryConfig.STRENGTHENED.craterBlocks.get();
-                for (LivingEntity other : FloorWave.touchedFromTheMiddle(player, middle, radius)) {
-                    if (BlowTargets.isEnemy(player, other)) {
-                        other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, SorceryConfig.STRENGTHENED.craterSlowness.get() - 1, false, false), player);
-                    }
-                }
+            if (StrengthenedForm.now(player) < eruptsAt) {
+                return true;
             }
-            return true;
+            List<LivingEntity> there = enemiesIn(player, middle);
+            if (there.isEmpty()) {
+                StrengthenedForm.givesBack(player, paid, "Nobody is left in the crater.");
+                return false;
+            }
+            LivingEntity under = there.contains(main) ? main : there.getFirst();
+            SharedEnergy energy = shared(player, paid, under);
+            energy.isSharedBy(there.size() - 1);
+            FloorWave.crack(player, middle, SorceryConfig.STRENGTHENED.craterBlocks.get());
+            for (LivingEntity other : there) {
+                energy.strikes(player, other);
+                // Whom the fists have thrown down still lies there: the stone takes him along, and that is no second throw.
+                if (other.isAlive() && !FlashHold.isHeld(other) && (Stuns.isKnockedDown(other) || canBeThrown(other) && Stuns.knockDown(other))) {
+                    SpecialEffects.liftUp(other, SorceryConfig.STRENGTHENED.throwUpBlocks.get().floatValue());
+                }
+                HoldStun.seriesOver(other);
+            }
+            FightLog.note(player, "Stone shoots up out of the crater under " + there.size() + " of them.");
+            return false;
         }
     }
 
-    /** The form of this special with Focus; empty for a move of another style and for the Shoulder Shove. */
+    /** The form of this special with Focus; empty for a move of another style. */
     static Optional<StrengthenedForm> of(SpecialCast cast) {
         return switch (cast.move) {
             case GROUND_BLOW -> Optional.of(new TearsOutAWave());
-            case DROPKICK -> Optional.of(new FliesIntoOthers());
+            case DROPKICK, SHOULDER_SHOVE -> Optional.of(new FliesIntoOthers());
             case ELBOW_DROP -> Optional.of(cast.air == AirDropRules.Way.STOMP ? new FallsOnHisHead() : new ThrowsThemUp());
             case SIDE_SWEEP -> Optional.of(new RakesThemTogether());
             case BRACE_ANSWER -> Optional.of(new AnswersAShot());

@@ -94,14 +94,14 @@ public final class FightLogText {
         return attacker + " hit you: " + oneDecimal(damage);
     }
 
-    /** Divergent Fist fired on a punch: its second impact is on its way. */
-    public static String techniqueFires(float focusSpent, int delayTicks) {
-        return "Divergent Fist: impact in " + seconds(delayTicks) + " s, Focus " + percent(focusSpent) + "% spent";
+    /** Divergent Fist fired on a punch: its second impact is on its way. @param cells what it took, in words, such as "1 of 4 cells" */
+    public static String techniqueFires(String cells, int delayTicks) {
+        return "Divergent Fist: impact in " + seconds(delayTicks) + " s for " + cells;
     }
 
     /** A charged punch did not fire Divergent Fist because the Focus was below what the step needs. */
-    public static String techniqueFocusTooLow(float focus, float focusNeeded) {
-        return "Divergent Fist did not fire: Focus " + percent(focus) + "%, needs " + percent(focusNeeded) + "%";
+    public static String techniqueFocusTooLow(String held, String needed) {
+        return "Divergent Fist did not fire: " + held + ", needs " + needed;
     }
 
     /** The punch that fired Divergent Fist dealt no damage, or killed the target: nothing follows, and the Focus goes back. */

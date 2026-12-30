@@ -34,6 +34,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryPath;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLogPayload;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanel;
 import com.sorcery.epicfightsorcery.dev.testui.TestPanelPayload;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.FxShape;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
@@ -48,6 +49,8 @@ import com.sorcery.epicfightsorcery.progress.book.network.BookOpenedPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChoosePathPayload;
 import com.sorcery.epicfightsorcery.progress.book.network.ChooseStylePayload;
 import com.sorcery.epicfightsorcery.progress.feat.FeatEarnedPayload;
+import com.sorcery.epicfightsorcery.progress.vow.AncientVow;
+import com.sorcery.epicfightsorcery.progress.vow.network.ChooseVowPayload;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -64,6 +67,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import com.sorcery.epicfightsorcery.progress.tree.SkillNode;
+import com.sorcery.epicfightsorcery.progress.tree.SkillTree;
+import com.sorcery.epicfightsorcery.progress.tree.SkillVariation;
+import com.sorcery.epicfightsorcery.progress.tree.network.ConfirmTreePayload;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -110,6 +117,8 @@ class PayloadsTest {
         new Sent<>(new FlashLandedPayload(7, 300, Optional.empty(), 800, true, 460), FlashLandedPayload.STREAM_CODEC),
         new Sent<>(new TestPanelPayload(new TestPanel.Builder().section("Focus").row("Focus", "85%").build()),
             TestPanelPayload.STREAM_CODEC),
+        new Sent<>(new TestPanelPayload(new TestPanel.Snapshot(true, List.of(), Set.of(TestSwitch.PIERCE), Set.of(TestSwitch.values()), List.of("form slide focus"), null)),
+            TestPanelPayload.STREAM_CODEC),
         new Sent<>(new MenuCommandPayload("test focus"), MenuCommandPayload.STREAM_CODEC),
         new Sent<>(new MenuAnswerPayload("No dummy on Peaceful"), MenuAnswerPayload.STREAM_CODEC),
         new Sent<>(new FightLogPayload("Zombie hit you: 3.0"), FightLogPayload.STREAM_CODEC),
@@ -120,13 +129,15 @@ class PayloadsTest {
         new Sent<>(new GuardPressPayload(true), GuardPressPayload.STREAM_CODEC),
         new Sent<>(new BreakFreePayload(true, 91.5F, -45.25F), BreakFreePayload.STREAM_CODEC),
         new Sent<>(new CooldownsPayload(Map.of(Cooldown.BREAK_FREE, new DefenseState.Rest(9_000_000_040L, 9_000_000_640L), Cooldown.CURSED_SPRINT, new DefenseState.Rest(7L, 167L)),
-            Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_JUMP), true), CooldownsPayload.STREAM_CODEC),
+            Set.of(EnergySkill.BORROWED_TIME, EnergySkill.CURSED_JUMP)), CooldownsPayload.STREAM_CODEC),
         new Sent<>(CooldownsPayload.NOTHING, CooldownsPayload.STREAM_CODEC),
         new Sent<>(new SkillKeyPayload(true), SkillKeyPayload.STREAM_CODEC),
         new Sent<>(new CursedJumpPayload(CursedJumpPayload.Keys.IN_THE_AIR, 1.0F, -0.7F), CursedJumpPayload.STREAM_CODEC),
         new Sent<>(new FeintPayload(), FeintPayload.STREAM_CODEC),
         new Sent<>(new ChoosePathPayload(SorceryPath.SORCERER), ChoosePathPayload.STREAM_CODEC),
         new Sent<>(new ChooseStylePayload(FightingStyle.BRACED), ChooseStylePayload.STREAM_CODEC),
+        new Sent<>(new ConfirmTreePayload(SkillTree.of(SkillNode.RUBBLE, SkillNode.RICOCHET).with(SkillVariation.REDIRECT)), ConfirmTreePayload.STREAM_CODEC),
+        new Sent<>(new ChooseVowPayload(Optional.of(AncientVow.ASH_AND_BLOOD)), ChooseVowPayload.STREAM_CODEC),
         new Sent<>(new BookOpenedPayload(), BookOpenedPayload.STREAM_CODEC));
 
     @Test

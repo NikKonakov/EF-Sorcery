@@ -12,10 +12,11 @@ As of: December 29, 2026.
 
 ## 1. Start here
 
-**Black Flash and the Zone are now in `main` (`cce6eb79` via #115), including the ordinary Black Flash look and impact frames. Next come the finishing Black Flash, eight new Zone variations & Zone-only exclusives (decision [461](../../plan/decisions/401-500.md)), and the consolidated "Book-Style Special Seal" HUD (decision [462](../../plan/decisions/401-500.md)).**
+**Black Flash and the Zone are now in `main` (`cce6eb79` via #115), including the ordinary Black Flash look and impact frames; the consolidated "Book-Style Special Seal" (decision [462](../../plan/decisions/401-500.md)) is in the quality round. Next come the finishing Black Flash and eight new Zone variations & Zone-only exclusives (decision [461](../../plan/decisions/401-500.md)).**
 
 - [ ] The author plays `main` after #115
-- [ ] The new Zone moves and Special Seal HUD begin on the next PR branch
+- [x] The Special Seal is written in the quality round ([466](../../plan/decisions/401-500.md)), not played yet
+- [ ] The new Zone moves begin with stage C2
 
 ## 2. In PR 115
 
@@ -27,8 +28,8 @@ As of: December 29, 2026.
 | **First one** | It comes by chance and opens the closed step after Mastery |
 | **The blow** | Picture stands 1.4 s. Starter, extender and ender each do something else with the enemy |
 | **End of a series** | A timed last hit is a Black Flash too |
-| **Zone** | 7, 10 or 14 s by the move, up to four Black Flashes, music of its own, which a resource pack can replace |
-| **On the screen** | Frame at the slot of the special, list of the moves that deliver |
+| **Zone** | 7, 10 or 14 s by the move, up to three Black Flashes (six in the profile Canon), music of its own, which a resource pack can replace |
+| **On the screen** | The seal on the special's slot: ink for the gauge, stamps for the keys, beads for the price. The edge of the picture flashes only as the gauge gets full, and frames the Zone |
 | **F7** | Full gauge, Zone without end, length of freeze and Zone, switches |
 | **Order in the code** | Five faults of the review repaired, three rules brought to one place each |
 
@@ -57,7 +58,7 @@ As of: December 29, 2026.
 | **A struck player** has no energy skills and no Focus for 5 s. Each further one starts the 5 s anew | Taken | Section 8 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Each move twice in a Zone,** then crossed out. Each further one adds three quarters of its Zone | Taken | Section 9 (`ef-sorcery/findings/effects-follow-the-move.md`) |
 | **Eight Zone variations & exclusives (decision 461):** close-range run variations (*Zone Dempsey*, *Zone Mirror Ambush*, *Zone Thunderclap*, *Zone Counter-Step*) + Zone-only moves (*Black Comet* air meteor, *Flash Pursuit* mid-flight overtake, *Zone Instinct* `0.35 s` slip counter, and *Zone Finale: Total Collapse* burning remaining Zone seconds & back-spikes into one 20-block finishing Black Flash) | Taken Dec 29 | [moveset.md](moveset.md), row 461 |
-| **One Book-Style Special Seal HUD (decision 462):** removes combat `FlashMovesSign` text list and gauge-build corner strobes; moves gauge fill, `8 s` / `2.5 s` timer, `8x8` directional key stamps and Focus beads onto `SpecialSlotIcon` | Taken Dec 28-29 | [camera-and-interfaces.md](camera-and-interfaces.md), row 462 |
+| **One Book-Style Special Seal HUD (decision 462):** removes combat `FlashMovesSign` text list and gauge-build corner strobes; moves gauge fill, `8 s` / `2.5 s` timer, `8x8` directional key stamps and Focus beads onto `SpecialSlotIcon` | Built, not played | [camera-and-interfaces.md](camera-and-interfaces.md), rows 462 and 466 |
 | **Stamina & CE in Black Flash (decisions 454, 455):** Black Flash refills `100%` stamina + `+25%` (`+50%` `CANON`) `CE` on Zone entry, and halves all stamina costs (`0.5x`) while in the Zone | Taken Dec 28 | [balance.md](balance.md) |
 | **How the Focus runs down:** still, then slowly, then faster | Not asked yet | `ef-sorcery/next-pr/focus-dials/focus-decay.md` |
 

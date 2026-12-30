@@ -6,7 +6,6 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialPaths;
 import com.sorcery.epicfightsorcery.combat.special.TurnRound;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
-import com.sorcery.epicfightsorcery.dev.testui.Testers;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Comparator;
@@ -48,21 +47,9 @@ public final class RunAim {
     /** Both sides: where the enemy was at the press, as a yaw; no number while he aims at nobody. */
     private static final IndependentVariableKey<Float> FIRST = AnimationVariables.unsyncIndependent(animator -> Float.NaN, true);
 
-    /** Testers who aim by themselves. */
-    private static final Testers OFF_FOR_TEST = new Testers();
-
     /** Server thread only, while {@link #goesAt} runs: whom the hit that begins now is meant for. */
     @Nullable
     private static LivingEntity given;
-
-    /** For {@code dev/testui/TestSwitch}. */
-    public static boolean isOffForTest(ServerPlayer player) {
-        return OFF_FOR_TEST.has(player);
-    }
-
-    public static void toggleForTest(ServerPlayer player) {
-        OFF_FOR_TEST.toggle(player);
-    }
 
     /**
      * Server: lets a hit out of a run begin that something else has already chosen the enemy for, as the run after a Black Flash. It goes at this one and
@@ -95,7 +82,7 @@ public final class RunAim {
 
     /** The same as a question: nothing is written down. */
     static Optional<LivingEntity> whomItGoesAt(ServerPlayer player, double reach) {
-        if (isOffForTest(player) || asksForEnergy(player)) {
+        if (asksForEnergy(player)) {
             return Optional.empty();
         }
         if (given != null) {
