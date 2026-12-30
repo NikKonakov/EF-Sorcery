@@ -72,7 +72,7 @@ public final class EffectSwitches {
     public static final ClientSwitch BRIGHT_LINE = ClientSwitch.of("brightline", "Bright line", "At the moment in which he spends cursed energy or a special takes the Focus a white line jumps out round the player, and then it is the thin one of the burning body");
     public static final ClientSwitch FOCUS_BODY = ClientSwitch.of("focusbody", "Focus lights him", "The whole player is blue for a blink as a special takes the Focus, so that an enemy sees what comes. Not for an ordinary attack with Focus");
     public static final ClientSwitch OUTBURST = ClientSwitch.of("outburst", "Outburst", "A ring of violet slabs that runs out of the floor to the edge of its reach. Only the picture, like all of this row: the skills themselves are on the tab Skills");
-    public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it");
+    public static final ClientSwitch THORNS = ClientSwitch.of("thorns", "Thorns", "Violet thorns that shoot out of the guard at whoever struck it, and what its variations show: the blow drawn in, the burst ahead, the rings round slow legs");
     public static final ClientSwitch BREAK_FREE = ClientSwitch.of("breakfree", "Breaking free", "Hoops round the body that burst, and a violet line for as long as no blow stuns him");
     public static final ClientSwitch QUICK_LEGS = ClientSwitch.of("quicklegs", "Cursed dash", "Violet legs in the quick dash, blocks that hang behind them, and prints on the floor");
     public static final ClientSwitch JUMP_LEGS = ClientSwitch.of("jumplegs", "Jump: legs fill", "The legs show the charge of a cursed jump: first only the heels sparkle, then the violet climbs, and both legs burn at a full one. Off, both are violet below the knee from the start");
@@ -82,7 +82,7 @@ public final class EffectSwitches {
     public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail");
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
 
-    public static final ClientSwitch PIERCE = ClientSwitch.of("pierce", "Pierce", "Violet rays out of the enemy he hit into those beside him");
+    public static final ClientSwitch PIERCE = ClientSwitch.of("pierce", "Pierce", "Violet rays out of the enemy he hit into those beside him, and what its variations show: the rings that close round him, the fist that grows");
     public static final ClientSwitch RICOCHET = ClientSwitch.of("ricochet", "Ricochet", "Violet blocks at his palm as a shot turns round there, and the violet tail it flies off with");
     public static final ClientSwitch RUBBLE = ClientSwitch.of("rubble", "Rubble", "The violet square and the cracks where he tears the stone out, the veins that run through it as he charges it, and its pieces when it breaks. Only the picture: the stone itself is always seen");
 

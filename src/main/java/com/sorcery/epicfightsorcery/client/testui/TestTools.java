@@ -132,6 +132,11 @@ final class TestTools {
                 forSorcerers(serverSwitch("Redirect", TestSwitch.REDIRECT)),
                 forSorcerers(serverSwitch("Ricochet", TestSwitch.RICOCHET)),
                 forSorcerers(serverSwitch("Pierce", TestSwitch.PIERCE))))
+            .row("Variations", List.of(
+                forSorcerers(serverSwitch("Stored pulse", TestSwitch.STORED_PULSE)),
+                forSorcerers(serverSwitch("Shock slow", TestSwitch.SHOCK_SLOW)),
+                forSorcerers(serverSwitch("Crushing touch", TestSwitch.CRUSHING_TOUCH)),
+                forSorcerers(serverSwitch("Phantom reach", TestSwitch.PHANTOM_REACH))))
             .row("Movement", List.of(
                 forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
                 forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),

@@ -28,6 +28,17 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue thornsMost;
     public final ModConfigSpec.BooleanValue thornsParryKills;
     public final ModConfigSpec.DoubleValue thornsFlinchSeconds;
+    public final ModConfigSpec.BooleanValue storedPulseOn;
+    public final ModConfigSpec.DoubleValue storedPulsePrice;
+    public final ModConfigSpec.DoubleValue storedPulseShare;
+    public final ModConfigSpec.DoubleValue storedPulseMost;
+    public final ModConfigSpec.DoubleValue storedPulseReach;
+    public final ModConfigSpec.DoubleValue storedPulseDegrees;
+    public final ModConfigSpec.DoubleValue storedPulseStunSeconds;
+    public final ModConfigSpec.BooleanValue shockSlowOn;
+    public final ModConfigSpec.DoubleValue shockSlowPrice;
+    public final ModConfigSpec.DoubleValue shockSlowShare;
+    public final ModConfigSpec.DoubleValue shockSlowSeconds;
 
     public final ModConfigSpec.BooleanValue breakFreeOn;
     public final ModConfigSpec.DoubleValue breakFreePrice;
@@ -69,6 +80,13 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue pierceReach;
     public final ModConfigSpec.IntValue pierceTargets;
     public final ModConfigSpec.DoubleValue pierceFlinchSeconds;
+    public final ModConfigSpec.BooleanValue crushingTouchOn;
+    public final ModConfigSpec.DoubleValue crushingTouchPrice;
+    public final ModConfigSpec.DoubleValue crushingTouchGuardTimes;
+    public final ModConfigSpec.DoubleValue crushingTouchArmorIgnored;
+    public final ModConfigSpec.BooleanValue phantomReachOn;
+    public final ModConfigSpec.DoubleValue phantomReachPrice;
+    public final ModConfigSpec.DoubleValue phantomReachBlocks;
 
     public final ModConfigSpec.BooleanValue rubbleOn;
     public final ModConfigSpec.DoubleValue rubblePrice;
@@ -192,6 +210,46 @@ public final class EnergySkillsConfig {
         thornsFlinchSeconds = file.track(builder
             .comment("Seconds whoever struck flinches at the thorns. It breaks a series of his and is too short to be a free blow for the player. 0 = he does not.")
             .defineInRange("thornsFlinchSeconds", 0.15, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Stored pulse, a variation of the Thorns: the guard hurts nobody while it stands and keeps a part of every blow it stops.",
+            "As it comes down, all of it bursts out ahead at once. A stun in the guard loses it. With \"thornsNeedsKey\" and \"thornsParryFactor\" of the Thorns.").push("storedPulse");
+        storedPulseOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("storedPulseOn", true));
+        storedPulsePrice = file.track(builder
+            .comment("Its price for one blow it keeps, as a share of the full bar. The burst itself is free, and so is a blow once it holds the most.")
+            .defineInRange("storedPulsePrice", 0.05, 0.0, 1.0));
+        storedPulseShare = file.track(builder
+            .comment("The share of a stopped blow it keeps: 0.5 = half.")
+            .defineInRange("storedPulseShare", 0.5, 0.0, 10.0));
+        storedPulseMost = file.track(builder
+            .comment("The most it holds, in points of health (2 = one heart). Everybody the burst meets takes all of it.")
+            .defineInRange("storedPulseMost", 8.0, 0.0, 1000.0));
+        storedPulseReach = file.track(builder
+            .comment("Blocks the burst reaches ahead of him.")
+            .defineInRange("storedPulseReach", 3.0, 0.0, 16.0));
+        storedPulseDegrees = file.track(builder
+            .comment("How wide the burst is, in degrees: 90 = a quarter of a circle, half of it on each side.")
+            .defineInRange("storedPulseDegrees", 90.0, 0.0, 360.0));
+        storedPulseStunSeconds = file.track(builder
+            .comment("Seconds everybody it meets is bent over. 0 = they are not.")
+            .defineInRange("storedPulseStunSeconds", 0.6, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Shock slow, a variation of the Thorns: whoever strikes the guard takes no damage, but walks and strikes slower for a while.").push("shockSlow");
+        shockSlowOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("shockSlowOn", true));
+        shockSlowPrice = file.track(builder
+            .comment("Its price for one blow, as a share of the full bar.")
+            .defineInRange("shockSlowPrice", 0.03, 0.0, 1.0));
+        shockSlowShare = file.track(builder
+            .comment("How much slower he walks and strikes: 0.35 = a good third.")
+            .defineInRange("shockSlowShare", 0.35, 0.0, 0.9));
+        shockSlowSeconds = file.track(builder
+            .comment("Seconds it lasts. Another blow at the guard begins them anew.")
+            .defineInRange("shockSlowSeconds", 3.0, 0.0, 60.0));
         builder.pop();
 
         builder.comment("Breaking free: the dodge key in a stun or on the floor. Standing he dodges out of it, lying he jumps to his feet,",
@@ -323,6 +381,33 @@ public final class EnergySkillsConfig {
         pierceFlinchSeconds = file.track(builder
             .comment("Seconds each of them flinches, so that nobody beside the target strikes him in the back of his blow. 0 = they do not.")
             .defineInRange("pierceFlinchSeconds", 0.25, 0.0, 10.0));
+        builder.pop();
+
+        builder.comment("Crushing touch, a variation of the Pierce: the blow stays with the one it hits, wears his guard down and goes past a part of his armor.").push("crushingTouch");
+        crushingTouchOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("crushingTouchOn", true));
+        crushingTouchPrice = file.track(builder
+            .comment("Its price for one blow, as a share of the full bar.")
+            .defineInRange("crushingTouchPrice", 0.12, 0.0, 1.0));
+        crushingTouchGuardTimes = file.track(builder
+            .comment("A guard loses so many times as much stamina to the blow, and a shield so many times as much durability.")
+            .defineInRange("crushingTouchGuardTimes", 3.0, 1.0, 20.0));
+        crushingTouchArmorIgnored = file.track(builder
+            .comment("The share of the armor the blow goes past: 0.5 = half.")
+            .defineInRange("crushingTouchArmorIgnored", 0.5, 0.0, 1.0));
+        builder.pop();
+
+        builder.comment("Phantom reach, a variation of the Pierce: a blow that would meet nobody grows a fist of energy and meets the enemy straight ahead.").push("phantomReach");
+        phantomReachOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("phantomReachOn", true));
+        phantomReachPrice = file.track(builder
+            .comment("Its price for one blow that meets somebody this way, as a share of the full bar.")
+            .defineInRange("phantomReachPrice", 0.06, 0.0, 1.0));
+        phantomReachBlocks = file.track(builder
+            .comment("Blocks it reaches past the fist.")
+            .defineInRange("phantomReachBlocks", 2.5, 0.0, 16.0));
         builder.pop();
 
         builder.comment("Rubble: from standing, the special key with the skill key on tears a stone out of the ground. He heaves it over his head, charges it and throws it:",

@@ -26,6 +26,7 @@ import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
 import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
+import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import java.util.List;
@@ -617,6 +618,7 @@ public final class StyleDefense {
         patch.removeHurtEntities();
         enemy.ifPresent(met ->
             FloorWave.hit(patch, punish.blow(patch), met, BlowSounds.hit(punish.style(), HitKind.COMBO)));
+        StoredPulse.bursts(patch);
         if (ofAParry) {
             noPunishIsComing(patch);
         }

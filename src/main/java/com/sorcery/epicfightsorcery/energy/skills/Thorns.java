@@ -62,6 +62,14 @@ public final class Thorns {
             // A parry that led the blow away is the Redirect's: one blow, one skill, one price.
             return;
         }
+        if (EnergySkill.STORED_PULSE.has(player)) {
+            StoredPulse.keeps(player, attacker, event.getDamage(), event.isParried());
+            return;
+        }
+        if (EnergySkill.SHOCK_SLOW.has(player)) {
+            ShockSlow.slows(player, attacker);
+            return;
+        }
         float back = EnergyRules.thorns(event.getDamage(), SorceryConfig.ENERGY_SKILLS.thornsShare.get().floatValue(), event.isParried(),
             SorceryConfig.ENERGY_SKILLS.thornsParryFactor.get().floatValue(), SorceryConfig.ENERGY_SKILLS.thornsMost.get().floatValue(),
             SorceryConfig.ENERGY_SKILLS.thornsParryKills.get(), attacker.getHealth());

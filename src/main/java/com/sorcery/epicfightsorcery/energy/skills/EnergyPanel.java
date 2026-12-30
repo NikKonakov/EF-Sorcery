@@ -47,6 +47,9 @@ public final class EnergyPanel {
             case CURSED_JUMP -> CursedJump::panelWords;
             case AIR_PUSHES -> player -> "up to " + AirPushes.most() + " after a jump";
             case JUMP_AT_ENEMY -> player -> "ready with a charged jump";
+            case STORED_PULSE -> StoredPulse::panelWords;
+            case SHOCK_SLOW -> player -> "in the Thorns' guard";
+            case CRUSHING_TOUCH, PHANTOM_REACH -> player -> "in the Pierce's blow";
         };
     }
 }

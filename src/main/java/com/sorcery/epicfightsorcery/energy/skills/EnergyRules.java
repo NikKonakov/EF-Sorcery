@@ -51,6 +51,37 @@ public final class EnergyRules {
     }
 
     /**
+     * Stored pulse: what the guard holds after one more blow.
+     *
+     * @param had     what it holds already
+     * @param blow    the damage of the blow it stopped
+     * @param share   {@code storedPulseShare}
+     * @param parried a parry keeps more
+     * @param factor  {@code thornsParryFactor}
+     * @param most    {@code storedPulseMost}
+     */
+    public static float stored(float had, float blow, float share, boolean parried, float factor, float most) {
+        float more = atLeastZero(blow) * atLeastZero(share) * (parried ? atLeastZero(factor) : 1.0F);
+        // A setting made smaller in the middle of a guard takes nothing away from it.
+        return Math.max(atLeastZero(had), Math.min(atLeastZero(had) + more, atLeastZero(most)));
+    }
+
+    /**
+     * Phantom reach: does he stand in the lane straight ahead?
+     *
+     * @param dx        from the one who strikes to him
+     * @param dz        the same along the other axis
+     * @param wayX      where the blow goes, with {@code wayZ} one block long
+     * @param halfLane  half the width of the lane
+     * @param bodyWidth how wide he is
+     */
+    public static boolean isInLane(double dx, double dz, double wayX, double wayZ, double halfLane, double bodyWidth) {
+        double ahead = dx * wayX + dz * wayZ;
+        double aside = Math.abs(dx * wayZ - dz * wayX);
+        return ahead > 0.0 && aside <= halfLane + bodyWidth / 2.0;
+    }
+
+    /**
      * Redirect: does this one stand beside the attacker, near enough to take his blow? The Pierce asks the same about the one it goes through.
      *
      * @param distance      blocks from the middle of the one to the middle of the other

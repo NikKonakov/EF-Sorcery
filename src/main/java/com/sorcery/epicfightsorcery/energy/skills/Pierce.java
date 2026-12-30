@@ -28,10 +28,15 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.event.types.entity.DealDamageEvent;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * Pierce: an ordinary attack in which the skill key is on, at whatever moment ({@link StartedSkills}), goes through the enemy it hits, and the enemies beside him take a small share
@@ -69,18 +74,25 @@ public final class Pierce {
     /** Server, battle mode. The final damage of a hit is known. */
     private static void afterHitDealt(DealDamageEvent.Post event) {
         if (!(event.getEntityPatch().getOriginal() instanceof ServerPlayer player) || !(event.getModifiedDamage() > 0.0F)
-                || DivergentFist.isStriking() || HitSplash.isStriking() || !MeleeHits.isBlowOf(event.getDamageSource(), player)
-                || !asks(player) || PIERCED.isDoneInSwing(player)
-                || FightingStyleEffects.ordinaryHitOf(event.getEntityPatch(), event.getDamageSource().getAnimation())
-                    .filter(hit -> hit != OrdinaryHit.ZONE && hit != OrdinaryHit.PUNISH).isEmpty()) {
+                || EnergySkill.CRUSHING_TOUCH.has(player) || EnergySkill.PHANTOM_REACH.has(player) // They come in place of it.
+                || PIERCED.isDoneInSwing(player) || !isItsBlow(event.getEntityPatch(), event.getDamageSource())) {
             return;
         }
         PIERCED.done(player);
         LANDED.add(new Landed(player, event.getTarget(), event.getModifiedDamage(), player.server.getTickCount(), new HashSet<>()));
     }
 
-    private static boolean asks(ServerPlayer player) {
-        return EnergySkill.PIERCE.has(player) && StartedSkills.pierces(player) && !CursedRun.isBlowOutOfIt(player);
+    /** Server, battle mode. Is this damage a blow the skill is for: his own fist, not what the mod adds to it? The variations ask the same. */
+    static boolean isItsBlow(LivingEntityPatch<?> patch, EpicFightDamageSource source) {
+        return patch.getOriginal() instanceof ServerPlayer player && !DivergentFist.isStriking() && !HitSplash.isStriking()
+            && MeleeHits.isBlowOf(source, player) && isItsBlow(patch, source.getAnimation());
+    }
+
+    /** The same for the clip of a blow that has met nobody yet: an ordinary attack, with his skill and the key on. */
+    static boolean isItsBlow(LivingEntityPatch<?> patch, @Nullable AnimationAccessor<? extends StaticAnimation> clip) {
+        return patch.getOriginal() instanceof ServerPlayer player
+            && EnergySkill.PIERCE.has(player) && StartedSkills.pierces(player) && !CursedRun.isBlowOutOfIt(player)
+            && FightingStyleEffects.ordinaryHitOf(patch, clip).filter(hit -> hit != OrdinaryHit.ZONE && hit != OrdinaryHit.PUNISH).isPresent();
     }
 
     private static void afterServerTick(ServerTickEvent.Post event) {

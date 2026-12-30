@@ -23,6 +23,8 @@ final class BurstThrough implements DrawnEffect {
     /** @param leaves seconds after the burst */
     private record Piece(FlyingPiece flies, double leaves, boolean fire) {}
 
+    /** Blue as the Focus, or violet as cursed energy. */
+    private final boolean focus;
     private final Vec3 place;
     private final Vec3 way;
     private final List<Piece> pieces = new ArrayList<>();
@@ -34,11 +36,19 @@ final class BurstThrough implements DrawnEffect {
      */
     static void at(Vec3 place, Vec3 way, double reach, double wide, int seed) {
         if (EffectSwitches.FIRE.isOn()) {
-            DrawnEffects.start(new BurstThrough(place, way, reach, wide, RandomSource.create(seed)), 0.0F);
+            DrawnEffects.start(new BurstThrough(place, way, reach, wide, true, RandomSource.create(seed)), 0.0F);
         }
     }
 
-    private BurstThrough(Vec3 place, Vec3 way, double reach, double wide, RandomSource random) {
+    /** The same in the violet of cursed energy: what a guard had kept ({@code energy/skills/StoredPulse}). */
+    static void ofAGuard(Vec3 place, Vec3 way, double reach, double wide, int seed) {
+        if (EffectSwitches.THORNS.isOn()) {
+            DrawnEffects.start(new BurstThrough(place, way, reach, wide, false, RandomSource.create(seed)), 0.0F);
+        }
+    }
+
+    private BurstThrough(Vec3 place, Vec3 way, double reach, double wide, boolean focus, RandomSource random) {
+        this.focus = focus;
         this.place = place;
         this.way = way;
         int count = FlyingPiece.asMany(PIECES);
@@ -58,10 +68,13 @@ final class BurstThrough implements DrawnEffect {
         if (seconds < WAVE_LASTS) {
             double age = seconds / WAVE_LASTS;
             double out = 1.0 - Math.pow(1.0 - age, 2.4);
-            brush.wave(EffectSheet.wave(FightingStyle.STEP_IN, true, (int) (age * EffectSheet.WAVE_PICTURES)), place.add(way.scale(0.2 + 0.5 * out)), way,
+            int picture = (int) (age * EffectSheet.WAVE_PICTURES);
+            brush.wave(focus ? EffectSheet.wave(FightingStyle.STEP_IN, true, picture) : EffectSheet.energyWave(picture), place.add(way.scale(0.2 + 0.5 * out)), way,
                 0.35 + 0.55 * out, 0.25 * (1.0 - 0.55 * age), 0.6);
         }
-        if (seconds < FLASH_LASTS) {
+        if (!focus) {
+            brush.energyRing(place.add(way.scale(0.2)), way, seconds / WAVE_LASTS, 0.25, 0.95, 0.20);
+        } else if (seconds < FLASH_LASTS) {
             double across = 1.1 + 0.6 * seconds / FLASH_LASTS;
             brush.picture(EffectSheet.hit(FightingStyle.DIVERGENT, true, (int) (seconds / FLASH_LASTS * EffectSheet.HIT_PICTURES)),
                 brush.nearer(place.add(way.scale(0.2)), 0.2), across, across, null, 0.0);
@@ -78,10 +91,10 @@ final class BurstThrough implements DrawnEffect {
             }
             Vec3 at = piece.flies().at(place, since, DRAG, 0.0);
             if (piece.fire()) {
-                brush.standing(EffectSheet.lick(false, (int) (age * EffectSheet.LICK_PICTURES)), at, 0.55 - 0.25 * age, piece.flies().speed());
+                brush.standing(EffectSheet.lick(!focus, (int) (age * EffectSheet.LICK_PICTURES)), at, 0.55 - 0.25 * age, piece.flies().speed());
             } else {
                 float turned = piece.flies().turn() + (float) since * 7.0F;
-                brush.block(at, 0.09 * (1.0 - 0.5 * age), new Quaternionf().rotationXYZ(turned, turned * 0.7F, piece.flies().turn()), EffectColors.FOCUS);
+                brush.block(at, 0.09 * (1.0 - 0.5 * age), new Quaternionf().rotationXYZ(turned, turned * 0.7F, piece.flies().turn()), focus ? EffectColors.FOCUS : EffectColors.CURSED_ENERGY);
             }
         }
         return goesOn;

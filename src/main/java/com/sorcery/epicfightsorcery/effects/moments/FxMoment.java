@@ -85,5 +85,15 @@ public enum FxMoment {
     /** He drives the first target before him for the length of the moment. */
     DRIVES_AHEAD,
     /** He has waited for a blow, and the first target has struck. The blow is 0 when his body takes it and 1 when it goes past him. */
-    WAS_READY
+    WAS_READY,
+    /** The guard has kept a part of the blow of the first target. */
+    BLOW_KEPT,
+    /** What the guard had kept bursts out ahead: the reach is how far, the end width how wide it is there. */
+    PULSE_BURSTS,
+    /** The first target has struck the guard and is slow from now on. */
+    IS_SLOWED,
+    /** A blow with energy closes round the first target and wears down what he holds against it. */
+    IS_CRUSHED,
+    /** His fist grows beyond his arm and meets the first target. */
+    FIST_GROWS
 }

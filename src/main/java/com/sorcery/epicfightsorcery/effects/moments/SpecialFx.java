@@ -322,6 +322,35 @@ public final class SpecialFx {
         aboutOthers(player, List.of(attacker), FxMoment.WAS_READY, Vec3.ZERO, goesPast ? 1 : 0, 0.0F, 0);
     }
 
+    /** Server. The guard of this player has kept a part of this one's blow. */
+    public static void blowKept(ServerPlayer player, Entity attacker) {
+        aboutAnother(player, attacker, FxMoment.BLOW_KEPT, 0);
+    }
+
+    /** Server. What the guard of this player had kept bursts out ahead. @param wide blocks across at the far end */
+    public static void pulseBursts(ServerPlayer player, float yaw, double reach, double wide) {
+        Vec3 way = Vec3.directionFromRotation(0.0F, yaw);
+        Vec3 chest = player.position().add(0.0, player.getBbHeight() * 0.62, 0.0).add(way.scale(0.5));
+        send(player, new SpecialFxPayload(FxMoment.PULSE_BURSTS, FxShape.NONE, player.getId(), Optional.empty(), 0, List.of(),
+            chest.x, chest.y, chest.z, (float) way.x, (float) way.y, (float) way.z, (float) reach, 1.0F, (float) wide, 0.0F, 0,
+            player.level().getGameTime(), player.getRandom().nextInt()));
+    }
+
+    /** Server. This one has struck the guard of this player and is slow from now on. */
+    public static void isSlowed(ServerPlayer player, Entity attacker) {
+        aboutAnother(player, attacker, FxMoment.IS_SLOWED, 0);
+    }
+
+    /** Server. A blow of this player wears down the guard and goes past the armor of this one. */
+    public static void isCrushed(ServerPlayer player, Entity target) {
+        aboutAnother(player, target, FxMoment.IS_CRUSHED, 0);
+    }
+
+    /** Server. The fist of this player grows and meets this one out of its reach. */
+    public static void fistGrows(ServerPlayer player, Entity target) {
+        aboutAnother(player, target, FxMoment.FIST_GROWS, 0);
+    }
+
     private static void aboutAnother(ServerPlayer player, Entity other, FxMoment moment, int ticks) {
         aboutOthers(player, List.of(other), moment, Vec3.ZERO, 0, 0.0F, ticks);
     }

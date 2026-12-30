@@ -1,0 +1,390 @@
+package com.sorcery.epicfightsorcery.gametest;
+
+import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.combat.rules.OncePerSwing;
+import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
+import com.sorcery.epicfightsorcery.core.data.FightingStyle;
+import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
+import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
+import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
+import com.sorcery.epicfightsorcery.energy.skills.PhantomReach;
+import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
+import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
+import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
+import com.sorcery.epicfightsorcery.registry.SorceryEffects;
+import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationPlayer;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.event.EpicFightEventHooks;
+import yesman.epicfight.api.event.types.entity.DealDamageEvent;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+
+/**
+ * The variations of the skills: another form in place of the skill as it is. Each test gives the player the variation as the test menu does, so that
+ * what it costs in the tree does not matter here ({@code SkillTreeGameTests} is about that).
+ */
+@GameTestHolder(EpicFightSorcery.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class VariationGameTests {
+    private VariationGameTests() {}
+
+    private static final float CLOSE = 0.01F;
+    private static final float BLOW = 3.0F;
+    /** As much as a whole suit of diamond. */
+    private static final double HEAVY_ARMOR = 20.0;
+    private static final int MORE_TICKS_THAN_ANY_CLIP = 80;
+
+    private static float energy(ServerPlayer player) {
+        return SorceryPlayers.get(player).getCursedEnergy();
+    }
+
+    private static float price(EnergySkill skill) {
+        return skill.price() * SorceryConfig.ceTuning().capacity();
+    }
+
+    /** A fighter with a full bar who tries this variation and holds the skill key. */
+    private static ServerPlayerPatch tries(GameTestHelper helper, TestSwitch variation) {
+        ServerPlayerPatch patch = DefenseGameTests.fighter(helper, "sorcery_variations", FightingStyle.values()[0]);
+        ServerPlayer player = patch.getOriginal();
+        SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        player.removeData(SorceryAttachments.STORED_PULSE);
+        if (!variation.isOn(player)) {
+            helper.assertTrue(variation.flip(player), "the switch did not give him " + variation.shownName());
+        }
+        SkillKey.setHeld(player, true);
+        return patch;
+    }
+
+    private static void leave(ServerPlayerPatch patch, TestSwitch variation) {
+        ServerPlayer player = patch.getOriginal();
+        SkillKey.setHeld(player, false);
+        if (variation.isOn(player)) {
+            variation.flip(player);
+        }
+        DefenseGameTests.leave(patch);
+    }
+
+    private static Mob withoutArmor(Mob mob) {
+        mob.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        return mob;
+    }
+
+    /** What a tough zombie has lost. Takes it out of the world. */
+    private static float lostBy(Mob mob) {
+        mob.discard();
+        return mob.getMaxHealth() - mob.getHealth();
+    }
+
+    private static void struck(ServerPlayerPatch patch, Mob by) {
+        patch.tryHurt(patch.getOriginal().damageSources().mobAttack(by), BLOW);
+    }
+
+    // =====================================================================
+    // Stored pulse
+    // =====================================================================
+
+    /**
+     * Two blows at the guard hurt nobody and are kept, each for the price. As the guard comes down both burst out at once at whoever stands ahead,
+     * not at whoever stands behind.
+     */
+    @GameTest(template = "empty")
+    public static void theGuardKeepsTheBlowsAndGivesThemBackAsItComesDown(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.STORED_PULSE);
+        ServerPlayer player = patch.getOriginal();
+        Mob ahead = withoutArmor(DefenseGameTests.toughZombie(helper, 1.2));
+        Mob behind = withoutArmor(DefenseGameTests.toughZombie(helper, -1.5));
+        DefenseGameTests.raiseGuardForAPlainBlock(helper, patch);
+        DefenseGameTests.staminaPaysForBlocks(player);
+        float before = energy(player);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        struck(patch, ahead);
+        boolean drawn = DefenseGameTests.wasShown(FxMoment.BLOW_KEPT, shownBefore);
+        struck(patch, ahead);
+        StoredPulse.look(player);
+        float held = StoredPulse.held(player);
+        float paid = before - energy(player);
+        boolean hurtNobody = ahead.getHealth() == ahead.getMaxHealth();
+
+        shownBefore = SpecialFx.lastSent();
+        patch.resetHolding();
+        StoredPulse.look(player);
+        boolean burst = DefenseGameTests.wasShown(FxMoment.PULSE_BURSTS, shownBefore);
+        float left = StoredPulse.held(player);
+        float aheadLost = lostBy(ahead);
+        float behindLost = lostBy(behind);
+        leave(patch, TestSwitch.STORED_PULSE);
+
+        float meant = 2.0F * BLOW * SorceryConfig.ENERGY_SKILLS.storedPulseShare.get().floatValue();
+        helper.assertTrue(drawn && hurtNobody && Math.abs(held - meant) < CLOSE && Math.abs(paid - 2.0F * price(EnergySkill.STORED_PULSE)) < CLOSE,
+            "with the guard up: shown " + drawn + ", nobody hurt " + hurtNobody + ", it holds " + held + " of " + meant + ", paid " + paid);
+        helper.assertTrue(burst && left == 0.0F && Math.abs(aheadLost - meant) < CLOSE && behindLost == 0.0F,
+            "as it came down: shown " + burst + ", still held " + left + ", the one ahead lost " + aheadLost + " of " + meant + ", the one behind " + behindLost);
+        helper.succeed();
+    }
+
+    /** A stun takes what the guard held, and nobody is hurt by it. */
+    @GameTest(template = "empty")
+    public static void whoIsStunnedInTheGuardLosesTheStoredPulse(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.STORED_PULSE);
+        ServerPlayer player = patch.getOriginal();
+        Mob zombie = withoutArmor(DefenseGameTests.toughZombie(helper, 1.2));
+        DefenseGameTests.raiseGuardForAPlainBlock(helper, patch);
+        struck(patch, zombie);
+        boolean held = StoredPulse.held(player) > 0.0F;
+        patch.playAnimationInstantly(Animations.BIPED_HIT_LONG);
+        patch.preTick();
+        boolean stunned = patch.getEntityState().hurt();
+        StoredPulse.look(player);
+        float left = StoredPulse.held(player);
+        float lost = lostBy(zombie);
+        leave(patch, TestSwitch.STORED_PULSE);
+        helper.assertTrue(held && stunned && left == 0.0F && lost == 0.0F,
+            "it held something " + held + ", he was stunned " + stunned + ", it holds " + left + " after it, the zombie lost " + lost);
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Shock slow
+    // =====================================================================
+
+    /** Whoever strikes the guard is not hurt. He walks slower, and he strikes slower although a zombie has no attack speed of its own. */
+    @GameTest(template = "empty")
+    public static void whoStrikesTheGuardIsSlowed(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.SHOCK_SLOW);
+        ServerPlayer player = patch.getOriginal();
+        Mob zombie = DefenseGameTests.toughZombie(helper, 1.2);
+        LivingEntityPatch<?> his = EpicFightCapabilities.getEntityPatch(zombie, LivingEntityPatch.class);
+        DefenseGameTests.raiseGuardForAPlainBlock(helper, patch);
+        DefenseGameTests.staminaPaysForBlocks(player);
+        double walked = zombie.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        float strikes = his.getAttackSpeed(InteractionHand.MAIN_HAND);
+        float before = energy(player);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        struck(patch, zombie);
+        boolean shown = DefenseGameTests.wasShown(FxMoment.IS_SLOWED, shownBefore);
+        float paid = before - energy(player);
+        double walks = zombie.getAttributeValue(Attributes.MOVEMENT_SPEED) / walked;
+        double strikesNow = his.getAttackSpeed(InteractionHand.MAIN_HAND) / strikes;
+        zombie.removeEffect(SorceryEffects.SHOCK_SLOW);
+        double after = his.getAttackSpeed(InteractionHand.MAIN_HAND) / strikes;
+        float lost = lostBy(zombie);
+        leave(patch, TestSwitch.SHOCK_SLOW);
+        double meant = 1.0 - SorceryConfig.ENERGY_SKILLS.shockSlowShare.get();
+        helper.assertTrue(shown && lost == 0.0F && Math.abs(paid - price(EnergySkill.SHOCK_SLOW)) < CLOSE
+                && Math.abs(walks - meant) < CLOSE && Math.abs(strikesNow - meant) < CLOSE && Math.abs(after - 1.0) < CLOSE,
+            "shown " + shown + ", the zombie lost " + lost + ", paid " + paid + ", he walks at " + walks + " and strikes at " + strikesNow
+                + " of " + meant + ", without the mark at " + after);
+        helper.succeed();
+    }
+
+    // =====================================================================
+    // Crushing touch
+    // =====================================================================
+
+    /** The blow goes past a part of the armor, for one price in a swing. The one beside is not scratched, as he would be by the Pierce. */
+    @GameTest(template = "empty")
+    public static void aCrushingBlowGoesPastArmor(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.CRUSHING_TOUCH);
+        ServerPlayer player = patch.getOriginal();
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.values()[0]).combo().get(0);
+        SkillKey.setHeld(player, false);
+        TestSwitch.CRUSHING_TOUCH.flip(player);
+        TestSwitch.PIERCE.flip(player);
+        float bare = lostInArmor(helper, patch, hit, 0.0);
+        float plain = lostInArmor(helper, patch, hit, HEAVY_ARMOR);
+        TestSwitch.PIERCE.flip(player);
+        TestSwitch.CRUSHING_TOUCH.flip(player);
+        SkillKey.setHeld(player, true);
+        float givenBack = givenBackForEachHealth(helper, patch, hit);
+        float before = energy(player);
+        float crushed = lostInArmor(helper, patch, hit, HEAVY_ARMOR);
+        float paid = before - energy(player) + crushed * givenBack;
+        leave(patch, TestSwitch.CRUSHING_TOUCH);
+        double share = SorceryConfig.ENERGY_SKILLS.crushingTouchArmorIgnored.get();
+        helper.assertTrue(bare > plain + 0.1F && Math.abs(crushed - (plain + (bare - plain) * share)) < 0.03F,
+            "without armor a blow took " + bare + ", in heavy armor " + plain + ", a crushing one in heavy armor " + crushed);
+        helper.assertTrue(Math.abs(paid - price(EnergySkill.CRUSHING_TOUCH)) < CLOSE, "the crushing blow cost " + paid);
+        helper.succeed();
+    }
+
+    /** How much energy a point of damage gives back to whoever strikes: what a test has to add to know the price that was paid. */
+    private static float givenBackForEachHealth(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        ServerPlayer player = patch.getOriginal();
+        boolean held = SkillKey.isOn(player);
+        SkillKey.setHeld(player, false);
+        SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity() / 2.0F);
+        float before = energy(player);
+        Mob zombie = DefenseGameTests.toughZombie(helper, 1.0);
+        swing(patch, hit);
+        float given = (energy(player) - before) / lostBy(zombie);
+        SkillKey.setHeld(player, held);
+        SorceryPlayers.get(player).setCursedEnergy(SorceryConfig.ceTuning().capacity());
+        return given;
+    }
+
+    private static float lostInArmor(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit, double armor) {
+        Mob zombie = DefenseGameTests.toughZombie(helper, 1.0);
+        zombie.getAttribute(Attributes.ARMOR).setBaseValue(armor);
+        swing(patch, hit);
+        return lostBy(zombie);
+    }
+
+    /** The guard of another player loses more of its stamina to the blow. */
+    @GameTest(template = "empty")
+    public static void aCrushingBlowWearsAGuardDown(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.CRUSHING_TOUCH);
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.values()[0]).combo().get(0);
+        SkillKey.setHeld(patch.getOriginal(), false);
+        StartedSkills.forget(patch.getOriginal());
+        float plain = staminaOfAGuard(helper, patch, hit);
+        SkillKey.setHeld(patch.getOriginal(), true);
+        float crushed = staminaOfAGuard(helper, patch, hit);
+        leave(patch, TestSwitch.CRUSHING_TOUCH);
+        double times = SorceryConfig.ENERGY_SKILLS.crushingTouchGuardTimes.get();
+        helper.assertTrue(plain > 0.0F && Math.abs(crushed - plain * times) < 0.05F,
+            "a plain blow cost the guard " + plain + ", a crushing one " + crushed + " and not " + times + " times as much");
+        helper.succeed();
+    }
+
+    private static float staminaOfAGuard(GameTestHelper helper, ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        ServerPlayerPatch other = DefenseGameTests.fighter(helper, "sorcery_guards_himself", FightingStyle.values()[0]);
+        ServerPlayer guarding = other.getOriginal();
+        DefenseGameTests.raiseGuardForAPlainBlock(helper, other);
+        DefenseGameTests.staminaPaysForBlocks(guarding);
+        Vec3 place = SpecialMoveGameTests.FIELD.add(0.0, 0.0, 1.0);
+        guarding.moveTo(place.x, place.y, place.z, 180.0F, 0.0F);
+        guarding.setYBodyRot(180.0F);
+        // Epic Fight asks the head which way a guard looks.
+        guarding.setYHeadRot(180.0F);
+        Vec3 field = SpecialMoveGameTests.FIELD;
+        patch.getOriginal().moveTo(field.x, field.y, field.z, 0.0F, 0.0F);
+        float before = other.getStamina();
+        var blow = patch.getDamageSource(hit, InteractionHand.MAIN_HAND);
+        patch.playAnimationInstantly(hit);
+        OncePerSwing.swingOver(patch.getOriginal());
+        StartedSkills.look(patch.getOriginal());
+        // A stand-in is proof against everything a world does to him, so what Epic Fight asks before a blow is asked here.
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_INCOME.postWithListener(new DealDamageEvent.Income(patch, guarding, blow, BLOW), patch.getEventListener());
+        other.tryHurt(blow, BLOW);
+        float paid = before - other.getStamina();
+        DefenseGameTests.leave(other);
+        return paid;
+    }
+
+    // =====================================================================
+    // Phantom reach
+    // =====================================================================
+
+    /** Only the nearest enemy straight ahead counts, and only when the fist would not get to him and the energy does. */
+    @GameTest(template = "empty")
+    public static void theFistOfEnergyLooksStraightAhead(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.PHANTOM_REACH);
+        ServerPlayer player = patch.getOriginal();
+        boolean[] seen = new boolean[4];
+        double[][] places = {{0.0, 3.5}, {0.0, 1.5}, {0.0, 5.5}, {1.5, 3.5}};
+        for (int which = 0; which < places.length; which++) {
+            Mob husk = SpecialMoveGameTests.put(helper, EntityType.HUSK, places[which][1]);
+            husk.setPos(husk.position().add(places[which][0], 0.0, 0.0));
+            seen[which] = PhantomReach.ahead(player, 0.0F).filter(met -> met == husk).isPresent();
+            husk.discard();
+        }
+        Mob near = SpecialMoveGameTests.put(helper, EntityType.HUSK, 1.5);
+        Mob far = SpecialMoveGameTests.put(helper, EntityType.HUSK, 3.5);
+        boolean pastSomebody = PhantomReach.ahead(player, 0.0F).isPresent();
+        near.discard();
+        far.discard();
+        leave(patch, TestSwitch.PHANTOM_REACH);
+        helper.assertTrue(seen[0] && !seen[1] && !seen[2] && !seen[3] && !pastSomebody,
+            "met out of reach of the fist " + seen[0] + ", within it " + seen[1] + ", too far away " + seen[2] + ", aside " + seen[3] + ", past somebody near " + pastSomebody);
+        helper.succeed();
+    }
+
+    /** A blow into the air meets the enemy three blocks ahead, once and for one price. Without the skill key it meets nobody. */
+    @GameTest(template = "empty")
+    public static void aBlowIntoTheAirMeetsTheEnemyAhead(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.PHANTOM_REACH);
+        ServerPlayer player = patch.getOriginal();
+        AnimationAccessor<? extends AttackAnimation> hit = SorceryStyleHits.of(FightingStyle.values()[0]).combo().get(0);
+        float givenBack = givenBackForEachHealth(helper, patch, hit);
+        float before = energy(player);
+        Mob zombie = DefenseGameTests.toughZombie(helper, 3.5);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        swing(patch, hit);
+        SpecialFxPayload shown = SpecialFx.lastSent();
+        float lost = lostBy(zombie);
+        float paid = before - energy(player) + lost * givenBack;
+
+        SkillKey.setHeld(player, false);
+        Mob another = DefenseGameTests.toughZombie(helper, 3.5);
+        swing(patch, hit);
+        float lostWithoutTheKey = lostBy(another);
+        leave(patch, TestSwitch.PHANTOM_REACH);
+        helper.assertTrue(lost > 0.0F && shown != shownBefore && Math.abs(paid - price(EnergySkill.PHANTOM_REACH)) < CLOSE && lostWithoutTheKey == 0.0F,
+            "the zombie lost " + lost + " for " + paid + ", something was shown " + (shown != shownBefore) + "; without the key it lost " + lostWithoutTheKey);
+        helper.succeed();
+    }
+
+    /** No ordinary hit of a style meets by itself whom the energy would reach for: nobody pays for what his fist does anyway. */
+    @GameTest(template = "empty")
+    public static void theFistReachesNoFartherThanTheEnergyBegins(GameTestHelper helper) {
+        ServerPlayerPatch patch = tries(helper, TestSwitch.PHANTOM_REACH);
+        SkillKey.setHeld(patch.getOriginal(), false);
+        List<String> reaches = new ArrayList<>();
+        double longest = 0.0;
+        for (FightingStyle style : FightingStyle.values()) {
+            for (AnimationAccessor<? extends AttackAnimation> hit : SorceryStyleHits.of(style).inEpicFightsOrder()) {
+                double farthest = 0.0;
+                for (double gap = 3.0; gap > 0.3 && farthest == 0.0; gap -= 0.1) {
+                    Mob zombie = DefenseGameTests.toughZombie(helper, gap + 0.6);
+                    swing(patch, hit);
+                    if (lostBy(zombie) > 0.0F) {
+                        farthest = gap;
+                    }
+                }
+                reaches.add(hit.registryName().getPath() + " " + Math.round(farthest * 10.0) / 10.0);
+                longest = Math.max(longest, farthest);
+            }
+        }
+        leave(patch, TestSwitch.PHANTOM_REACH);
+        helper.assertTrue(longest > 0.5 && longest <= PhantomReach.FIST_REACHES + 0.001, "blocks between the bodies: " + reaches);
+        helper.succeed();
+    }
+
+    /** Plays a hit from start to end at whoever stands there. No stand-in is moved by his clip. */
+    private static void swing(ServerPlayerPatch patch, AnimationAccessor<? extends AttackAnimation> hit) {
+        ServerPlayer player = patch.getOriginal();
+        Vec3 field = SpecialMoveGameTests.FIELD;
+        player.moveTo(field.x, field.y, field.z, 0.0F, 0.0F);
+        OncePerSwing.swingOver(player);
+        StartedSkills.forget(player);
+        // Epic Fight remembers where the player was a tick ago and looks for targets along the way from there.
+        patch.preTick();
+        AnimationPlayer playing = patch.getServerAnimator().animationPlayer;
+        patch.playAnimationInstantly(hit);
+        for (int tick = 0; tick < MORE_TICKS_THAN_ANY_CLIP && hit.registryName().equals(playing.getRealAnimation().registryName()); tick++) {
+            patch.preTick();
+            // The world's clock stands still inside a test.
+            OncePerSwing.aTickPasses(player);
+        }
+    }
+}

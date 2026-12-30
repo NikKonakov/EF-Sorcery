@@ -10,6 +10,7 @@ import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
 import com.sorcery.epicfightsorcery.progress.tree.network.ConfirmTreePayload;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -144,9 +145,8 @@ public final class SkillTreeChanges {
         decided.addAll(change.removed());
         decided.addAll(change.added());
         decided.stream().map(EnergySkill::of).flatMap(Optional::stream).forEach(skill -> SkillTrials.forget(player, skill));
-        if (before.has(SkillVariation.REDIRECT) != wanted.has(SkillVariation.REDIRECT)) {
-            SkillTrials.forget(player, EnergySkill.REDIRECT);
-        }
+        Arrays.stream(SkillVariation.values()).filter(variation -> before.has(variation) != wanted.has(variation))
+            .map(EnergySkill::of).flatMap(Optional::stream).forEach(skill -> SkillTrials.forget(player, skill));
         return answer;
     }
 }

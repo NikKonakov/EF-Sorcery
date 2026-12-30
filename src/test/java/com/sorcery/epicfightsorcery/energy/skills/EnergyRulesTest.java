@@ -92,6 +92,25 @@ class EnergyRulesTest {
     }
 
     @Test
+    void aGuardKeepsAShareOfEveryBlowUpToItsMost() {
+        assertEquals(2.0F, EnergyRules.stored(0.0F, 4.0F, 0.5F, false, 2.0F, 8.0F), CLOSE);
+        assertEquals(5.0F, EnergyRules.stored(3.0F, 4.0F, 0.5F, false, 2.0F, 8.0F), CLOSE);
+        assertEquals(7.0F, EnergyRules.stored(3.0F, 4.0F, 0.5F, true, 2.0F, 8.0F), CLOSE);
+        assertEquals(8.0F, EnergyRules.stored(7.0F, 4.0F, 0.5F, false, 2.0F, 8.0F), CLOSE);
+        assertEquals(7.0F, EnergyRules.stored(7.0F, 4.0F, 0.5F, false, 2.0F, 5.0F), CLOSE, "a most made smaller takes nothing away");
+        assertEquals(3.0F, EnergyRules.stored(3.0F, Float.NaN, 0.5F, false, 2.0F, 8.0F), CLOSE);
+    }
+
+    @Test
+    void aLaneIsStraightAheadAndAsWideAsTheBodyItMeets() {
+        assertTrue(EnergyRules.isInLane(0.0, 3.0, 0.0, 1.0, 0.4, 0.6));
+        assertTrue(EnergyRules.isInLane(0.7, 3.0, 0.0, 1.0, 0.4, 0.6));
+        assertFalse(EnergyRules.isInLane(0.71, 3.0, 0.0, 1.0, 0.4, 0.6));
+        assertTrue(EnergyRules.isInLane(1.2, 3.0, 0.0, 1.0, 0.4, 1.9), "a wide body is met from further aside");
+        assertFalse(EnergyRules.isInLane(0.0, -3.0, 0.0, 1.0, 0.4, 0.6), "nobody behind him");
+    }
+
+    @Test
     void whoStandsBesideTheAttackerIsCountedBodyToBody() {
         // Two zombies, 0.6 wide: two blocks between the bodies are 2.6 from middle to middle.
         assertTrue(EnergyRules.isBeside(2.6, 2.0, 0.6, 0.6));

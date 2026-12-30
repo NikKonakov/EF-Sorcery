@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import com.sorcery.epicfightsorcery.energy.skills.CursedRun;
 import com.sorcery.epicfightsorcery.energy.skills.EnergyPanel;
+import com.sorcery.epicfightsorcery.energy.skills.CrushingTouch;
 import com.sorcery.epicfightsorcery.energy.skills.Pierce;
 import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
@@ -27,6 +28,7 @@ import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
 import com.sorcery.epicfightsorcery.energy.skills.Rubble;
 import com.sorcery.epicfightsorcery.energy.skills.SkillTrials;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
+import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
 import com.sorcery.epicfightsorcery.energy.skills.Thorns;
 import com.sorcery.epicfightsorcery.progress.tree.SkillTreeChanges;
 import net.neoforged.neoforge.common.NeoForge;
@@ -71,8 +73,10 @@ final class SorceryFightSetup {
         // The skills of cursed energy. The Outburst, the cursed dash and breaking free have no event of their own:
         // the Zone, the dash and the dodge key ask them.
         Thorns.register();
+        StoredPulse.register();
         Ricochet.register();
         Pierce.register();
+        CrushingTouch.register();
         CursedRun.register();
         StartedSkills.register();
         CursedJump.register();

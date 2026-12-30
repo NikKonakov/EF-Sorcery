@@ -12,6 +12,9 @@ Where Epic Fight 21.17.3 or Minecraft behaves in a way its names do not suggest,
 ## Damage and hits
 
 - Change damage with `attachDamageModifier(...)`. `setModifiedDamage` on damage events is never read back.
+- What `attachDamageModifier(...)` adds goes past armor: Epic Fight works it out in `LivingDamageEvent.Pre`, after the armor. Of a bare-hand blow only the one point of the plain fist meets armor, so `attachArmorNegationModifier` does little there. It counts in hundredths: 50 = half.
+- A mob of the game has no `ATTACK_SPEED`. `LivingEntityPatch.getAttackSpeed` gives 1 for it and posts no event, so a slower blow needs `mixin/LivingEntityPatchMixin` (`energy/skills/ShockSlow`).
+- A client is never told the effects of other bodies, only the modifiers of their values. What it draws or plays by asks those (`combat/rules/AttributeMark.leftOf`).
 - `EpicFightEventHooks.Entity` hooks run on the server. The damage hooks fire for Epic Fight attacks and also for a player's arrows and tridents, because Epic Fight wraps those in its own damage class; ask `combat/rules/MeleeHits` whether it was a blow.
 - Epic Fight runs the attacker's base-damage hook (`MODIFY_ATTACK_DAMAGE`) for every damage a patched entity causes, not only for attacks (`VanillaEntityEventHooks.onCalculateDamagePre`). Damage the mod deals in a player's name with `target.hurt(...)` passes through Epic Fight's passive skills, and through any listener of the mod there.
 - `MODIFY_ATTACK_DAMAGE` does not say which damage it is asked about, so a bonus put there also reaches thorns, a thrown trident and lit TNT. Ask `combat/rules/MeleeHits` whose blow it was; a new rule about a player's hit asks that class and has no test of its own. A bonus that is added (`Reinforcement`) stands in NeoForge's `LivingDamageEvent.Pre` with priority HIGH, before Epic Fight works its own damage out there, so that skills like Berserker multiply it too; added in `DELIVER_DAMAGE_PRE` it would come after them. A multiplier may stand in either place (`FightingStyleEffects.beforeHitDealt`).
@@ -79,5 +82,6 @@ Where Epic Fight 21.17.3 or Minecraft behaves in a way its names do not suggest,
 
 ## Testing
 
+- Epic Fight's guard asks the head which way it looks (`getViewVector`). A test that turns a guarding player sets `setYHeadRot` too, or the blow comes from behind.
 - A GameTest with NeoForge's "fake player" (`TestPlayers.standIn`) never ticks that player, cannot hurt them and never adds them to a level: it proves a rule and not that the mod listens to the right event. For a real hit, login, respawn, tick or packet use `TestPlayers.join`, as `gametest/RealEventGameTests` does.
 - To test a move on a target that stands still, use `/sorcery dummy`; for a throw or a fall `/sorcery dummy flying`, for everything that answers an arrow `/sorcery dummy shooter`. Do not give a test target knockback resistance: Epic Fight shortens a hit's stun by that attribute.

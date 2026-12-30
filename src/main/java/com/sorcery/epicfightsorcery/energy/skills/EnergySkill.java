@@ -57,7 +57,15 @@ public enum EnergySkill {
     /** In the air the jump key pushes him off the air once more ({@link AirPushes}). The price is for one push. */
     AIR_PUSHES("Air pushes", SkillNode.AIR_PUSHES, SorceryConfig.ENERGY_SKILLS.airPushesOn, SorceryConfig.ENERGY_SKILLS.airPushPrice),
     /** The charged jump takes him to an enemy who stands higher, with a blow ({@link JumpAtEnemy}). The jump is what he pays for: this is its price. */
-    JUMP_AT_ENEMY("Jump at an enemy", SkillNode.JUMP_AT_ENEMY, SorceryConfig.ENERGY_SKILLS.jumpAtEnemyOn, SorceryConfig.ENERGY_SKILLS.cursedJumpPrice);
+    JUMP_AT_ENEMY("Jump at an enemy", SkillNode.JUMP_AT_ENEMY, SorceryConfig.ENERGY_SKILLS.jumpAtEnemyOn, SorceryConfig.ENERGY_SKILLS.cursedJumpPrice),
+    /** A variation of the Thorns: the guard keeps a part of every blow, and all of it bursts out as it comes down ({@link StoredPulse}). The price is for one blow. */
+    STORED_PULSE("Stored pulse", SkillVariation.STORED_PULSE, SorceryConfig.ENERGY_SKILLS.storedPulseOn, SorceryConfig.ENERGY_SKILLS.storedPulsePrice),
+    /** A variation of the Thorns: whoever strikes the guard is slow for a while and not hurt ({@link ShockSlow}). The price is for one blow. */
+    SHOCK_SLOW("Shock slow", SkillVariation.SHOCK_SLOW, SorceryConfig.ENERGY_SKILLS.shockSlowOn, SorceryConfig.ENERGY_SKILLS.shockSlowPrice),
+    /** A variation of the Pierce: the blow wears down the guard of the one it hits and goes past a part of his armor ({@link CrushingTouch}). */
+    CRUSHING_TOUCH("Crushing touch", SkillVariation.CRUSHING_TOUCH, SorceryConfig.ENERGY_SKILLS.crushingTouchOn, SorceryConfig.ENERGY_SKILLS.crushingTouchPrice),
+    /** A variation of the Pierce: a blow that would meet nobody meets the enemy straight ahead ({@link PhantomReach}). */
+    PHANTOM_REACH("Phantom reach", SkillVariation.PHANTOM_REACH, SorceryConfig.ENERGY_SKILLS.phantomReachOn, SorceryConfig.ENERGY_SKILLS.phantomReachPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -65,33 +73,46 @@ public enum EnergySkill {
     /** What a player has to have in his skill tree for it. */
     private final Predicate<SkillTree> chosen;
     private final Optional<SkillNode> node;
+    private final Optional<SkillVariation> variation;
 
     /** A skill that is free for every Sorcerer. */
     EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
-        this(shownName, on, price, tree -> true, Optional.empty());
+        this(shownName, on, price, tree -> true, Optional.empty(), Optional.empty());
     }
 
     /** A skill that costs a point of the skill tree. */
     EnergySkill(String shownName, SkillNode node, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
-        this(shownName, on, price, tree -> tree.has(node), Optional.of(node));
+        this(shownName, on, price, tree -> tree.has(node), Optional.of(node), Optional.empty());
     }
 
     /** Another way a skill of the tree can work. */
     EnergySkill(String shownName, SkillVariation variation, ModConfigSpec.BooleanValue on, DoubleSupplier price) {
-        this(shownName, on, price, tree -> tree.has(variation), Optional.empty());
+        this(shownName, on, price, tree -> tree.has(variation), Optional.empty(), Optional.of(variation));
     }
 
-    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price, Predicate<SkillTree> chosen, Optional<SkillNode> node) {
+    EnergySkill(String shownName, ModConfigSpec.BooleanValue on, DoubleSupplier price, Predicate<SkillTree> chosen, Optional<SkillNode> node,
+        Optional<SkillVariation> variation) {
         this.shownName = shownName;
         this.on = on;
         this.price = price;
         this.chosen = chosen;
         this.node = node;
+        this.variation = variation;
     }
 
     /** The skill this node of the tree opens; empty for one that has no code yet. */
     public static Optional<EnergySkill> of(SkillNode node) {
         return Arrays.stream(values()).filter(skill -> skill.node.filter(node::equals).isPresent()).findFirst();
+    }
+
+    /** Is it chosen on its skill and not by a node of its own? */
+    public boolean isVariation() {
+        return this.variation.isPresent();
+    }
+
+    /** The same for a variation of one. */
+    public static Optional<EnergySkill> of(SkillVariation variation) {
+        return Arrays.stream(values()).filter(skill -> skill.variation.filter(variation::equals).isPresent()).findFirst();
     }
 
     /** Both sides, while a world is running. Has this server the skill of the node at all? For the rules of the tree. */
@@ -101,7 +122,7 @@ public enum EnergySkill {
 
     /** The same for a variation. */
     public static boolean isInUse(SkillVariation variation) {
-        return variation == SkillVariation.REDIRECT && REDIRECT.on.get();
+        return of(variation).filter(skill -> skill.on.get()).isPresent();
     }
 
     /** The end of its keys in the lang file: the book names it and says what sets it off ({@code client/book/EnergyView}). */
@@ -116,7 +137,10 @@ public enum EnergySkill {
 
     /** Does it only change another skill, whose line in the book is enough for both? */
     public boolean isPartOfAnother() {
-        return this == RUBBLE_CHUNK || this == JUMP_AT_ENEMY;
+        return switch (this) {
+            case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH -> true;
+            default -> false;
+        };
     }
 
     /** As a tester reads it in the fight log and on the test panel. */

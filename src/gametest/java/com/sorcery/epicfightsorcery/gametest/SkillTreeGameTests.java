@@ -129,7 +129,7 @@ public final class SkillTreeGameTests {
         expect(wrong, "the switch", true, TestSwitch.WHOLE_TREE.flip(player));
         for (EnergySkill skill : EnergySkill.values()) {
             // A variation is chosen on its skill.
-            expect(wrong, skill.shownName(), skill != EnergySkill.REDIRECT, skill.has(player));
+            expect(wrong, skill.shownName(), !skill.isVariation(), skill.has(player));
         }
         expect(wrong, "the switch again", false, TestSwitch.WHOLE_TREE.flip(player));
         expect(wrong, "the tree", SkillTree.EMPTY, SorceryPlayers.get(player).getSkillTree());

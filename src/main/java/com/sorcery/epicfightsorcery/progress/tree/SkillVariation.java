@@ -11,8 +11,8 @@ import java.util.Optional;
  * The id is what a save holds, so a constant is never renamed.
  */
 public enum SkillVariation {
-    CRUSHING_TOUCH(SkillNode.PIERCE),
-    PHANTOM_REACH(SkillNode.PIERCE),
+    CRUSHING_TOUCH(SkillNode.PIERCE, true),
+    PHANTOM_REACH(SkillNode.PIERCE, true),
     SNAP_BOLT(SkillNode.CURSED_BOLT),
     BINDING_CHAINS(SkillNode.CURSED_BOLT),
     TETHER_PULL(SkillNode.CURSED_BOLT),
@@ -20,13 +20,12 @@ public enum SkillVariation {
     RAISED_SLAB(SkillNode.RUBBLE),
     PHANTOM_WALL(SkillNode.REBOUND),
     WALL_CRUSH(SkillNode.REBOUND),
-    STORED_PULSE(SkillNode.THORNS),
-    SHOCK_SLOW(SkillNode.THORNS),
+    STORED_PULSE(SkillNode.THORNS, true),
+    SHOCK_SLOW(SkillNode.THORNS, true),
     BLAST_ESCAPE(SkillNode.BREAK_FREE),
     PHANTOM_SLIP(SkillNode.BREAK_FREE),
     ARROW_CATCH(SkillNode.RICOCHET),
     SCATTER(SkillNode.RICOCHET),
-    /** The only one with code so far: {@code energy/skills/Redirect}. */
     REDIRECT(SkillNode.RICOCHET, true),
     IMPLOSION(SkillNode.OUTBURST),
     INSTANT_PULSE(SkillNode.OUTBURST),

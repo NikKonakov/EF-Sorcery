@@ -2,6 +2,7 @@ package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
 import com.sorcery.epicfightsorcery.combat.flash.FlashMark;
+import com.sorcery.epicfightsorcery.energy.skills.ShockSlow;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffect;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -15,4 +16,7 @@ public final class SorceryEffects {
 
     /** {@code epicfight_sorcery:black_flash_mark}: whoever a Black Flash has met is slower and weaker for a while. */
     public static final DeferredHolder<MobEffect, FlashMark> BLACK_FLASH_MARK = REGISTRY.register("black_flash_mark", FlashMark::new);
+
+    /** {@code epicfight_sorcery:shock_slow}: whoever struck a guard with the Shock slow walks and strikes slower for a while. */
+    public static final DeferredHolder<MobEffect, ShockSlow> SHOCK_SLOW = REGISTRY.register("shock_slow", ShockSlow::new);
 }

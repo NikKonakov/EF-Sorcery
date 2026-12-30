@@ -223,6 +223,10 @@ public final class SorceryAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<HoldRules>> HOLD_RULES =
         REGISTRY.register("hold_rules", () -> AttachmentType.builder(() -> new HoldRules()).build());
 
+    /** {@code epicfight_sorcery:stored_pulse}: on the server, what the player's guard has kept of the blows it stopped, in points of health ({@code energy/skills/StoredPulse}). Unsaved. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Float>> STORED_PULSE =
+        REGISTRY.register("stored_pulse", () -> AttachmentType.builder(() -> 0.0F).build());
+
     /** {@code epicfight_sorcery:held_still}: on the server, on somebody Epic Fight does not animate: ticks he is still held ({@code combat/rules/HeldStill}). Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> HELD_STILL =
         REGISTRY.register("held_still", () -> AttachmentType.builder(() -> 0).build());
