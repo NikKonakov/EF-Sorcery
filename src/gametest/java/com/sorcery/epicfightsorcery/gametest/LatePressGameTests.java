@@ -1,7 +1,6 @@
 package com.sorcery.epicfightsorcery.gametest;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
-import com.sorcery.epicfightsorcery.combat.divergent.DivergentFistRules;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.LatePress;
 import com.sorcery.epicfightsorcery.combat.special.LeapsGoOn;

@@ -172,7 +172,7 @@ public record SpecialCard(SpecialMove move, FightingStyle style, Set<Situation> 
                 .cover(Form.ORDINARY, SpecialHit.RETURN_STRAIGHT, Untouchable.withSomebodyThereFrom(0.0F)).turnsWithFocus(2).done();
             // Not after the last hit: whoever that one has kicked away is out of reach.
             case BACK_KICK -> base(move).effort(Effort.LIGHT).toASide(Opening.COMBO).focus(Focus.WITH_A_FOLLOW_UP).turnsWithFocus(2).done();
-            case GUARD_CRASH -> base(move).effort(Effort.MEDIUM).forearms(0.40F, 1.85F).done();
+            case GUARD_CRASH -> base(move).effort(Effort.HEAVY).forearms(0.40F, 1.85F).done();
 
             // The Brawler. A slow blow in the middle of a series breaks the series, so Final Blow is for neutral only.
             case FINAL_BLOW -> brawler(move).effort(Effort.ULTIMATE).from(Situation.STANDING).onlyNeutral().armored().turnsWithFocus(4).done();
@@ -255,11 +255,6 @@ public record SpecialCard(SpecialMove move, FightingStyle style, Set<Situation> 
     // =====================================================================
     // What is read out of it
     // =====================================================================
-
-    /** What it is in a series after this hit. With no hit in question: after any hit. */
-    public Part partAfter(Opening hit, boolean withFocus) {
-        return onlyNeutral ? Part.NEUTRAL_ONLY : extendsAfter(hit, withFocus) ? Part.EXTENDER : Part.ENDER;
-    }
 
     /** Its kind in one word: an extender is one that can extend the series at all. */
     public Part part() {

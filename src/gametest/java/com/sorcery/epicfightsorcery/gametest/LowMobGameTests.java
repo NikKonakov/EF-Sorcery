@@ -10,7 +10,6 @@ import com.sorcery.epicfightsorcery.combat.divergent.DivergentFist;
 import com.sorcery.epicfightsorcery.combat.special.ChaseState;
 import com.sorcery.epicfightsorcery.combat.special.PutAside;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCast;
-import com.sorcery.epicfightsorcery.combat.special.SpecialCooldown;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMoves;
