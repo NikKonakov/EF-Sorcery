@@ -54,4 +54,15 @@ class ReboundRulesTest {
         }
         assertTrue(at.orElseThrow().next(false, A_SECOND).isEmpty());
     }
+
+    @Test
+    void whoIsPressedToTheWallIsHeldAndGoesNowhere() {
+        assertFalse(ReboundRules.Way.NONE.leadsAway());
+        assertTrue(new ReboundRules.Way(0.0, -1.0).leadsAway());
+        ReboundRules.AtTheWall at = new ReboundRules.AtTheWall(ReboundRules.Way.NONE, 2, 0);
+        assertTrue(at.hangsStill());
+        ReboundRules.AtTheWall next = at.next(true, 20).orElseThrow().next(true, 20).orElseThrow();
+        assertFalse(next.hangsStill());
+        assertFalse(next.way().leadsAway());
+    }
 }

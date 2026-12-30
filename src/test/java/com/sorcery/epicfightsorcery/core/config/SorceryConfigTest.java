@@ -200,6 +200,13 @@ class SorceryConfigTest {
         keys.put("energySkills.rebound.reboundOffTheWall", true);
         keys.put("energySkills.rebound.reboundHangSeconds", 0.15);
         keys.put("energySkills.rebound.reboundAgainSeconds", 1.0);
+        keys.put("energySkills.phantomWall.phantomWallOn", true);
+        keys.put("energySkills.phantomWall.phantomWallPrice", 0.25);
+        keys.put("energySkills.phantomWall.phantomWallAfterSeconds", 0.15);
+        keys.put("energySkills.wallCrush.wallCrushOn", true);
+        keys.put("energySkills.wallCrush.wallCrushPrice", 0.3);
+        keys.put("energySkills.wallCrush.wallCrushStunSeconds", 2.0);
+        keys.put("energySkills.wallCrush.wallCrushDamageShare", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeOn", true);
         keys.put("energySkills.borrowedTime.borrowedTimePrice", 0.1);
         keys.put("energySkills.borrowedTime.borrowedTimeShots", true);
@@ -207,6 +214,11 @@ class SorceryConfigTest {
         keys.put("energySkills.borrowedTime.borrowedTimeSameEnemySeconds", 1.0);
         keys.put("energySkills.borrowedTime.borrowedTimeHealth", 4.0);
         keys.put("energySkills.borrowedTime.borrowedTimeRestSeconds", 120.0);
+        keys.put("energySkills.anyBloodPays.anyBloodPaysOn", true);
+        keys.put("energySkills.anyBloodPays.anyBloodHits", 5);
+        keys.put("energySkills.debtorsFury.debtorsFuryOn", true);
+        keys.put("energySkills.debtorsFury.debtorsFuryPrice", 0.2);
+        keys.put("energySkills.debtorsFury.debtorsFuryDamage", 1.4);
         keys.put("energySkills.cursedJump.cursedJumpOn", true);
         keys.put("energySkills.cursedJump.cursedJumpPrice", null);
         keys.put("energySkills.cursedJump.cursedJumpLeastPrice", null);

@@ -56,7 +56,7 @@ public final class SpecialFxClient {
     /** The moments in which a player pays for a skill of cursed energy, and burns for it ({@link BurningBody}). */
     private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
         FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK, FxMoment.BLOW_KEPT, FxMoment.PULSE_BURSTS, FxMoment.IS_SLOWED, FxMoment.IS_CRUSHED,
-        FxMoment.FIST_GROWS);
+        FxMoment.FIST_GROWS, FxMoment.SEAL_THROWS_BACK, FxMoment.PINNED_TO_WALL);
 
     /** The dust runs so many blocks beyond the blocks that break. */
     private static final double PRESSED_BEYOND = 0.6;
@@ -212,6 +212,12 @@ public final class SpecialFxClient {
             case IS_SLOWED -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.SLOWED, payload.seed());
             case IS_CRUSHED -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.CRUSHED, payload.seed());
             case PULLED_TOGETHER -> PulledTogether.at(level, new Vec3(payload.x(), payload.y(), payload.z()), payload.reach(), payload.targets(), payload.seed());
+            case SEAL_THROWS_BACK -> SealInTheAir.at(struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()), payload.seed());
+            case PINNED_TO_WALL -> {
+                Vec3 flew = new Vec3(payload.dirX(), payload.dirY(), payload.dirZ());
+                WallThrowsBack.at(level, struck(level, payload), new Vec3(payload.x(), payload.y(), payload.z()), flew, payload.seed());
+                WallHolds.at(level, struck(level, payload), flew, payload.durationTicks() / 20.0F);
+            }
             case SLIPS_AWAY -> Afterimage.leave(payload.playerId());
             case FIST_GROWS -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.GREW, payload.seed());
             case PULSE_BURSTS -> BurstThrough.ofAGuard(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),

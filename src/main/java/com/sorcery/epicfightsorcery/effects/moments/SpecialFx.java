@@ -222,6 +222,16 @@ public final class SpecialFx {
         aboutOthers(player, List.of(target), FxMoment.CAME_BACK, flew, 0, 0.0F, 0);
     }
 
+    /** Server. The same in the open, where a seal in the air stands for the wall. */
+    public static void sealThrowsBack(ServerPlayer player, Entity target, Vec3 flew) {
+        aboutOthers(player, List.of(target), FxMoment.SEAL_THROWS_BACK, flew, 0, 0.0F, 0);
+    }
+
+    /** Server. A wall holds somebody this player threw at it, for so many ticks. */
+    public static void pinnedToWall(ServerPlayer player, Entity target, Vec3 flew, int ticks) {
+        aboutOthers(player, List.of(target), FxMoment.PINNED_TO_WALL, flew, 0, 0.0F, ticks);
+    }
+
     /** Server. A blow of this player went through one enemy and scratched these beside him. */
     public static void pierced(ServerPlayer player, Entity target, List<? extends Entity> scratched) {
         if (!ChargeEffects.hidden(player)) {

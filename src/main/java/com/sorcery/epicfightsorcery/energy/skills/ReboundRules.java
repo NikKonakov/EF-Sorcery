@@ -10,7 +10,14 @@ public final class ReboundRules {
     static final double GRAZES = 0.25;
 
     /** A way over the floor, one block long. */
-    public record Way(double x, double z) {}
+    public record Way(double x, double z) {
+        /** He stays where he is. */
+        static final Way NONE = new Way(0.0, 0.0);
+
+        boolean leadsAway() {
+            return this.x != 0.0 || this.z != 0.0;
+        }
+    }
 
     /**
      * Straight away from the wall, at a right angle to it, however he came; out of a corner in the middle between its two walls.
@@ -29,14 +36,14 @@ public final class ReboundRules {
     /**
      * Somebody a wall has met: he hangs at it for a moment, flies off, and no wall sends him back again before he has stood free of stuns for a while.
      *
-     * @param way   where he flies off to
+     * @param way   where he flies off to; {@link Way#NONE} = nowhere, he is pressed to the wall and drops from it
      * @param hangs ticks he still hangs there
      * @param stood ticks in a row he has been free of stuns since
      */
     public record AtTheWall(Way way, int hangs, int stood) {
 
         /** No wall has met him. */
-        public static final AtTheWall OVER = new AtTheWall(new Way(0.0, 0.0), 0, 0);
+        public static final AtTheWall OVER = new AtTheWall(Way.NONE, 0, 0);
 
         /** One tick later. @param standsAfter so many ticks free of stuns and a wall may send him back again; nothing is left then */
         Optional<AtTheWall> next(boolean isStunned, int standsAfter) {

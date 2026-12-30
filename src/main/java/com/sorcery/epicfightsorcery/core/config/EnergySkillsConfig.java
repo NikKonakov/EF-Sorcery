@@ -103,6 +103,18 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.BooleanValue phantomSlipOn;
     public final ModConfigSpec.DoubleValue phantomSlipPrice;
     public final ModConfigSpec.DoubleValue phantomSlipSeconds;
+    public final ModConfigSpec.BooleanValue phantomWallOn;
+    public final ModConfigSpec.DoubleValue phantomWallPrice;
+    public final ModConfigSpec.DoubleValue phantomWallAfterSeconds;
+    public final ModConfigSpec.BooleanValue wallCrushOn;
+    public final ModConfigSpec.DoubleValue wallCrushPrice;
+    public final ModConfigSpec.DoubleValue wallCrushStunSeconds;
+    public final ModConfigSpec.DoubleValue wallCrushDamageShare;
+    public final ModConfigSpec.BooleanValue anyBloodPaysOn;
+    public final ModConfigSpec.IntValue anyBloodHits;
+    public final ModConfigSpec.BooleanValue debtorsFuryOn;
+    public final ModConfigSpec.DoubleValue debtorsFuryPrice;
+    public final ModConfigSpec.DoubleValue debtorsFuryDamage;
 
     public final ModConfigSpec.BooleanValue rubbleOn;
     public final ModConfigSpec.DoubleValue rubblePrice;
@@ -561,6 +573,34 @@ public final class EnergySkillsConfig {
             .defineInRange("reboundAgainSeconds", 1.0, 0.0, 60.0));
         builder.pop();
 
+        builder.comment("The Phantom wall, a variation of Rebound: when no wall stops an enemy the player has thrown, a seal in the air sends him back.",
+            "How far he comes back, how long he is bent over and how fast he must fly are the values of Rebound.").push("phantomWall");
+        phantomWallOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("phantomWallOn", true));
+        phantomWallPrice = file.track(builder
+            .comment("Its price for one bounce in the open, as a share of the full bar: 0.25 = a quarter. At a real wall the price is that of Rebound.")
+            .defineInRange("phantomWallPrice", 0.25, 0.0, 1.0));
+        phantomWallAfterSeconds = file.track(builder
+            .comment("Seconds he flies before the seal stands in his way. A real wall that near comes first.")
+            .defineInRange("phantomWallAfterSeconds", 0.15, 0.05, 2.0));
+        builder.pop();
+
+        builder.comment("The Wall crush, a variation of Rebound: a wall does not send the thrown enemy back but holds him, and hurts him once more.").push("wallCrush");
+        wallCrushOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("wallCrushOn", true));
+        wallCrushPrice = file.track(builder
+            .comment("Its price, as a share of the full bar.")
+            .defineInRange("wallCrushPrice", 0.3, 0.0, 1.0));
+        wallCrushStunSeconds = file.track(builder
+            .comment("Seconds he is pressed to the wall, bent over and open to blows.")
+            .defineInRange("wallCrushStunSeconds", 2.0, 0.0, 10.0));
+        wallCrushDamageShare = file.track(builder
+            .comment("What the wall does to him, as a share of what the hardest blow of the throw did: 1.0 = as much again, twice as much in all. Armor does not help.")
+            .defineInRange("wallCrushDamageShare", 1.0, 0.0, 10.0));
+        builder.pop();
+
         builder.comment("Borrowed time: a blow that would kill a Sorcerer leaves him standing, and his bar of cursed energy becomes a clock that runs down.",
             "If he lands his blows on the one who struck him, or kills him, before the bar is empty, he lives. If not, he dies of that blow after all.",
             "No blow kills him meanwhile, but every blow of an enemy adds one to the blows he owes.").push("borrowedTime");
@@ -587,6 +627,28 @@ public final class EnergySkillsConfig {
         borrowedTimeRestSeconds = file.track(builder
             .comment("Seconds until it can save him again.")
             .defineInRange("borrowedTimeRestSeconds", 120.0, 0.0, 36000.0));
+        builder.pop();
+
+        builder.comment("Any blood pays, a variation of Borrowed time: explosions, magic and every shot give him time too, and blows on any enemy pay the debt.",
+            "Nobody's death pays it at once. Clock, health and rest are the values of Borrowed time.").push("anyBloodPays");
+        anyBloodPaysOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("anyBloodPaysOn", true));
+        anyBloodHits = file.track(builder
+            .comment("Blows of his own hand on enemies that pay the debt, whoever they are. Every blow he takes meanwhile adds one.")
+            .defineInRange("anyBloodHits", 5, 1, 20));
+        builder.pop();
+
+        builder.comment("Debtor's fury, a variation of Borrowed time: the clock runs faster, and while it runs his blows are harder and cost no stamina.").push("debtorsFury");
+        debtorsFuryOn = file.track(builder
+            .comment("false = Sorcerers do not have this variation.")
+            .define("debtorsFuryOn", true));
+        debtorsFuryPrice = file.track(builder
+            .comment("The share of the full bar the debt takes each second, in place of the one of Borrowed time: 0.2 = a full bar is five seconds.")
+            .defineInRange("debtorsFuryPrice", 0.2, 0.001, 1.0));
+        debtorsFuryDamage = file.track(builder
+            .comment("How many times the damage his own blows do while he owes.")
+            .defineInRange("debtorsFuryDamage", 1.4, 1.0, 10.0));
         builder.pop();
 
         builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when it is let go. The longer it is held,",

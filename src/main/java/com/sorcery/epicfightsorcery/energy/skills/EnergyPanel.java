@@ -52,6 +52,8 @@ public final class EnergyPanel {
             case CRUSHING_TOUCH, PHANTOM_REACH -> player -> "in the Pierce's blow";
             case IMPLOSION, INSTANT_PULSE -> player -> "in place of the Outburst";
             case BLAST_ESCAPE, PHANTOM_SLIP -> player -> "as he breaks free";
+            case PHANTOM_WALL, WALL_CRUSH -> player -> "part of Rebound";
+            case ANY_BLOOD_PAYS, DEBTORS_FURY -> player -> "part of Borrowed time";
         };
     }
 }

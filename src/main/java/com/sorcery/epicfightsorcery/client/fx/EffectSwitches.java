@@ -79,7 +79,7 @@ public final class EffectSwitches {
     public static final ClientSwitch AIR_PUSHES = ClientSwitch.of("airpushes", "Jump: lit soles", "In the air a shoe is lit for each push off it that is left, and a plate of blocks stands under the foot that pushes, which breaks into a ring. Only the picture");
     public static final ClientSwitch JUMP_AIM = ClientSwitch.of("jumpaim", "Jump: at an enemy", "A cursed jump that goes at an enemy has a burning right fist; only you see the line round him and the blocks on the way. Only the picture");
     public static final ClientSwitch REDIRECT = ClientSwitch.of("redirect", "Redirect", "A violet bow that leads the blow into the other enemy, and a chain of blocks over the two while they fight each other");
-    public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail");
+    public static final ClientSwitch REBOUND = ClientSwitch.of("rebound", "Rebound", "Violet squares on the wall that sends an enemy back, and his tail; the seal in the air of the Phantom wall, and the bands of the Wall crush");
     public static final ClientSwitch BORROWED_TIME = ClientSwitch.of("debt", "Borrowed time", "The ring at the feet that is the clock, and a blade over the enemy for each blow that is owed");
 
     public static final ClientSwitch PIERCE = ClientSwitch.of("pierce", "Pierce", "Violet rays out of the enemy he hit into those beside him, and what its variations show: the rings that close round him, the fist that grows");

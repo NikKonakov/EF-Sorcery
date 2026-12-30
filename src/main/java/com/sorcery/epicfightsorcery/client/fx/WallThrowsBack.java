@@ -59,16 +59,20 @@ final class WallThrowsBack implements DrawnEffect {
         this.level = level;
         this.target = target;
         Vec3 middle = feet.add(0.0, target.getBbHeight() * 0.55, 0.0);
-        // He may have flown along the wall as much as into it: the face that is nearest along one of the two axes is the one.
-        Optional<BlockHitResult> wall = Stream.of(new Vec3(Math.signum(flew.x), 0.0, 0.0), new Vec3(0.0, 0.0, Math.signum(flew.z)))
-            .filter(axis -> Math.abs(axis.dot(flew)) > 0.2)
-            .map(axis -> level.clip(new ClipContext(middle, middle.add(axis.scale(target.getBbWidth() / 2.0 + TOUCHES)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target)))
-            .filter(hit -> hit.getType() == HitResult.Type.BLOCK)
-            .min(Comparator.comparingDouble(hit -> hit.getLocation().distanceToSqr(middle)));
+        Optional<BlockHitResult> wall = wallBefore(level, target, middle, flew);
         this.met = wall.map(BlockHitResult::getLocation).orElse(null);
         this.out = wall.map(hit -> Vec3.atLowerCornerOf(hit.getDirection().getNormal())).orElse(flew.reverse());
         this.aside = out.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
         this.thrown = Scatter.of(middle, feet.y, out.add(0.0, 0.2, 0.0).normalize(), 16, 5.0, 0.10, 0.6, EffectColors.CURSED_ENERGY, random);
+    }
+
+    /** The wall he met. He may have flown along it as much as into it: the face that is nearest along one of the two axes is the one. */
+    static Optional<BlockHitResult> wallBefore(ClientLevel level, LivingEntity target, Vec3 middle, Vec3 flew) {
+        return Stream.of(new Vec3(Math.signum(flew.x), 0.0, 0.0), new Vec3(0.0, 0.0, Math.signum(flew.z)))
+            .filter(axis -> Math.abs(axis.dot(flew)) > 0.2)
+            .map(axis -> level.clip(new ClipContext(middle, middle.add(axis.scale(target.getBbWidth() / 2.0 + TOUCHES)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target)))
+            .filter(hit -> hit.getType() == HitResult.Type.BLOCK)
+            .min(Comparator.comparingDouble(hit -> hit.getLocation().distanceToSqr(middle)));
     }
 
     @Override

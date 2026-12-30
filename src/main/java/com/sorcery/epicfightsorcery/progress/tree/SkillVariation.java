@@ -18,8 +18,8 @@ public enum SkillVariation {
     TETHER_PULL(SkillNode.CURSED_BOLT),
     SHRAPNEL_KICK(SkillNode.RUBBLE),
     RAISED_SLAB(SkillNode.RUBBLE),
-    PHANTOM_WALL(SkillNode.REBOUND),
-    WALL_CRUSH(SkillNode.REBOUND),
+    PHANTOM_WALL(SkillNode.REBOUND, true),
+    WALL_CRUSH(SkillNode.REBOUND, true),
     STORED_PULSE(SkillNode.THORNS, true),
     SHOCK_SLOW(SkillNode.THORNS, true),
     BLAST_ESCAPE(SkillNode.BREAK_FREE, true),
@@ -32,8 +32,8 @@ public enum SkillVariation {
     MEND_SURGE(SkillNode.CURSED_MEND),
     MEND_LINGERING(SkillNode.CURSED_MEND),
     MEND_ALLY(SkillNode.CURSED_MEND),
-    ANY_BLOOD_PAYS(SkillNode.BORROWED_TIME),
-    DEBTORS_FURY(SkillNode.BORROWED_TIME);
+    ANY_BLOOD_PAYS(SkillNode.BORROWED_TIME, true),
+    DEBTORS_FURY(SkillNode.BORROWED_TIME, true);
 
     private final SkillNode node;
     private final boolean built;

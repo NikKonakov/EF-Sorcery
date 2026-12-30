@@ -142,6 +142,12 @@ final class TestTools {
                 forSorcerers(serverSwitch("Instant pulse", TestSwitch.INSTANT_PULSE)),
                 forSorcerers(serverSwitch("Blast escape", TestSwitch.BLAST_ESCAPE)),
                 forSorcerers(serverSwitch("Phantom slip", TestSwitch.PHANTOM_SLIP))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Phantom wall", TestSwitch.PHANTOM_WALL)),
+                forSorcerers(serverSwitch("Wall crush", TestSwitch.WALL_CRUSH))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Any blood", TestSwitch.ANY_BLOOD_PAYS)),
+                forSorcerers(serverSwitch("Fury", TestSwitch.DEBTORS_FURY))))
             .row("Movement", List.of(
                 forSorcerers(serverSwitch("Cursed dash", TestSwitch.QUICK_LEGS)),
                 forSorcerers(serverSwitch("Cursed dodges", TestSwitch.QUICK_DODGES)),

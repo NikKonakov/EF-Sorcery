@@ -99,5 +99,9 @@ public enum FxMoment {
     /** An Implosion pulls the targets to the place; the reach is how far it goes. */
     PULLED_TOGETHER,
     /** He breaks free and goes through bodies for a moment: an image of him stays behind. */
-    SLIPS_AWAY
+    SLIPS_AWAY,
+    /** A seal in the air behind the first target sends him back; the direction is the way he flew. */
+    SEAL_THROWS_BACK,
+    /** A wall holds the first target for the ticks of the moment; the direction is the way he flew into it. */
+    PINNED_TO_WALL
 }

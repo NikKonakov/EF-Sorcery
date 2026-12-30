@@ -73,7 +73,15 @@ public enum EnergySkill {
     /** A variation of breaking free: a wave throws everybody round him back ({@link BreakFreeForm#BLAST_ESCAPE}). */
     BLAST_ESCAPE("Blast escape", SkillVariation.BLAST_ESCAPE, SorceryConfig.ENERGY_SKILLS.blastEscapeOn, SorceryConfig.ENERGY_SKILLS.blastEscapePrice),
     /** A variation of breaking free: for a moment he goes through bodies ({@link PhantomSlip}). */
-    PHANTOM_SLIP("Phantom slip", SkillVariation.PHANTOM_SLIP, SorceryConfig.ENERGY_SKILLS.phantomSlipOn, SorceryConfig.ENERGY_SKILLS.phantomSlipPrice);
+    PHANTOM_SLIP("Phantom slip", SkillVariation.PHANTOM_SLIP, SorceryConfig.ENERGY_SKILLS.phantomSlipOn, SorceryConfig.ENERGY_SKILLS.phantomSlipPrice),
+    /** A variation of Rebound: in the open a seal in the air sends him back like a wall ({@link ReboundForm#SEAL}). */
+    PHANTOM_WALL("Phantom wall", SkillVariation.PHANTOM_WALL, SorceryConfig.ENERGY_SKILLS.phantomWallOn, SorceryConfig.ENERGY_SKILLS.phantomWallPrice),
+    /** A variation of Rebound: the wall holds him and hurts him once more ({@link ReboundForm#CRUSH}). */
+    WALL_CRUSH("Wall crush", SkillVariation.WALL_CRUSH, SorceryConfig.ENERGY_SKILLS.wallCrushOn, SorceryConfig.ENERGY_SKILLS.wallCrushPrice),
+    /** A variation of Borrowed Time: it saves him from blasts and magic too, and blows on any enemy pay. It runs at the price of the skill itself. */
+    ANY_BLOOD_PAYS("Any blood pays", SkillVariation.ANY_BLOOD_PAYS, SorceryConfig.ENERGY_SKILLS.anyBloodPaysOn, SorceryConfig.ENERGY_SKILLS.borrowedTimePrice),
+    /** A variation of Borrowed Time: the clock runs faster, and he strikes harder and does not tire while he owes. */
+    DEBTORS_FURY("Debtor's fury", SkillVariation.DEBTORS_FURY, SorceryConfig.ENERGY_SKILLS.debtorsFuryOn, SorceryConfig.ENERGY_SKILLS.debtorsFuryPrice);
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -141,7 +149,7 @@ public enum EnergySkill {
     /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */
     public boolean comesWithTheKey() {
         return switch (this) {
-            case BREAK_FREE, BLAST_ESCAPE, PHANTOM_SLIP, BORROWED_TIME -> false;
+            case BREAK_FREE, BLAST_ESCAPE, PHANTOM_SLIP, BORROWED_TIME, ANY_BLOOD_PAYS, DEBTORS_FURY -> false;
             default -> true;
         };
     }
@@ -150,7 +158,7 @@ public enum EnergySkill {
     public boolean isPartOfAnother() {
         return switch (this) {
             case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH, IMPLOSION, INSTANT_PULSE, BLAST_ESCAPE,
-                PHANTOM_SLIP -> true;
+                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY -> true;
             default -> false;
         };
     }

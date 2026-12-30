@@ -7,14 +7,17 @@ import com.sorcery.epicfightsorcery.combat.rules.Stuns;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
+import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.dev.testui.TestSwitch;
 import com.sorcery.epicfightsorcery.effects.moments.FxMoment;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.moments.SpecialFxPayload;
+import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.EnergySkill;
 import com.sorcery.epicfightsorcery.energy.skills.Implosion;
 import com.sorcery.epicfightsorcery.energy.skills.PhantomReach;
+import com.sorcery.epicfightsorcery.energy.skills.Rebound;
 import com.sorcery.epicfightsorcery.energy.skills.SkillKey;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.energy.skills.StoredPulse;
@@ -23,15 +26,22 @@ import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryEffects;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -44,6 +54,7 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
 
 /**
  * The variations of the skills: another form in place of the skill as it is. Each test gives the player the variation as the test menu does, so that
@@ -550,6 +561,194 @@ public final class VariationGameTests {
         helper.assertTrue(before && free && shown && lasts == Math.round(SorceryConfig.ENERGY_SKILLS.phantomSlipSeconds.get().floatValue() * 20.0F) && !in && after,
             "in the way before " + before + ", free " + free + ", an image is shown " + shown + ", lasts " + lasts + " ticks, in the way meanwhile " + in + ", after it " + after);
         helper.succeed();
+    }
+
+    /** Somebody who tries a variation of Rebound, and Rebound with it. */
+    private static ServerPlayerPatch throwsWith(GameTestHelper helper, TestSwitch variation) {
+        ServerPlayerPatch patch = tries(helper, variation);
+        EnergySkillGameTests.tries(patch.getOriginal(), EnergySkill.REBOUND);
+        return patch;
+    }
+
+    /** No wall far and wide: the seal does not stand at once, then it sends him back the way he came, once, for a price of its own. Without the variation he flies on. */
+    @GameTest(template = "empty")
+    public static void inTheOpenASealSendsAThrownEnemyBack(GameTestHelper helper) {
+        ServerPlayerPatch patch = throwsWith(helper, TestSwitch.PHANTOM_WALL);
+        ServerPlayer player = patch.getOriginal();
+        Mob zombie = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 2.0);
+        zombie.setNoAi(true);
+        float full = energy(player);
+        Rebound.marks(player, zombie, BLOW);
+        int after = Math.round(SorceryConfig.ENERGY_SKILLS.phantomWallAfterSeconds.get().floatValue() * 20.0F);
+        int stands = 0;
+        Optional<Vec3> goes = Optional.empty();
+        for (int tick = 1; tick <= 10 && goes.isEmpty(); tick++) {
+            zombie.setDeltaMovement(0.0, 0.0, 0.6);
+            Rebound.remembersSpeed(zombie);
+            helper.assertTrue(Rebound.wallStopped(zombie).isEmpty(), "a wall where there is none");
+            goes = Rebound.hasFlown(zombie);
+            stands = tick;
+        }
+        Vec3 way = goes.orElse(Vec3.ZERO);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        boolean met = Rebound.meetsTheSeal(player, zombie, way);
+        boolean shown = DefenseGameTests.wasShown(FxMoment.SEAL_THROWS_BACK, shownBefore);
+        float paid = full - energy(player);
+        boolean isBent = TrainingDummy.isStunned(zombie);
+        boolean hangs = zombie.getDeltaMovement().equals(Vec3.ZERO);
+        for (int tick = 0; tick < 10 && zombie.getDeltaMovement().horizontalDistance() == 0.0; tick++) {
+            Rebound.hangsOrRests(zombie);
+        }
+        boolean comesBack = zombie.getDeltaMovement().z < -0.1;
+        Rebound.marks(player, zombie, BLOW);
+        boolean again = Rebound.meetsTheSeal(player, zombie, way);
+        zombie.discard();
+        // Without the variation there is no seal.
+        TestSwitch.PHANTOM_WALL.flip(player);
+        Mob other = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 2.0);
+        Rebound.marks(player, other, BLOW);
+        boolean without = Rebound.meetsTheSeal(player, other, way);
+        other.discard();
+        leave(patch, TestSwitch.PHANTOM_WALL);
+        helper.assertTrue(stands == after && way.z > 0.99 && met && shown && Math.abs(paid - price(EnergySkill.PHANTOM_WALL)) < CLOSE && isBent && hangs && comesBack && !again && !without,
+            "stands after " + stands + " ticks of " + after + ", way " + way + ", met " + met + ", shown " + shown + ", paid " + paid + ", bent over " + isBent + ", hangs " + hangs
+                + ", comes back " + comesBack + ", again " + again + ", without the variation " + without);
+        helper.succeed();
+    }
+
+    /** A real wall holds him for the whole stun, does what the hardest blow of the throw did once more, through armor, and then lets him drop where he is. */
+    @GameTest(template = "empty")
+    public static void aWallHoldsAndHurtsWhomTheWallCrushMeets(GameTestHelper helper) {
+        ServerPlayerPatch patch = throwsWith(helper, TestSwitch.WALL_CRUSH);
+        ServerPlayer player = patch.getOriginal();
+        float full = energy(player);
+        Mob zombie = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 2.0);
+        zombie.setNoAi(true);
+        zombie.getAttribute(Attributes.ARMOR).setBaseValue(HEAVY_ARMOR);
+        BlockPos stands = zombie.blockPosition();
+        zombie.setPos(stands.getX() + 0.5, zombie.getY(), stands.getZ() + 1.0 - zombie.getBbWidth() / 2.0);
+        List<BlockPos> wall = List.of(stands.south(), stands.south().above());
+        wall.forEach(block -> helper.getLevel().setBlockAndUpdate(block, Blocks.STONE.defaultBlockState()));
+        Rebound.marks(player, zombie, BLOW);
+        Rebound.marks(player, zombie, 1.0F);
+        SpecialFxPayload shownBefore = SpecialFx.lastSent();
+        boolean met = Rebound.bounces(player, zombie, new Vec3(0.0, 0.0, 1.0));
+        boolean shown = DefenseGameTests.wasShown(FxMoment.PINNED_TO_WALL, shownBefore);
+        float paid = full - energy(player);
+        boolean isBent = TrainingDummy.isStunned(zombie);
+        int least = Math.round(SorceryConfig.ENERGY_SKILLS.wallCrushStunSeconds.get().floatValue() * 20.0F);
+        boolean isHeld = true;
+        for (int tick = 0; tick < least; tick++) {
+            zombie.setDeltaMovement(0.0, 0.0, -0.3);
+            Rebound.hangsOrRests(zombie);
+            isHeld &= zombie.getDeltaMovement().equals(Vec3.ZERO);
+        }
+        // The stop frame comes on top. After it nothing holds him, and nothing has pushed him either.
+        for (int tick = 0; tick < 10; tick++) {
+            Rebound.hangsOrRests(zombie);
+        }
+        boolean drops = zombie.getDeltaMovement().horizontalDistance() == 0.0;
+        zombie.setDeltaMovement(0.0, 0.0, -0.3);
+        Rebound.hangsOrRests(zombie);
+        boolean isFree = zombie.getDeltaMovement().z < 0.0;
+        wall.forEach(block -> helper.getLevel().setBlockAndUpdate(block, Blocks.AIR.defaultBlockState()));
+        float lost = lostBy(zombie);
+        leave(patch, TestSwitch.WALL_CRUSH);
+        helper.assertTrue(met && shown && Math.abs(paid - price(EnergySkill.WALL_CRUSH)) < CLOSE && isBent && isHeld && drops && isFree && Math.abs(lost - BLOW) < CLOSE,
+            "met " + met + ", shown " + shown + ", paid " + paid + ", bent over " + isBent + ", held " + isHeld + ", drops " + drops + ", free after it " + isFree + ", lost " + lost + " of " + BLOW);
+        helper.succeed();
+    }
+
+    /** Somebody about to die who tries a variation of Borrowed Time, and Borrowed Time with it. */
+    private static ServerPlayerPatch dies(GameTestHelper helper, TestSwitch variation) {
+        ServerPlayerPatch patch = tries(helper, variation);
+        ServerPlayer player = patch.getOriginal();
+        EnergySkillGameTests.tries(player, EnergySkill.BORROWED_TIME);
+        SkillKey.setHeld(player, false);
+        player.removeData(SorceryAttachments.DEBT);
+        player.removeData(SorceryAttachments.BORROWED_AT);
+        return patch;
+    }
+
+    private static void lives(ServerPlayerPatch patch, TestSwitch variation) {
+        ServerPlayer player = patch.getOriginal();
+        player.removeData(SorceryAttachments.DEBT);
+        player.removeData(SorceryAttachments.BORROWED_AT);
+        player.setHealth(player.getMaxHealth());
+        leave(patch, variation);
+    }
+
+    /** A blast, a spell and an enemy's blow give him time, a fall and the void do not. Five blows on two enemies pay, one on a sheep does not count, and no death pays. */
+    @GameTest(template = "empty")
+    public static void anyBloodPaysTheDebtOfAnyDeath(GameTestHelper helper) {
+        List<String> wrong = new ArrayList<>();
+        ServerPlayerPatch patch = dies(helper, TestSwitch.ANY_BLOOD_PAYS);
+        ServerPlayer player = patch.getOriginal();
+        Mob one = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, -1.0, 1.5);
+        Mob two = DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 1.0, 1.5);
+        Mob sheep = DefenseGameTests.toughMob(helper, EntityType.SHEEP, 0.0, 2.5);
+        DamageSources from = player.damageSources();
+        Map<DamageSource, Boolean> deaths = new LinkedHashMap<>();
+        deaths.put(from.explosion(null, null), true);
+        deaths.put(from.magic(), true);
+        deaths.put(from.mobAttack(one), true);
+        deaths.put(from.fall(), false);
+        deaths.put(from.genericKill(), false);
+        deaths.forEach((death, saves) -> {
+            player.removeData(SorceryAttachments.DEBT);
+            player.removeData(SorceryAttachments.BORROWED_AT);
+            if (BorrowedTime.borrows(player, death) != saves) {
+                wrong.add(death.getMsgId() + " should give time: " + saves);
+            }
+        });
+        player.removeData(SorceryAttachments.DEBT);
+        player.removeData(SorceryAttachments.BORROWED_AT);
+        BorrowedTime.borrows(player, from.explosion(null, null));
+        int owed = BorrowedTime.debtOf(player).hitsLeft();
+        BorrowedTime.landed(player, sheep);
+        BorrowedTime.creditorDied(player, one);
+        boolean nothingPaid = BorrowedTime.debtOf(player).hitsLeft() == owed;
+        for (int blow = 1; blow < owed; blow++) {
+            BorrowedTime.landed(player, blow % 2 == 0 ? one : two);
+        }
+        boolean stillOwes = BorrowedTime.debtOf(player).hitsLeft() == 1;
+        BorrowedTime.landed(player, one);
+        boolean paid = !BorrowedTime.debtOf(player).runs() && player.isAlive();
+        List.of(one, two, sheep).forEach(Mob::discard);
+        lives(patch, TestSwitch.ANY_BLOOD_PAYS);
+        if (owed != SorceryConfig.ENERGY_SKILLS.anyBloodHits.get() || !nothingPaid || !stillOwes || !paid) {
+            wrong.add("owed " + owed + ", a sheep and a death pay nothing " + nothingPaid + ", owes the last blow " + stillOwes + ", paid " + paid);
+        }
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** While he owes: the bar holds half as long, he never tires, and his own blows are harder. Before it they are what they were. */
+    @GameTest(template = "empty")
+    public static void theDebtorsFuryRunsFasterAndStrikesHarder(GameTestHelper helper) {
+        ServerPlayerPatch patch = dies(helper, TestSwitch.DEBTORS_FURY);
+        ServerPlayer player = patch.getOriginal();
+        Mob creditor = withoutArmor(DefenseGameTests.toughMob(helper, EntityType.ZOMBIE, 0.0, 1.2));
+        float before = damageOfABlow(patch, creditor);
+        boolean borrowed = BorrowedTime.borrows(player, player.damageSources().mobAttack(creditor));
+        int ticks = BorrowedTime.ticksLeft(player);
+        patch.setStamina(0.0F);
+        BorrowedTime.tick(player);
+        boolean isFresh = patch.getStamina() == patch.getMaxStamina();
+        float whileHeOwes = damageOfABlow(patch, creditor);
+        creditor.discard();
+        lives(patch, TestSwitch.DEBTORS_FURY);
+        helper.assertTrue(borrowed && ticks == Math.round(20.0F / EnergySkill.DEBTORS_FURY.price()) && isFresh
+                && before > 0.0F && Math.abs(whileHeOwes - before * SorceryConfig.ENERGY_SKILLS.debtorsFuryDamage.get().floatValue()) < CLOSE,
+            "borrowed " + borrowed + ", time " + ticks + " ticks, fresh " + isFresh + ", a blow did " + before + ", then " + whileHeOwes);
+        helper.succeed();
+    }
+
+    /** What Epic Fight makes of a blow of his fist that is worth {@link #BLOW}, before it meets anybody. */
+    private static float damageOfABlow(ServerPlayerPatch patch, Mob target) {
+        EpicFightDamageSource blow = patch.getDamageSource(SorceryStyleHits.of(FightingStyle.values()[0]).combo().get(0), InteractionHand.MAIN_HAND);
+        EpicFightEventHooks.Entity.DELIVER_DAMAGE_PRE.postWithListener(new DealDamageEvent.Pre(patch, target, blow, BLOW), patch.getEventListener());
+        return blow.calculateDamageAgainst(patch.getOriginal(), target, BLOW);
     }
 
     /** Somebody who tries this variation and is held by a long stun. */
