@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.combat.fist.StyleLadderRules;
 import com.sorcery.epicfightsorcery.combat.hotbar.EmptySlot;
 import com.sorcery.epicfightsorcery.combat.rules.CombatTracker;
 import com.sorcery.epicfightsorcery.combat.rules.FightVerdict;
+import com.sorcery.epicfightsorcery.combat.rules.Stamina;
 import com.sorcery.epicfightsorcery.core.config.ProfileNumber;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.CeStep;
@@ -104,9 +105,11 @@ final class CoreTestPanelRows {
             .row("Armor", player.getArmorValue() + ", CE works x"
                 + twoDecimals(CeModel.armorStrength(player.getArmorValue(), tuning)))
             .fightRow("In combat", inCombat)
-            // One profile for the whole world; these two numbers come from it.
+            // One profile for the whole world; these numbers come from it.
             .row("Balance profile", SorceryConfig.BALANCE.profile().id() + ": CE x" + twoDecimals(tuning.gainPerDamageDealt())
-                + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken");
+                + " of damage dealt, x" + twoDecimals(tuning.gainPerDamageTaken()) + " of damage taken")
+            .row("Fist at this step", "x" + twoDecimals(SorceryConfig.BALANCE.punchFactor(data.getStyleStep())) + ": a plain punch takes "
+                + twoDecimals(SorceryConfig.BALANCE.plainPunch(data.getFightingStyle(), data.getStyleStep())));
     }
 
     private static void focus(ServerPlayer player, TestPanel.Builder panel) {
@@ -181,6 +184,7 @@ final class CoreTestPanelRows {
         // getAttackSpeed asks Epic Fight's listeners for their modifiers, as every swing does. It changes nothing.
         panel.row("Battle mode", patch.isEpicFightMode() ? "on" : "off")
             .row("Stamina", oneDecimal(patch.getStamina()) + " / " + oneDecimal(patch.getMaxStamina()))
+            .row("Max stamina", oneDecimal(patch.getMaxStamina()) + ", " + oneDecimal((float) Stamina.fromTheStep(player)) + " of it from the step and the profile")
             .row("Attack speed", twoDecimals(patch.getAttackSpeed(InteractionHand.MAIN_HAND)) + " per second");
     }
 

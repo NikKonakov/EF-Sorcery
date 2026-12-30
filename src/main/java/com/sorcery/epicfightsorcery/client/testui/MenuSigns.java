@@ -783,6 +783,36 @@ final class MenuSigns {
         "............",
         "............");
 
+    /** Scales that hang level. */
+    static final UiSign PROFILE_BALANCED = EffectSigns.sign(
+        "............",
+        ".....yy.....",
+        ".yyyyyyyyyy.",
+        ".y...yy...y.",
+        "www..yy..www",
+        "www..yy..www",
+        ".w...yy...w.",
+        ".....yy.....",
+        ".....yy.....",
+        ".....yy.....",
+        "...yyyyyy...",
+        "............");
+
+    /** A crown. */
+    static final UiSign PROFILE_CANON = EffectSigns.sign(
+        "............",
+        "............",
+        ".y...yy...y.",
+        ".y...yy...y.",
+        ".yy.yyyy.yy.",
+        ".yyyyyyyyyy.",
+        ".yyyyyyyyyy.",
+        ".yryyrryyry.",
+        ".yyyyyyyyyy.",
+        "............",
+        "............",
+        "............");
+
     /** Two ways: the dash above, the hit out of a run below. */
     static final UiSign LENGTHS_USUAL = EffectSigns.sign(
         "............",
@@ -1221,6 +1251,8 @@ final class MenuSigns {
 
     /** The tab "Config", by the words of the button. */
     private static final Map<String, UiSign> ON_CONFIG = Map.ofEntries(
+        Map.entry("Balanced", PROFILE_BALANCED),
+        Map.entry("Canon", PROFILE_CANON),
         Map.entry("Short", FREEZE_SHORT),
         Map.entry("Medium", FREEZE_MEDIUM),
         Map.entry("Long", FREEZE_LONG),

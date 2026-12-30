@@ -62,6 +62,8 @@ class MenuSignsTest {
         assertNotSame(MenuSigns.of("fight", "Black Flash"), MenuSigns.of("set", "Black Flash"), "the rule, and the step of the style");
         assertNotSame(MenuSigns.of("", "On"), MenuSigns.of("view", "On"), "test mode, and the camera");
         assertHasSign("config", "Reset all");
+        assertHasSign("config", "Balanced");
+        assertHasSign("config", "Canon");
         assertHasSign("more", "Reset all");
         assertNull(MenuSigns.of("more", "Outburst"));
         assertNull(MenuSigns.of("fight", "A button nobody drew yet"));

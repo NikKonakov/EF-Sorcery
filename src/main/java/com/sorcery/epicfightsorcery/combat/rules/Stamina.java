@@ -63,14 +63,19 @@ public final class Stamina {
         return SorceryPlayers.view(player).zone().isOn() ? SorceryConfig.FLASH.zoneStaminaCostFactor.get().floatValue() : 1.0F;
     }
 
+    /** Server. How much longer his bar should be than Epic Fight's own, by his step of the style ladder and the balance profile. */
+    public static double fromTheStep(ServerPlayer player) {
+        SorceryData data = SorceryPlayers.get(player);
+        return data.isSorcerer() ? SorceryConfig.DIVERGENT.extraStamina(data.getStyleStep()) : 0.0;
+    }
+
     /** Server, every tick. Public for the GameTests, whose players do not tick. */
     public static void fitsTheBar(ServerPlayer player) {
         AttributeInstance bar = player.getAttribute(EpicFightAttributes.MAX_STAMINA);
         if (bar == null) {
             return;
         }
-        SorceryData data = SorceryPlayers.get(player);
-        double more = data.isSorcerer() ? SorceryConfig.DIVERGENT.extraStamina(data.getStyleStep()) : 0.0;
+        double more = fromTheStep(player);
         AttributeModifier now = bar.getModifier(LONGER_BAR);
         if (more == (now == null ? 0.0 : now.amount())) {
             return;

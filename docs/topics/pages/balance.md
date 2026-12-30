@@ -14,7 +14,7 @@ Related: [Damage settings](damage-settings.md) · [Progression](progression.md) 
 
 ## 1. Start here
 
-**Designed and approved by the author on December 28 and 29, 2026.** In code: commit 1 of [section 7](#7-five-commit-build-plan), the Focus magazine, with the choices of row [467](../../plan/decisions/401-500.md), and commit 2, the hybrid cursed energy, with those of row [477](../../plan/decisions/401-500.md), commit 3, the profiles and the punch curve, with those of row [478](../../plan/decisions/401-500.md), and commit 4, stamina and dodge, with those of row [479](../../plan/decisions/401-500.md). Commit 5 is not in code yet.
+**Designed and approved by the author on December 28 and 29, 2026.** In code: commit 1 of [section 7](#7-five-commit-build-plan), the Focus magazine, with the choices of row [467](../../plan/decisions/401-500.md), commit 2, the hybrid cursed energy, with those of row [477](../../plan/decisions/401-500.md), commit 3, the profiles and the punch curve, with those of row [478](../../plan/decisions/401-500.md), commit 4, stamina and dodge, with those of row [479](../../plan/decisions/401-500.md). Commit 5, the switch on F7 and the rows of the panel, needed no choice of its own.
 
 | Item | Rule |
 |---|---|

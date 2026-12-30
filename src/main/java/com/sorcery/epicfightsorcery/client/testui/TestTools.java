@@ -27,6 +27,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialForms;
 import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
 import com.sorcery.epicfightsorcery.core.command.MenuCommands;
 import com.sorcery.epicfightsorcery.core.command.SorceryCommand;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryPath;
@@ -208,6 +209,9 @@ final class TestTools {
             }
         }
         grid.tab("config", "Config")
+            .row("Profile", List.of(
+                profile("Balanced", "Fair beside vanilla Minecraft and Epic Fight: the fist begins weak and grows with the steps", BalanceProfile.BALANCED),
+                profile("Canon", "The main character: harder blows, more energy, Focus and stamina, and Black Flashes that come sooner", BalanceProfile.CANON)))
             .row("Freeze", List.of(freeze("Short", HitStopSet.SHORT), freeze("Medium", HitStopSet.MEDIUM), freeze("Long", HitStopSet.LONG)))
             .row("Dash, run hit", List.of(
                 lengths("As usual", "The dash goes as far as the hit out of a run: strike, or only come closer", RunLengths.USUAL),
@@ -405,6 +409,12 @@ final class TestTools {
     private static ButtonGrid.Button freeze(String words, HitStopSet set) {
         return command(words, "How long the picture stands still at a hit. Works from the next hit on", "test freeze " + set.word(),
             () -> SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent());
+    }
+
+    /** The balance profile is one for the whole world, so the button is lit for every tester, whoever pressed it. */
+    private static ButtonGrid.Button profile(String words, String hint, BalanceProfile which) {
+        return command(words, hint + ". For everyone in this world, from the next hit on", "config profile " + which.id(),
+            () -> SorceryConfig.BALANCE.profile() == which);
     }
 
     private static ButtonGrid.Button lengths(String words, String hint, RunLengths which) {

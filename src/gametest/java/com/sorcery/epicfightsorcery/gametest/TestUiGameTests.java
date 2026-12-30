@@ -15,6 +15,7 @@ import com.sorcery.epicfightsorcery.combat.special.SpecialHit;
 import com.sorcery.epicfightsorcery.combat.special.SpecialMove;
 import com.sorcery.epicfightsorcery.core.command.MenuAnswerPayload;
 import com.sorcery.epicfightsorcery.core.command.MenuCommandPayload;
+import com.sorcery.epicfightsorcery.core.config.BalanceProfile;
 import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.FightingStyle;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
@@ -386,6 +387,10 @@ public final class TestUiGameTests {
                 helper.assertTrue(SorceryConfig.HIT_STOP.hitStopSet().filter(set::equals).isPresent()
                     && Math.abs(SorceryConfig.HIT_STOP.impactSeconds(SpecialHit.SLIDE_KICK) - set.seconds(HitKind.HEAVY)) < 0.001, "the freeze is not " + set);
             }
+            for (BalanceProfile profile : List.of(BalanceProfile.CANON, BalanceProfile.BALANCED)) {
+                TestPlayers.sendFromClient(player, new MenuCommandPayload("config profile " + profile.id()));
+                helper.assertTrue(SorceryConfig.BALANCE.profile() == profile, "the button did not put the world on the profile " + profile.id());
+            }
             // For the whole server too, and back again.
             for (double times : new double[] {2.0, 0.5, TestDial.DODGE_REST.usual()}) {
                 TestPlayers.sendFromClient(player, new MenuCommandPayload("test set " + TestDial.DODGE_REST.word() + " " + times));
@@ -465,6 +470,13 @@ public final class TestUiGameTests {
         String ce = value(sorcerer, "Cursed energy", "CE");
         helper.assertTrue(ce != null && ce.startsWith("42.0 / "), "the CE row does not show the player's cursed energy: " + ce);
         helper.assertTrue("50%".equals(value(sorcerer, "Focus", "Focus")), "the Focus row does not show the player's Focus");
+        String profile = value(sorcerer, "Cursed energy", "Balance profile");
+        helper.assertTrue(profile != null && profile.startsWith(SorceryConfig.BALANCE.profile().id() + ":"), "the panel does not name the balance profile in use: " + profile);
+        String atLag = value(sorcerer, "Cursed energy", "Fist at this step");
+        data.setStyleStep(StyleStep.BLACK_FLASH);
+        String atTheTop = value(TestPanelSources.snapshot(player), "Cursed energy", "Fist at this step");
+        helper.assertTrue(atLag != null && atTheTop != null && atLag.startsWith("x") && !atLag.equals(atTheTop), "the fist of the step does not grow on the panel: " + atLag + ", " + atTheTop);
+        helper.assertTrue(value(sorcerer, "Epic Fight", "Max stamina") != null, "the panel does not show the most stamina the player can have");
         helper.assertTrue("no".equals(value(sorcerer, "Cursed energy", "In combat")), "a player who fights nobody is shown in combat");
         helper.assertTrue(sorcerer.rowCount() >= 20, "the panel has only " + sorcerer.rowCount() + " rows");
 
