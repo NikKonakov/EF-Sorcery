@@ -197,7 +197,7 @@ Directions change a special: none, left or right, back, sneak (section 10 to 13)
 
 - Each style has its own stance, walk, run, idle scenes, sounds, series, specials, block and dodges. Built.
 - 31 specials are in play: 34 in the code, three of them put aside. Leap Up and Leap Down are counted. The four Zone specials come on top.
-- Every set has a hit out of a run, a combo extender and an ender. Base has no extender today; its Return Blow becomes one (Next).
+- Every set has a hit out of a run, a combo extender and an ender. Base's is its Return Blow.
 - Styles with weapons: written, switched off. Later.
 
 How to read the tables of sections 10 to 13:
@@ -225,7 +225,7 @@ How to read the tables of sections 10 to 13:
 | Two-Hand Push | Standing | Neutral only | Pushes away everyone in front | Parting Push: the one he looks at stays, the others fly | No |
 | Flying Kick | Running | Neutral only | Throws the enemy; a miss rolls on | Second impact | Yes |
 | Axe Kick | In the air | Neutral only | Hurts all close by; breaks a block | Double Axe Kick: the heel falls twice | No |
-| Return Blow | After a hit | Today: always ends. Next: goes on after hits 1 to 3, ends after hit 4. It is Base's extender; its strength is set at the balance stage | Stops a blow from the front, then three blows. Rests | Echoing Blow: each blow lands again | Yes |
+| Return Blow | After a hit | Goes on after hits 1 to 3, ends after hit 4. It is Base's extender | Stops a blow from the front, then three blows. Rests | Echoing Blow: each blow lands again | Yes |
 | Back Kick | After a hit, with left or right | Ends | A safe roll for stamina, then throws the enemy | Vault Kick: he pushes off and lands far away | No |
 | Answer Stance | Sneak | Waits | Waits for a blow from the front; answers with Return Blow's blows. Shares Return Blow's rest | Echoing Stance | With Return Blow |
 | Zone Breach (Zone special) | Running, in the Zone | Neutral only | A run behind the guard, a straight blow | | Yes, without Focus |
@@ -341,7 +341,7 @@ Put aside: Low Sweep. He has no stance that waits and no Rubble.
 | Kinds of specials | Goes on, ends, neutral only: shown in the book and at the slot. A neutral special does not come out while the enemy still reels from the last blow | Next |
 | Cancel | Only a move prepared 2 s or more can be cancelled, by the dodge key | Next |
 | Stagger times | All rebalanced | Next |
-| Partial reset | After every extender the series goes on with hit 3. One number for each extender says with which hit: 1 is a full reset, 3 a half one. Today the series starts anew. Weak side: an extender right after hit 1 skips hit 2, so it pays most after hit 3 | Next |
+| Partial reset | After every extender the series goes on with hit 3. One number for each extender says with which hit: 1 is a full reset, 3 a half one. Weak side: an extender right after hit 1 skips hit 2, so it pays most after hit 3 | Built |
 | After an extender | The series may still end with a special; the same after the Focus follow-up; after the follow-up's hit 3 an extender may still be put in | Next |
 | When a move protects him | A special's wind-up is open. From the start of its move to the blow he can be hurt but not knocked out of it. After a hit the same until he is free; a miss gives nothing. Final Blow cannot be knocked out from the press on. Some moves have lines of their own | Built |
 | The same as data | One line per form: kind, from, to, condition. No change in play. Weak side: a number does not move the picture | Quality |

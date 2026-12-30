@@ -2244,7 +2244,7 @@ public final class SpecialMoveGameTests {
 
     /**
      * After a hit of the series: the one in front of him is only shoved aside, stays on his feet and stunned, and
-     * the series begins again with its first hit, which finds him without a turn. The one beside him flies off. A second sweep
+     * the series goes on with its third hit, which finds him without a turn. The one beside him flies off. A second sweep
      * in the same series does the same once more.
      */
     @GameTest(template = "empty")
@@ -2278,7 +2278,7 @@ public final class SpecialMoveGameTests {
             // Shoved to the player's left he whips to his own right.
             AnimationAccessor<WhipAnimation> whirl = left ? SorceryStyleHits.WHIRLED_TO_HIS_RIGHT : SorceryStyleHits.WHIRLED_TO_HIS_LEFT;
             boolean[] whirled = {false};
-            String second = missOfTheNextHit(patch, hits.get(0), near, () -> {
+            String second = missOfTheNextHit(patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), near, () -> {
                 tickWith(patch, crowd);
                 whirled[0] |= plays(EpicFightCapabilities.getEntityPatch(near, LivingEntityPatch.class), whirl) && HoldStun.stunLeft(near) >= longerStun() - 2;
             });
@@ -2289,7 +2289,7 @@ public final class SpecialMoveGameTests {
             SpecialMoves.start(patch, SpecialMove.SIDE_SWEEP, left);
             // And once more round him.
             player.setPos(stepped.add(seenFrom(left ? BracedSpecials.SWEEP_TURNS : -BracedSpecials.SWEEP_TURNS, left, 1.2, -0.25)));
-            String third = missOfTheNextHit(patch, hits.get(0), near, () -> tickWith(patch, crowd));
+            String third = missOfTheNextHit(patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), near, () -> tickWith(patch, crowd));
             if (!first.isEmpty() || !second.isEmpty() || !third.isEmpty() || nearWent < 0.2 || nearWent > 1.3 || besideWent < 2.0 || !stands
                     || !whirled[0]) {
                 wrong.add((left ? "left" : "right") + ": first hit [" + first + "], second after the sweep [" + second + "], the near one went " + nearWent
@@ -2369,7 +2369,7 @@ public final class SpecialMoveGameTests {
             player.setPos(FIELD.add(seenFrom(0.0F, left, 1.2, -0.25)));
             Vec3[] ends = new Vec3[places.length];
             boolean[] fell = {false};
-            String second = missOfTheNextHit(patch, hits.get(0), stays, () -> {
+            String second = missOfTheNextHit(patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), stays, () -> {
                 tick.run();
                 if (plays(patch, left ? SorcerySpecials.SIDE_SWEEP_LEFT : SorcerySpecials.SIDE_SWEEP_RIGHT)) {
                     for (int index = 0; index < places.length; index++) {

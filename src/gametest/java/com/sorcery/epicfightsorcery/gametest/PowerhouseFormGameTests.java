@@ -194,7 +194,7 @@ public final class PowerhouseFormGameTests {
             boolean[] raked = {false};
             float[] focus = {1.0F};
             Vec3[] ends = {null, null, null};
-            String second = SpecialMoveGameTests.missOfTheNextHit(fight.patch, hits.get(0), near, () -> {
+            String second = SpecialMoveGameTests.missOfTheNextHit(fight.patch, hits.get(SeriesSpecialGameTests.HALF_A_SERIES), near, () -> {
                 fight.ticks();
                 if (plays(fight.patch, SpecialClips.rakeAfterTheSweep(left))) {
                     raked[0] = true;

@@ -75,4 +75,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | The Afterimage feint, the Risk vow and the Air master: should a player see a sign on the screen while the Risk vow pays, and is half the price below 35 % health the right reward? | [482](decisions/401-500.md) |
 | The first three Ancient Vows: is the guardian of the place (Breeze, Piglin Brute, Shulker) enough as the second way to a scroll, and is the vow worth 5 levels each time it changes? | [483](decisions/401-500.md) |
 | `Overtime`: is 0.7 in the first 15 s too weak for a player who mostly meets short fights? `Blind Sight`: is a view of 20 blocks bearable on the way through the world, or should the haze come only in a fight? | [484](decisions/401-500.md) |
+| Base's `Return Blow` goes on with the series with Focus as well, and stops a blow from the front first: is that too much for the style for beginners? | [485](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

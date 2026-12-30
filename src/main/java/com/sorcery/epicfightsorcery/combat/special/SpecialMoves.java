@@ -20,9 +20,11 @@ import com.sorcery.epicfightsorcery.registry.PlainSpecials;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySpecials;
 import com.sorcery.epicfightsorcery.registry.SpecialClips;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
@@ -75,6 +77,8 @@ public final class SpecialMoves {
 
     /** How far ahead somebody may stand for the long rush, when the push-off has left nobody to go back to. */
     private static final double RUSH_LOOKS = 11.0;
+    /** They go on with the series with Focus too. With it every other special throws him, unless its form keeps him near. */
+    private static final Set<SpecialMove> STAYS_AN_EXTENDER = EnumSet.of(SpecialMove.RETURN_BLOW, SpecialMove.LIVER_BLOW, SpecialMove.KNEE_UP);
     /** Seconds after the picture out of which the rush is drawn in which it still fits, and the blending when it begins later. */
     private static final float RUSH_NEEDS_NO_BLEND = 0.06F;
     private static final float RUSH_BLENDS = 0.10F;
@@ -267,7 +271,7 @@ public final class SpecialMoves {
         }
         // With energy the others throw him: that is the blow that ends a series.
         cast.mayExtend = Chasing.of(player).mayExtend(move);
-        cast.extendsTheSeries = (!cast.withEnergy || move == SpecialMove.LIVER_BLOW || move == SpecialMove.KNEE_UP || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
+        cast.extendsTheSeries = (!cast.withEnergy || STAYS_AN_EXTENDER.contains(move) || Strengthened.keepsThemNear(cast)) && cast.mayExtend;
         cast.nextOfTheSeries = SpecialCard.of(move).nextInTheSeries();
         boolean afterAHit = Chasing.of(player).followsAHit();
         if (!move.isLeap()) {

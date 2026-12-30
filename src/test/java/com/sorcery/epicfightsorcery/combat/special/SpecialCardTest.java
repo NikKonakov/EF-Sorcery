@@ -29,12 +29,12 @@ class SpecialCardTest {
         }
     }
 
-    /** One number for every extender: the series goes on with its first hit. The place is counted from 0, as Epic Fight counts. */
+    /** One number for every extender: the series goes on with its third hit. The place is counted from 0, as Epic Fight counts. */
     @Test
     void everyExtenderGoesOnWithTheSameHit() {
         for (SpecialCard card : SpecialCard.all()) {
-            card.extender().ifPresent(goesOn -> assertEquals(SpecialCard.SERIES_GOES_ON_WITH, goesOn.withHit(), card.move().name()));
-            assertEquals(SpecialCard.SERIES_GOES_ON_WITH - 1, card.nextInTheSeries(), card.move().name());
+            card.extender().ifPresent(goesOn -> assertEquals(3, goesOn.withHit(), card.move().name()));
+            assertEquals(card.extender().isPresent() ? 2 : 0, card.nextInTheSeries(), card.move().name());
         }
     }
 

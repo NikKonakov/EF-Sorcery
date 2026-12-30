@@ -441,7 +441,7 @@
   "book.epicfight_sorcery.move.axe_kick.focus.short": "the heel falls twice",
   "book.epicfight_sorcery.move.axe_kick.focus.desc": "Hit|holds all close by;Then|the heel falls again, fells them",
   "book.epicfight_sorcery.move.return_blow": "Return Blow",
-  "book.epicfight_sorcery.move.return_blow.desc": "First|stops a blow from the front;Hit|three blows",
+  "book.epicfight_sorcery.move.return_blow.desc": "First|stops a blow from the front;Hit|three blows;Then|your series goes on",
   "book.epicfight_sorcery.move.return_blow.focus": "Echoing Blow",
   "book.epicfight_sorcery.move.return_blow.focus.short": "every blow echoes",
   "book.epicfight_sorcery.move.return_blow.focus.desc": "Hit|each blow lands again by itself",

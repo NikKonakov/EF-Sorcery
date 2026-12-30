@@ -171,13 +171,14 @@ class FollowUpsTest {
         }
     }
 
-    /** The liver blow, the knee and the side sweep after a hit before the last go on with the series; nothing else does. How often is asked of their cooldowns. */
+    /** Return Blow, the liver blow, the knee and the side sweep after a hit before the last go on with the series; nothing else does. How often is asked of their cooldowns. */
     @Test
-    void onlyTheLiverBlowTheKneeAndTheSweepGoOnWithASeries() {
+    void eachStyleGoesOnWithItsSeriesByItsOwnSpecials() {
         for (FollowUps.Row row : FollowUps.TABLE) {
             boolean toASide = row.held() == Held.LEFT || row.held() == Held.RIGHT;
             boolean extended = row.hit() == Opening.COMBO
-                && (row.style() == FightingStyle.STEP_IN || row.style() == FightingStyle.BRACED) && toASide || row.move() == SpecialMove.KNEE_UP;
+                && (row.style() == FightingStyle.STEP_IN || row.style() == FightingStyle.BRACED) && toASide || row.move() == SpecialMove.KNEE_UP
+                || row.move() == SpecialMove.RETURN_BLOW && row.hit() == Opening.COMBO;
             assertEquals(extended, FollowUps.extendsTheSeries(row.move(), row.hit()), row.toString());
         }
         ChaseState state = new ChaseState();

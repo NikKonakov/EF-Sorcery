@@ -44,10 +44,10 @@ public record SpecialCard(SpecialMove move, FightingStyle style, Set<Situation> 
                           boolean turnsWithFocus) {
 
     /**
-     * The hit with which the series goes on after a special that extends it, counted from 1. With 1 it begins again from its first hit, with 3 it is half a
-     * series that is left. One number for all of them, and an {@link Extender} can still be given its own.
+     * The hit with which the series goes on after a special that extends it, counted from 1. With 3 it is half a series that is left, with 1 it would begin
+     * again from its first hit. One number for all of them, and an {@link Extender} can still be given its own.
      */
-    static final int SERIES_GOES_ON_WITH = 1;
+    static final int SERIES_GOES_ON_WITH = 3;
 
     /** What a special takes whose blow only gets the late second impact: the same as a strengthened punch, so the other cells stay. */
     static final int ONE_CELL = 1;
@@ -165,7 +165,7 @@ public record SpecialCard(SpecialMove move, FightingStyle style, Set<Situation> 
             case FLYING_KICK -> base(move).effort(Effort.HEAVY).from(Situation.RUNNING).done();
             case AXE_KICK -> base(move).effort(Effort.MEDIUM).from(Situation.AIR, Situation.LONG_FALL).focus(Focus.WITH_A_FOLLOW_UP).turnsWithFocus(2).done();
             // The last hit has kicked the enemy away, and its first step goes after him.
-            case RETURN_BLOW -> base(move).effort(Effort.MEDIUM).after(Held.NONE, Opening.COMBO, Opening.LAST).focus(Focus.FAST).rests().forearms(0.15F, 0.50F)
+            case RETURN_BLOW -> base(move).effort(Effort.MEDIUM).after(Held.NONE, Opening.COMBO, Opening.LAST).extendsAfter(Opening.COMBO).focus(Focus.FAST).rests().forearms(0.15F, 0.50F)
                 .cover(Form.ORDINARY, SpecialHit.RETURN_STRAIGHT, Untouchable.withSomebodyThereFrom(0.500F)).turnsWithFocus(2).done();
             // It rests with Return Blow (SpecialMove.strikesAs).
             case ANSWER_STANCE -> base(move).effort(Effort.MEDIUM).after(Held.SNEAK, Opening.COMBO).focus(Focus.WAITS)

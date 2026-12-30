@@ -204,7 +204,7 @@ public final class SpecialCast {
     boolean extendsTheSeries;
     /** It began where a special may go on with the series. */
     boolean mayExtend;
-    /** Counted from 0; the first one ({@link SpecialCard#nextInTheSeries}). */
+    /** Counted from 0 ({@link SpecialCard#nextInTheSeries}). */
     int nextOfTheSeries;
     /** Whom the sweep in the middle of a series leaves within reach of that hit; everybody else flies off. Null for every other move. */
     @Nullable LivingEntity staysInReach;

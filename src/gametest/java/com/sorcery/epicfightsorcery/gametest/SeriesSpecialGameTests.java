@@ -66,7 +66,10 @@ public final class SeriesSpecialGameTests {
     private static final String NAME = "sorcery_test_series_special";
 
     /** The ordinary hit that would come next without the special, counted from 0. */
-    private static final int WITHOUT = 2;
+    private static final int WITHOUT = 1;
+
+    /** With which hit it goes on after the special, counted from 0: half a series is left. */
+    static final int HALF_A_SERIES = 2;
 
     /** @param held the movement key with which the special follows a hit before the last one */
     private record Case(FightingStyle style, Held held, SpecialMove move) {}
@@ -165,7 +168,7 @@ public final class SeriesSpecialGameTests {
 
     /**
      * From the hit of the special until the next hit may begin, and in that moment, it is said that the series goes on. When the clip is over it is not.
-     * The hit that comes then is the first one of the series.
+     * The hit that comes then is the third one of the series.
      */
     @GameTest(template = "empty")
     public static void theClickForTheNextHitKnowsWhatItWaitsFor(GameTestHelper helper) {
@@ -175,7 +178,7 @@ public final class SeriesSpecialGameTests {
         for (Case one : cases) {
             Seen seen = play(helper, one);
             LOGGER.info("{} with {}: he is free {} s after its hit", one.move.id(), one.held, (seen.free - seen.landed) * TICK);
-            if (!seen.opened || seen.landed == NEVER || seen.free <= seen.landed || seen.silent > 0 || !seen.still || seen.next != 0) {
+            if (!seen.opened || seen.landed == NEVER || seen.free <= seen.landed || seen.silent > 0 || !seen.still || seen.next != HALF_A_SERIES) {
                 wrong.add(one + ": " + seen);
             }
         }
