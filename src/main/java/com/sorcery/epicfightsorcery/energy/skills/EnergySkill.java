@@ -107,7 +107,16 @@ public enum EnergySkill {
     /** Where he lands the ground slows enemies and keeps them from jumping ({@link HeavyGround}). */
     HEAVY_GROUND("Heavy ground", SkillNode.HEAVY_GROUND, SorceryConfig.ENERGY_SKILLS.heavyGroundOn, SorceryConfig.ENERGY_SKILLS.heavyGroundPrice),
     /** The second impact in an enemy who flies stuns those round him ({@link LivingBomb}). */
-    LIVING_BOMB("Living bomb", SkillNode.LIVING_BOMB, SorceryConfig.ENERGY_SKILLS.livingBombOn, SorceryConfig.ENERGY_SKILLS.livingBombPrice);
+    LIVING_BOMB("Living bomb", SkillNode.LIVING_BOMB, SorceryConfig.ENERGY_SKILLS.livingBombOn, SorceryConfig.ENERGY_SKILLS.livingBombPrice),
+    /** The dodge back leaves an image of him that mobs go for ({@link AfterimageFeint}). */
+    AFTERIMAGE_FEINT("Afterimage feint", SkillNode.AFTERIMAGE_FEINT, SorceryConfig.ENERGY_SKILLS.afterimageFeintOn,
+        SorceryConfig.ENERGY_SKILLS.afterimageFeintPrice),
+    /** One push off the air more ({@link AirPushes}), at the price of the others. */
+    AIR_MASTER("Air master", SkillNode.AIR_MASTER, SorceryConfig.ENERGY_SKILLS.airMasterOn, SorceryConfig.ENERGY_SKILLS.airPushPrice),
+    /** Close to death he pays less and strikes faster ({@link RiskVow}). Always on, and free. */
+    RISK_VOW("Risk vow", SkillNode.RISK_VOW, SorceryConfig.ENERGY_SKILLS.riskVowOn, () -> CeCost.flat(0.0F)),
+    /** In place of that: no guard, and more from every blow and dodge. */
+    NO_GUARD_VOW("No-guard vow", SkillVariation.NO_GUARD_VOW, SorceryConfig.ENERGY_SKILLS.noGuardVowOn, () -> CeCost.flat(0.0F));
 
     private final String shownName;
     private final ModConfigSpec.BooleanValue on;
@@ -175,7 +184,7 @@ public enum EnergySkill {
     /** Does it need the skill key ({@link SkillKey}), or does it come by itself or with another one? */
     public boolean comesWithTheKey() {
         return switch (this) {
-            case BREAK_FREE, BLAST_ESCAPE, PHANTOM_SLIP, BORROWED_TIME, ANY_BLOOD_PAYS, DEBTORS_FURY -> false;
+            case BREAK_FREE, BLAST_ESCAPE, PHANTOM_SLIP, BORROWED_TIME, ANY_BLOOD_PAYS, DEBTORS_FURY, RISK_VOW, NO_GUARD_VOW -> false;
             default -> true;
         };
     }
@@ -184,7 +193,7 @@ public enum EnergySkill {
     public boolean isPartOfAnother() {
         return switch (this) {
             case RUBBLE_CHUNK, JUMP_AT_ENEMY, STORED_PULSE, SHOCK_SLOW, CRUSHING_TOUCH, PHANTOM_REACH, IMPLOSION, INSTANT_PULSE, BLAST_ESCAPE,
-                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY, ARROW_CATCH, SCATTER, SURGE_BACK -> true;
+                PHANTOM_SLIP, PHANTOM_WALL, WALL_CRUSH, ANY_BLOOD_PAYS, DEBTORS_FURY, ARROW_CATCH, SCATTER, SURGE_BACK, AIR_MASTER, NO_GUARD_VOW -> true;
             default -> false;
         };
     }
@@ -228,6 +237,11 @@ public enum EnergySkill {
         return CeModel.priceOf(this.cost.get(), SorceryConfig.ceTuning());
     }
 
+    /** Both sides, on a client for its own player: what it costs him now. The {@link RiskVow} makes it cheaper close to death. */
+    public float priceFor(Player player) {
+        return RiskVow.priceFor(player, this, this.price());
+    }
+
     /** Server. Does his bar hold the price? Asks only. */
     public boolean canPay(ServerPlayer player) {
         return this.canPay(player, 1.0F);
@@ -235,7 +249,7 @@ public enum EnergySkill {
 
     /** The same for a skill whose price is for one of something, such as a point of damage: does the bar hold it so many times? */
     public boolean canPay(ServerPlayer player, float times) {
-        return CursedEnergy.canPay(player, this.price() * times);
+        return CursedEnergy.canPay(player, this.priceFor(player) * times);
     }
 
     /** Both sides, for the player's own client too: does the bar hold the price, as far as this side knows it? */
@@ -245,7 +259,7 @@ public enum EnergySkill {
 
     /** The same for a part of the price or for more than one. */
     public boolean seemsPayable(Player player, float times) {
-        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), this.price() * times);
+        return CeModel.canPay(SorceryPlayers.view(player).cursedEnergy(), this.priceFor(player) * times);
     }
 
     /**
@@ -263,6 +277,6 @@ public enum EnergySkill {
 
     /** Server. Takes the price so many times over ({@link #canPay(ServerPlayer, float)}), or nothing. */
     public boolean pay(ServerPlayer player, float times) {
-        return CursedEnergy.spend(player, this.price() * times, this.shownName);
+        return CursedEnergy.spend(player, this.priceFor(player) * times, this.shownName);
     }
 }

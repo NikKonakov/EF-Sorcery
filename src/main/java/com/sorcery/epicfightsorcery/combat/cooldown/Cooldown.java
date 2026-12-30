@@ -3,6 +3,7 @@ package com.sorcery.epicfightsorcery.combat.cooldown;
 import com.sorcery.epicfightsorcery.combat.defense.DefenseState.Rest;
 import com.sorcery.epicfightsorcery.combat.defense.StyleDefense;
 import com.sorcery.epicfightsorcery.combat.special.SpecialCooldowns;
+import com.sorcery.epicfightsorcery.energy.skills.AfterimageFeint;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.BreakFree;
 import com.sorcery.epicfightsorcery.energy.skills.CursedPresence;
@@ -41,7 +42,8 @@ public enum Cooldown {
     /** Both directions share it. */
     ENERGY_SURGE("Energy surge", true, EnergySurge::rest, EnergySurge::endRest),
     CURSED_PRESENCE("Cursed presence", true, CursedPresence::rest, CursedPresence::endRest),
-    CURSED_SHROUD("Cursed shroud", true, CursedShroud::rest, CursedShroud::endRest);
+    CURSED_SHROUD("Cursed shroud", true, CursedShroud::rest, CursedShroud::endRest),
+    AFTERIMAGE_FEINT("Afterimage feint", true, AfterimageFeint::rest, AfterimageFeint::endRest);
 
     private final String shownName;
     private final boolean told;
@@ -95,6 +97,7 @@ public enum Cooldown {
             case ENERGY_SURGE, SURGE_BACK -> ENERGY_SURGE;
             case CURSED_PRESENCE -> CURSED_PRESENCE;
             case CURSED_SHROUD -> CURSED_SHROUD;
+            case AFTERIMAGE_FEINT -> AFTERIMAGE_FEINT;
             default -> null;
         });
     }

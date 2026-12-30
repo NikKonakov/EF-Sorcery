@@ -109,7 +109,8 @@ final class TestPlayers {
         SorceryPlayers.get(player).setSkillTree(SkillTree.whole().without(SkillNode.RUBBLE_CHUNK).without(SkillNode.REBOUND).without(SkillNode.BORROWED_TIME)
             .without(SkillNode.WARDING_RING)
             .without(SkillNode.ENERGY_SURGE).without(SkillNode.CURSED_PRESENCE).without(SkillNode.CURSED_SHROUD).without(SkillNode.CURSED_SENSE)
-            .without(SkillNode.SURFACE_STRIDE).without(SkillNode.WALL_VAULT).without(SkillNode.SKY_HANG).without(SkillNode.HEAVY_GROUND).without(SkillNode.LIVING_BOMB));
+            .without(SkillNode.SURFACE_STRIDE).without(SkillNode.WALL_VAULT).without(SkillNode.SKY_HANG).without(SkillNode.HEAVY_GROUND).without(SkillNode.LIVING_BOMB)
+            .without(SkillNode.AFTERIMAGE_FEINT).without(SkillNode.AIR_MASTER).without(SkillNode.RISK_VOW));
     }
 
     /**

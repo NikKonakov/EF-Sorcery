@@ -17,6 +17,7 @@ import com.sorcery.epicfightsorcery.dev.dummy.TrainingDummy;
 import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.skills.AfterimageFeint;
 import com.sorcery.epicfightsorcery.energy.skills.BorrowedTime;
 import com.sorcery.epicfightsorcery.energy.skills.CursedJump;
 import com.sorcery.epicfightsorcery.energy.skills.CursedPresence;
@@ -100,6 +101,7 @@ final class SorceryFightSetup {
         WardingRing.register();
         CursedPresence.register();
         CursedShroud.register();
+        AfterimageFeint.register();
         SurfaceStride.register();
         WallVault.register();
         SkyHang.register();

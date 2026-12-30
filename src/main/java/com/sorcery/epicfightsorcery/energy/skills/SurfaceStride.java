@@ -57,7 +57,7 @@ public final class SurfaceStride {
         tick(player, SkillKey.isOn(player));
         if (isCarried(player)) {
             // Past the fight log: a line for each tick would bury everything else in it.
-            CursedEnergy.take(player, EnergySkill.SURFACE_STRIDE.price() * A_TICK);
+            CursedEnergy.take(player, EnergySkill.SURFACE_STRIDE.priceFor(player) * A_TICK);
         }
     }
 

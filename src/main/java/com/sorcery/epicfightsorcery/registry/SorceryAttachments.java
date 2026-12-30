@@ -600,6 +600,13 @@ public final class SorceryAttachments {
             .copyOnDeath()
             .build());
 
+    /** {@code epicfight_sorcery:feinted_at}: the game time of the last Afterimage feint ({@code energy/skills/AfterimageFeint}), from which it rests. Saved, and kept after death, like that of the shroud. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> FEINTED_AT =
+        REGISTRY.register("feinted_at", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED)
+            .serialize(Codec.LONG)
+            .copyOnDeath()
+            .build());
+
     /** {@code epicfight_sorcery:shrouded_until}: on the server, the game time at which the shroud round this player ends. Unsaved. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Long>> SHROUDED_UNTIL =
         REGISTRY.register("shrouded_until", () -> AttachmentType.<Long>builder(() -> EnergyRules.NEVER_USED).build());

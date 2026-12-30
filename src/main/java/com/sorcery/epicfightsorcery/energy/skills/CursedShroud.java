@@ -101,7 +101,7 @@ public final class CursedShroud {
         }
         player.removeData(SorceryAttachments.SHROUDED_UNTIL);
         endRest(player);
-        CursedEnergy.give(player, EnergySkill.CURSED_SHROUD.price());
+        CursedEnergy.give(player, EnergySkill.CURSED_SHROUD.priceFor(player));
         SpecialFx.shrouded(player, 0);
         FightLog.note(player, "Cursed shroud: gives way to the special key, and its price comes back.");
     }

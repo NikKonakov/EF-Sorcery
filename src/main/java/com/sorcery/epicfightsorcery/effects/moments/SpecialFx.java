@@ -497,6 +497,11 @@ public final class SpecialFx {
         onTheFloor(player, FxMoment.ENERGY_RUNS_OUT, middle, reach, ticks);
     }
 
+    /** Server. He leaves an image where he stands, for as long as this decoy is there ({@code energy/skills/AfterimageFeint}). */
+    public static void leavesAnImage(ServerPlayer player, Entity decoy) {
+        aboutAnother(player, decoy, FxMoment.LEAVES_AN_IMAGE, 0);
+    }
+
     /** Server. Something of a move stays at a place: its edge is seen for so many ticks. */
     public static void energyStands(ServerPlayer player, Vec3 middle, double radius, int ticks) {
         onTheFloor(player, FxMoment.ENERGY_STANDS, middle, radius, ticks);

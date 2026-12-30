@@ -164,6 +164,9 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue airPushBlocks;
     public final ModConfigSpec.DoubleValue airPushAhead;
     public final ModConfigSpec.BooleanValue airPushStopsFall;
+    public final ModConfigSpec.BooleanValue airMasterOn;
+    public final ModConfigSpec.DoubleValue airMasterMore;
+    public final ModConfigSpec.DoubleValue airMasterFarther;
     public final ModConfigSpec.BooleanValue jumpAtEnemyOn;
     public final ModConfigSpec.DoubleValue jumpAtEnemyBlocks;
     public final ModConfigSpec.DoubleValue jumpAtEnemyHigherBy;
@@ -229,6 +232,21 @@ public final class EnergySkillsConfig {
     public final ModConfigSpec.DoubleValue livingBombSpeed;
     public final ModConfigSpec.DoubleValue livingBombReach;
     public final ModConfigSpec.DoubleValue livingBombSeconds;
+
+    public final ModConfigSpec.BooleanValue afterimageFeintOn;
+    public final EnergyPrice afterimageFeintPrice;
+    public final ModConfigSpec.DoubleValue afterimageFeintSeconds;
+    public final ModConfigSpec.DoubleValue afterimageFeintRestSeconds;
+    public final ModConfigSpec.DoubleValue afterimageFeintLures;
+    public final ModConfigSpec.DoubleValue afterimageFeintReach;
+    public final ModConfigSpec.DoubleValue afterimageFeintStagger;
+
+    public final ModConfigSpec.BooleanValue riskVowOn;
+    public final ModConfigSpec.DoubleValue riskVowHealth;
+    public final ModConfigSpec.DoubleValue riskVowPrice;
+    public final ModConfigSpec.DoubleValue riskVowAttackSpeed;
+    public final ModConfigSpec.BooleanValue noGuardVowOn;
+    public final ModConfigSpec.DoubleValue noGuardVowGain;
 
     EnergySkillsConfig(ConfigFile file) {
         ModConfigSpec.Builder builder = file.builder();
@@ -902,6 +920,51 @@ public final class EnergySkillsConfig {
             .defineInRange("livingBombSeconds", 0.6, 0.1, 5.0));
         builder.pop();
 
+        builder.comment("The Afterimage feint: the dodge back with the skill key on leaves an image of him, and the mobs that were after him go for it. No damage.").push("afterimageFeint");
+        afterimageFeintOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("afterimageFeintOn", true));
+        afterimageFeintPrice = price(file, "afterimageFeint", 20.0,
+            "Its price in cursed energy.");
+        afterimageFeintSeconds = file.track(builder
+            .comment("Seconds the image stands when nobody strikes it.")
+            .defineInRange("afterimageFeintSeconds", 2.0, 0.1, 30.0));
+        afterimageFeintRestSeconds = file.track(builder
+            .comment("Seconds until it can come again.")
+            .defineInRange("afterimageFeintRestSeconds", 12.0, 0.0, 600.0));
+        afterimageFeintLures = file.track(builder
+            .comment("Mobs that are after him go for the image from up to so many blocks away.")
+            .defineInRange("afterimageFeintLures", 16.0, 0.0, 64.0));
+        afterimageFeintReach = file.track(builder
+            .comment("How far round the image its burst reaches when somebody strikes it, in blocks.")
+            .defineInRange("afterimageFeintReach", 2.5, 0.5, 16.0));
+        afterimageFeintStagger = file.track(builder
+            .comment("Seconds those in the burst stagger.")
+            .defineInRange("afterimageFeintStagger", 0.6, 0.1, 5.0));
+        builder.pop();
+
+        builder.comment("The Risk vow: always on for whoever has chosen it. Close to death his skills are cheaper and his bare hands faster.",
+            "Its variation, the No-guard vow, comes in place of that: he cannot block any more, and his blows and dodges give more.").push("riskVow");
+        riskVowOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen it in the skill tree has this skill.")
+            .define("riskVowOn", true));
+        riskVowHealth = file.track(builder
+            .comment("He is close to death below this share of his health.")
+            .defineInRange("riskVowHealth", 0.35, 0.0, 1.0));
+        riskVowPrice = file.track(builder
+            .comment("What the skills that come with the skill key cost him then, as a share of their price.")
+            .defineInRange("riskVowPrice", 0.5, 0.0, 1.0));
+        riskVowAttackSpeed = file.track(builder
+            .comment("How many times as fast his bare hands strike then.")
+            .defineInRange("riskVowAttackSpeed", 1.15, 1.0, 3.0));
+        noGuardVowOn = file.track(builder
+            .comment("true = whoever has the Risk vow can choose the No-guard vow in place of it.")
+            .define("noGuardVowOn", true));
+        noGuardVowGain = file.track(builder
+            .comment("How many times as much a blow or a dodge gives him without a guard: gauge of Black Flash, Focus and cursed energy.")
+            .defineInRange("noGuardVowGain", 1.35, 1.0, 5.0));
+        builder.pop();
+
         builder.comment("The cursed jump: with the skill key the jump key is held, and the jump comes when it is let go. The longer it is held,",
             "the higher the jump and the more it costs. A tap is the plain jump. It protects from nothing; the ground breaks only in the picture.").push("cursedJump");
         cursedJumpOn = file.track(builder
@@ -947,6 +1010,15 @@ public final class EnergySkillsConfig {
             .comment("true = a push takes away the fall before it, so a fall from any height is harmless with one push near the floor.",
                 "false = the blocks below the place he jumped from still count.")
             .define("airPushStopsFall", false));
+        airMasterOn = file.track(builder
+            .comment("true = every Sorcerer who has chosen the Air master in the skill tree has it: more pushes in one jump, and farther ones.")
+            .define("airMasterOn", true));
+        airMasterMore = file.track(builder
+            .comment("How many pushes an Air master has more. Rounded to a whole number together with those of everybody.")
+            .defineInRange("airMasterMore", 1.0, 0.0, 20.0));
+        airMasterFarther = file.track(builder
+            .comment("How many times as much one of his pushes adds to his speed ahead, and how many times a sprinting jump is the fastest they make him.")
+            .defineInRange("airMasterFarther", 1.5, 1.0, 5.0));
         jumpAtEnemyOn = file.track(builder
             .comment("true = with an enemy who stands higher at the crosshair the cursed jump takes him there, and he strikes once. The blow is one plain punch, and a guard stops it.")
             .define("jumpAtEnemyOn", true));

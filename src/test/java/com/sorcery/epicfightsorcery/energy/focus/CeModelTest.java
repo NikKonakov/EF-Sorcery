@@ -557,6 +557,14 @@ class CeModelTest {
     }
 
     @Test
+    void aVowMultipliesWhatItIsAskedAbout() {
+        assertEquals(12.5F, CeModel.underAVow(25.0F, 0.5F), CLOSE);
+        assertEquals(25.0F, CeModel.underAVow(25.0F, 1.0F), 0.0F, "without a vow nothing changes");
+        assertEquals(0.0F, CeModel.underAVow(-5.0F, 2.0F), 0.0F);
+        assertEquals(0.0F, CeModel.underAVow(5.0F, Float.NaN), 0.0F);
+    }
+
+    @Test
     void theProfileMultipliesTheWholePrice() {
         CeTuning cheap = withCapacity(140.0F, 0.55F);
         assertEquals(5.5F, CeModel.priceOf(CeCost.flat(10.0F), cheap), CLOSE);

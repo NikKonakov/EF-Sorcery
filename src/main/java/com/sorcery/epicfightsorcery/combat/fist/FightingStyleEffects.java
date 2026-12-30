@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.skills.Implosion;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
 import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorceryDefense;
 import com.sorcery.epicfightsorcery.registry.SorceryStyleHits;
@@ -209,6 +210,9 @@ public final class FightingStyleEffects {
         FightingStyleRules.Modifiers modifiers = SorceryConfig.styleModifiers(style.get());
         if (!modifiers.isPlain()) {
             event.setAttackSpeed(FightingStyleRules.attackSpeed(event.getAttackSpeed(), modifiers));
+        }
+        if (event.getEntityPatch().getOriginal() instanceof Player player) {
+            event.setAttackSpeed(event.getAttackSpeed() * RiskVow.handsFaster(player));
         }
     }
 

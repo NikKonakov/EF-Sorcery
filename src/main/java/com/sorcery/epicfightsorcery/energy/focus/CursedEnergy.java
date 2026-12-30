@@ -9,6 +9,7 @@ import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.core.text.NumberText;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -144,7 +145,7 @@ public final class CursedEnergy {
             return;
         }
         CeTuning tuning = SorceryConfig.ceTuning();
-        float gain = CeModel.gainOnHitDealt(damage, targetHealthBefore, strengthOf(player, tuning), tuning);
+        float gain = CeModel.underAVow(CeModel.gainOnHitDealt(damage, targetHealthBefore, strengthOf(player, tuning), tuning), RiskVow.gains(player));
         data.setCursedEnergy(CeModel.add(data.getCursedEnergy(), gain, tuning));
     }
 

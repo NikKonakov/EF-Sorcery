@@ -604,6 +604,66 @@ final class EffectSigns {
         "..vvwwwwvv..",
         "....vvvv....");
 
+    /** The image stands, and he is gone to the back. */
+    static final UiSign FEINT = sign(
+        "............",
+        "..vv....rr..",
+        ".vvvv..rrrr.",
+        ".vvvv..rrrr.",
+        "..vv....rr..",
+        ".vvvv..rrrr.",
+        "v.vv.vr.rr.r",
+        "..vv....rr..",
+        "..vv....rr..",
+        ".v..v..r..r.",
+        ".v..v..r..r.",
+        "............");
+
+    /** Three pushes, one over the other. */
+    static final UiSign AIR_MASTER = sign(
+        ".....rr.....",
+        "....rrrr....",
+        "...rr..rr...",
+        "............",
+        ".....vv.....",
+        "....vvvv....",
+        "...vv..vv...",
+        "............",
+        ".....VV.....",
+        "....VVVV....",
+        "...VV..VV...",
+        "............");
+
+    /** A heart with little left in it. */
+    static final UiSign RISK_VOW = sign(
+        "............",
+        "..vv....vv..",
+        ".v..v..v..v.",
+        "v....vv....v",
+        "v..........v",
+        "v..........v",
+        ".v........v.",
+        "..vrrrrrrv..",
+        "...vrrrrv...",
+        "....vrrv....",
+        ".....vv.....",
+        "............");
+
+    /** A shield, crossed out. */
+    static final UiSign NO_GUARD = sign(
+        "r..........r",
+        ".rvvvvvvvvr.",
+        ".vr......rv.",
+        ".v.r....r.v.",
+        ".v..r..r..v.",
+        ".v...rr...v.",
+        ".v...rr...v.",
+        "..v.r..r.v..",
+        "..vr....rv..",
+        "..r.v..v.r..",
+        ".r...vv...r.",
+        "r..........r");
+
     static final UiSign PIERCE = sign(
         "............",
         "............",
@@ -1616,6 +1676,10 @@ final class EffectSigns {
         signs.put("Sky hang", SKY_HANG);
         signs.put("Heavy ground", HEAVY_GROUND);
         signs.put("Living bomb", LIVING_BOMB);
+        signs.put("Feint", FEINT);
+        signs.put("Air master", AIR_MASTER);
+        signs.put("Risk vow", RISK_VOW);
+        signs.put("No guard", NO_GUARD);
         signs.put("Energy surge", ENERGY_SURGE);
         signs.put("Surge back", SURGE_BACK);
         signs.put("Cursed presence", CURSED_PRESENCE);

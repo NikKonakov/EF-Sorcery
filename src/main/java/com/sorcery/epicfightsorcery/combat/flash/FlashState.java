@@ -113,8 +113,9 @@ public final class FlashState {
      *
      * @param blow which blow it was, for "the same again": the clip of an ordinary attack, the name of a special. Means
      *             nothing for a defence and for the answer to a shot
+     * @param times how many times as much it is worth to him; 1 without a vow
      */
-    public Fed feed(FlashModel.Feed feed, String blow, FlashTuning tuning) {
+    public Fed feed(FlashModel.Feed feed, String blow, FlashTuning tuning, float times) {
         boolean named = feed == FlashModel.Feed.HIT || feed == FlashModel.Feed.SPECIAL || feed == FlashModel.Feed.TIMED_HIT;
         boolean repeated = named && FlashModel.isRepeated(lastBlows, blow);
         boolean chained = feed == FlashModel.Feed.SPECIAL && ticksSinceHit <= Math.round(Math.max(0.0F, tuning.chainWindowSeconds()) * FlashModel.TICKS);
@@ -132,21 +133,21 @@ public final class FlashState {
         if (refill != FlashModel.Refill.BY_BLOWS || !FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
             return Fed.NOTHING;
         }
-        return grows(FlashModel.gain(feed, repeated, chained, inZone, tuning), repeated, chained, tuning);
+        return grows(times * FlashModel.gain(feed, repeated, chained, inZone, tuning), repeated, chained, tuning);
     }
 
     /**
      * The ordinary attack that has just landed was timed: it is worth the pieces of a timed hit, and those of the attack are in the
      * gauge already. The same blow again counts less here too.
      */
-    public Fed timed(FlashTuning tuning) {
+    public Fed timed(FlashTuning tuning, float times) {
         if (refill != FlashModel.Refill.BY_BLOWS || !FlashModel.takes(isLocked(), asleep, zoneIsFull)) {
             return Fed.NOTHING;
         }
         float more = FlashModel.gain(FlashModel.Feed.TIMED_HIT, lastHitRepeated, false, inZone, tuning)
             - FlashModel.gain(FlashModel.Feed.HIT, lastHitRepeated, false, inZone, tuning);
         idleTicks = 0;
-        return grows(Math.max(0.0F, more), lastHitRepeated, false, tuning);
+        return grows(times * Math.max(0.0F, more), lastHitRepeated, false, tuning);
     }
 
     private Fed grows(float gain, boolean repeated, boolean chained, FlashTuning tuning) {

@@ -34,7 +34,7 @@ public enum SkillNode {
     CURSED_PRESENCE(TreeBranch.DEFENSE, 2, State.BUILT),
     OUTBURST(TreeBranch.DEFENSE, 3, State.BUILT),
     WARDING_RING(TreeBranch.DEFENSE, 3, State.BUILT),
-    AFTERIMAGE_FEINT(TreeBranch.DEFENSE, 3, State.PLANNED),
+    AFTERIMAGE_FEINT(TreeBranch.DEFENSE, 3, State.BUILT),
     CURSED_MEND(TreeBranch.DEFENSE, 4, State.PLANNED),
     BORROWED_TIME(TreeBranch.DEFENSE, 5, State.BUILT),
     // Mobility
@@ -46,8 +46,8 @@ public enum SkillNode {
     CURSED_SIDE_DODGES(TreeBranch.MOBILITY, 3, State.BUILT),
     AIR_PUSHES(TreeBranch.MOBILITY, 3, State.BUILT),
     ENERGY_SURGE(TreeBranch.MOBILITY, 3, State.BUILT),
-    AIR_MASTER(TreeBranch.MOBILITY, 4, State.PLANNED, AIR_PUSHES),
-    RISK_VOW(TreeBranch.MOBILITY, 4, State.PLANNED);
+    AIR_MASTER(TreeBranch.MOBILITY, 4, State.BUILT, AIR_PUSHES),
+    RISK_VOW(TreeBranch.MOBILITY, 4, State.BUILT);
 
     /** Is there a skill behind the node already? */
     private enum State { BUILT, PLANNED }

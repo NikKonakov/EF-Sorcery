@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.dev.testui.TestPanelSources;
 import com.sorcery.epicfightsorcery.energy.focus.CeModel;
 import com.sorcery.epicfightsorcery.energy.focus.ChargeEffects;
 import com.sorcery.epicfightsorcery.energy.focus.FocusCharge;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
 import com.sorcery.epicfightsorcery.registry.SorcerySounds;
 import java.util.List;
@@ -339,7 +340,8 @@ public final class FlashGauge {
         FlashState state = stateOf(player, data);
         FlashTuning tuning = SorceryConfig.FLASH.gaugeTuning();
         float before = state.gauge();
-        return tells(player, feed, before, state, feed == FlashModel.Feed.TIMED_HIT ? state.timed(tuning) : state.feed(feed, blow, tuning), tuning);
+        float vow = RiskVow.gains(player);
+        return tells(player, feed, before, state, feed == FlashModel.Feed.TIMED_HIT ? state.timed(tuning, vow) : state.feed(feed, blow, tuning, vow), tuning);
     }
 
     private static float tells(ServerPlayer player, FlashModel.Feed feed, float before, FlashState state, FlashState.Fed fed, FlashTuning tuning) {

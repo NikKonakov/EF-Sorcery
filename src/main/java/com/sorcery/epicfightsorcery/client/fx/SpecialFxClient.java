@@ -13,6 +13,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -57,7 +58,7 @@ public final class SpecialFxClient {
     private static final Set<FxMoment> SPENDS_ENERGY = EnumSet.of(FxMoment.SKILL_BEGINS, FxMoment.THORNS, FxMoment.BROKE_FREE, FxMoment.QUICK_LEGS, FxMoment.BLOW_LED_AWAY,
         FxMoment.PIERCED, FxMoment.SHOT_TURNS_ROUND, FxMoment.CAME_BACK, FxMoment.BLOW_KEPT, FxMoment.PULSE_BURSTS, FxMoment.IS_SLOWED, FxMoment.IS_CRUSHED,
         FxMoment.FIST_GROWS, FxMoment.SEAL_THROWS_BACK, FxMoment.PINNED_TO_WALL, FxMoment.SHOT_KEPT,
-        FxMoment.RING_DRAWN, FxMoment.SHROUDED, FxMoment.MIRE);
+        FxMoment.RING_DRAWN, FxMoment.SHROUDED, FxMoment.MIRE, FxMoment.LEAVES_AN_IMAGE);
 
     /** The dust runs so many blocks beyond the blocks that break. */
     private static final double PRESSED_BEYOND = 0.6;
@@ -103,8 +104,11 @@ public final class SpecialFxClient {
             SensedOnes.forgetAll();
             TornMob.forgetAll();
         });
-        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) ->
-            event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new));
+        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
+            event.registerEntityRenderer(SorceryEntities.RUBBLE_STONE.get(), RubbleStoneRenderer::new);
+            // What is seen of it is the Afterimage.
+            event.registerEntityRenderer(SorceryEntities.AFTERIMAGE_DECOY.get(), NoopRenderer::new);
+        });
     }
 
     private static void draw(SpecialFxPayload payload) {
@@ -235,6 +239,7 @@ public final class SpecialFxClient {
                 WallHolds.at(level, struck(level, payload), flew, payload.durationTicks() / 20.0F);
             }
             case SLIPS_AWAY -> Afterimage.leave(payload.playerId());
+            case LEAVES_AN_IMAGE -> Afterimage.leaveFor(payload.playerId(), struck(level, payload));
             case FIST_GROWS -> EnergyTouch.at(level, payload.playerId(), struck(level, payload), EnergyTouch.Look.GREW, payload.seed());
             case PULSE_BURSTS -> BurstThrough.ofAGuard(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dirX(), payload.dirY(), payload.dirZ()),
                 payload.reach(), payload.endWidth(), payload.seed());

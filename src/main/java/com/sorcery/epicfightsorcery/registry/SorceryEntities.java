@@ -1,6 +1,7 @@
 package com.sorcery.epicfightsorcery.registry;
 
 import com.sorcery.epicfightsorcery.EpicFightSorcery;
+import com.sorcery.epicfightsorcery.world.entity.AfterimageDecoy;
 import com.sorcery.epicfightsorcery.world.entity.CursedHusk;
 import com.sorcery.epicfightsorcery.world.entity.CursedSkeleton;
 import com.sorcery.epicfightsorcery.world.entity.CursedSpider;
@@ -8,6 +9,7 @@ import com.sorcery.epicfightsorcery.world.entity.CursedZombie;
 import com.sorcery.epicfightsorcery.world.entity.RubbleStone;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
@@ -25,7 +27,7 @@ import yesman.epicfight.world.capabilities.entitypatch.mob.SpiderPatch;
 import yesman.epicfight.world.capabilities.entitypatch.mob.ZombiePatch;
 
 /**
- * The mod's entity types: the Cursed mobs, and the stone a player throws.
+ * The mod's entity types: the Cursed mobs, the stone a player throws, and the image he leaves for his enemies.
  * <p>
  * A new mob needs four things before Epic Fight can animate it, and all four
  * are registered from this class: the entity type itself, its attributes
@@ -92,6 +94,19 @@ public final class SorceryEntities {
                     .fireImmune()
                     .build("rubble_stone"));
 
+    /** What mobs go for after an Afterimage feint ({@code energy/skills/AfterimageFeint}): as big as a player, and drawn by an effect. */
+    public static final DeferredHolder<EntityType<?>, EntityType<AfterimageDecoy>> AFTERIMAGE_DECOY = REGISTRY.register(
+            "afterimage_decoy",
+            () -> EntityType.Builder.<AfterimageDecoy>of(AfterimageDecoy::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .build("afterimage_decoy"));
+
     private SorceryEntities() {
     }
 
@@ -106,6 +121,8 @@ public final class SorceryEntities {
         event.put(CURSED_SKELETON.get(), withEpicFightHumanoid(AbstractSkeleton.createAttributes()).build());
         // A spider has no hands, so it gets the common set only.
         event.put(CURSED_SPIDER.get(), withEpicFightCommon(Spider.createAttributes()).build());
+        // Epic Fight does not animate it, so it needs nothing of Epic Fight's.
+        event.put(AFTERIMAGE_DECOY.get(), LivingEntity.createLivingAttributes().build());
     }
 
     /**

@@ -137,7 +137,7 @@ public final class CursedJump {
     public static boolean couldPush(PlayerPatch<?> patch, boolean skillKeyOn, boolean hasJustJumped) {
         Player player = patch.getOriginal();
         return !player.onGround() && isFree(patch) && (skillKeyOn && WallVault.couldKick(player) || pushesLeft(player) > 0 && (skillKeyOn || isInTheAir(patch) && !AirPushes.isAboutToLand(player))
-            || skillKeyOn && hasJustJumped && AirPushes.most() > 0 && EnergySkill.CURSED_JUMP.has(player) && EnergySkill.AIR_PUSHES.has(player) && AirPushes.seemsPayable(player));
+            || skillKeyOn && hasJustJumped && AirPushes.most(player) > 0 && EnergySkill.CURSED_JUMP.has(player) && EnergySkill.AIR_PUSHES.has(player) && AirPushes.seemsPayable(player));
     }
 
     /** In each of the three crouches: the first one, the one with the hand at an enemy above, and the one after that. */
@@ -180,7 +180,7 @@ public final class CursedJump {
         double seconds = isPlaying(patch, SorceryBodyClips.JUMP_CHARGE) ? blends ? 0.0 : CursedJumpAnimation.BLENDS_IN + played
             // In the other two crouches he has charged a part before.
             : view.jump().chargedBefore() + (blends ? 0.0 : CursedJumpAnimation.TURNS_TO_HIM) + played;
-        double payable = view.own().isEmpty() ? 1.0 : CursedJumpRules.payable(pricesIn(view.cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
+        double payable = view.own().isEmpty() ? 1.0 : CursedJumpRules.payable(pricesIn(patch.getOriginal(), view.cursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get());
         return Math.clamp(payable, 0.0, chargeAfter(seconds));
     }
 
@@ -192,9 +192,9 @@ public final class CursedJump {
         return SpecialMoves.isPlaying(patch, clip.registryName().toString());
     }
 
-    /** How many full charges so much energy pays. */
-    private static double pricesIn(float energy) {
-        double price = EnergySkill.CURSED_JUMP.price();
+    /** How many full charges so much energy pays, at what they cost him now. */
+    private static double pricesIn(Player player, float energy) {
+        double price = EnergySkill.CURSED_JUMP.priceFor(player);
         return price > 0.0 ? energy / price : 1.0;
     }
 
@@ -233,7 +233,7 @@ public final class CursedJump {
             return;
         }
         double least = SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get();
-        double charge = Math.min(charged(state), CursedJumpRules.payable(pricesIn(SorceryPlayers.get(player).getCursedEnergy()), least));
+        double charge = Math.min(charged(state), CursedJumpRules.payable(pricesIn(player, SorceryPlayers.get(player).getCursedEnergy()), least));
         if (charge < 0.0 || !EnergySkill.CURSED_JUMP.pay(player, (float) (CursedJumpRules.priceTimes(charge, least) * ROUNDED_DOWN))) {
             ends(player, state, "too little energy");
             patch.playAnimationSynchronized(SorceryBodyClips.JUMP_LAND, 0.0F);
@@ -334,7 +334,7 @@ public final class CursedJump {
     /** Down in the crouch he looks for an enemy who stands higher. */
     private static void looksUp(ServerPlayerPatch patch, CursedJumpState state) {
         float seconds = secondsOf(state);
-        double charge = Math.min(charged(state), CursedJumpRules.payable(pricesIn(SorceryPlayers.get(patch.getOriginal()).getCursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get()));
+        double charge = Math.min(charged(state), CursedJumpRules.payable(pricesIn(patch.getOriginal(), SorceryPlayers.get(patch.getOriginal()).getCursedEnergy()), SorceryConfig.ENERGY_SKILLS.cursedJumpLeastPrice.get()));
         if (seconds >= CursedJumpAnimation.SINKS && charge >= 0.0) {
             JumpAtEnemy.looksForOne(patch, state, highest(charge), seconds);
         }

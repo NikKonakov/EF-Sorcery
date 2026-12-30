@@ -28,7 +28,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 public final class AirPushes {
     private AirPushes() {}
 
-    /** As fast as a sprint through the air, in blocks a tick: the part of a push that goes ahead makes nobody faster than that. */
+    /** As fast as a sprint through the air, in blocks a tick: the part of a push that goes ahead makes nobody faster than that, except an Air master. */
     private static final double SPRINT = 0.28;
     /** The push is quieter and higher than that of any charge. */
     private static final float QUIET = 0.2F;
@@ -46,9 +46,10 @@ public final class AirPushes {
         NeoForge.EVENT_BUS.addListener(AirPushes::afterABlow);
     }
 
-    /** How many one jump gives. */
-    public static int most() {
-        return (int) Math.round(SorceryConfig.ENERGY_SKILLS.airPushesMost.get());
+    /** Both sides. How many one jump gives him. The third is the first again: right leg, left leg, right leg. */
+    public static int most(Player player) {
+        double more = EnergySkill.AIR_MASTER.has(player) ? SorceryConfig.ENERGY_SKILLS.airMasterMore.get() : 0.0;
+        return (int) Math.round(SorceryConfig.ENERGY_SKILLS.airPushesMost.get() + more);
     }
 
     /** Both sides: does his bar hold the price of one, as far as this side knows it? */
@@ -91,7 +92,7 @@ public final class AirPushes {
     static int left(ServerPlayer player, CursedJumpState state) {
         ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
         return patch == null || player.onGround() || !asks(player, state, patch) || !CursedJump.isFree(patch) || !EnergySkill.CURSED_JUMP.has(player) || !EnergySkill.AIR_PUSHES.has(player) || !EnergySkill.AIR_PUSHES.canPay(player) ? 0
-            : state.pushes().left(most());
+            : state.pushes().left(most(player));
     }
 
     private static boolean asks(ServerPlayer player, CursedJumpState state, ServerPlayerPatch patch) {
@@ -111,7 +112,7 @@ public final class AirPushes {
             return true;
         }
         CursedJumpState state = CursedJump.state(player);
-        if (patch == null || left(player, state) == 0 || !state.pushes().takesOne(most())) {
+        if (patch == null || left(player, state) == 0 || !state.pushes().takesOne(most(player))) {
             return false;
         }
         state.pushesTowards(steersTo.x, steersTo.z);
@@ -133,11 +134,13 @@ public final class AirPushes {
         // His client moves him. What it has told last is where he is now, a tick of gravity and drag later.
         Vec3 goes = player.getKnownMovement();
         double rises = Math.max(0.0, CursedJumpRules.nextTick(goes.y));
-        Vec3 ahead = helped(new Vec3(goes.x, 0.0, goes.z), new Vec3(state.steersX(), 0.0, state.steersZ()).scale(SorceryConfig.ENERGY_SKILLS.airPushAhead.get()), SPRINT);
+        double farther = EnergySkill.AIR_MASTER.has(player) ? SorceryConfig.ENERGY_SKILLS.airMasterFarther.get() : 1.0;
+        Vec3 helps = new Vec3(state.steersX(), 0.0, state.steersZ()).scale(SorceryConfig.ENERGY_SKILLS.airPushAhead.get() * farther);
+        Vec3 ahead = helped(new Vec3(goes.x, 0.0, goes.z), helps, SPRINT * farther);
         lifts(player, state, new Vec3(ahead.x, CursedJumpRules.speedFor(CursedJumpRules.heightOf(rises) + blocks), ahead.z), blocks);
         SpecialFx.pushesOffTheAir(player, state.pushes().isWithTheRightLeg());
         EnergyVoice.pushesOff(player, QUIET, HIGH);
-        FightLog.note(player, "A push off the air, " + state.pushes().left(most()) + " left.");
+        FightLog.note(player, "A push off the air, " + state.pushes().left(most(player)) + " left.");
     }
 
     /** Server. Something under his sole in the air has thrown him: this is his speed now, and his fall counts from here. @param blocks how much higher it carries him */

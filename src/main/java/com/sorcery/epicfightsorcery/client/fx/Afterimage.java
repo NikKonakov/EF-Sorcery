@@ -8,11 +8,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Quaternionf;
@@ -37,6 +39,8 @@ public final class Afterimage implements DrawnEffect {
     private static final Lasts A_BLINK = new Lasts(0.07, 0.30);
     /** Those on the way of {@link ZoneShadow}: they have to be there still when he strikes, so that one sees where he came from. */
     private static final Lasts ON_THE_WAY = new Lasts(0.60, 0.40);
+    /** That of an Afterimage feint falls when its decoy is gone. This is only the end for one whose decoy this client never loses. */
+    private static final Lasts FOR_ENEMIES = new Lasts(30.0, 0.40);
     /** A block sets out later by up to so many seconds: by chance, and the later the further it is on the way he went. */
     private static final double LATE = 0.05;
     private static final double LATE_ON_THE_WAY = 0.07;
@@ -62,6 +66,7 @@ public final class Afterimage implements DrawnEffect {
 
     /**
      * @param size   along its own x, y and z
+     * @param late   seconds after the image begins to fall apart
      * @param bright skin is brighter than clothes
      */
     private record Block(Vec3 place, Vector3f size, Quaternionf turned, double late, Vec3 scatters, double tumbles, int bright) {}
@@ -72,13 +77,20 @@ public final class Afterimage implements DrawnEffect {
     private final Vec3 middle;
     private final Vec3 way;
     private final Lasts lasts;
+    /** What keeps it standing, or nothing. */
+    @Nullable
+    private final Entity decoy;
+    /** Seconds of its life: when it begins to fall apart. */
+    private float falls;
     private final List<Block> blocks = new ArrayList<>();
 
-    private Afterimage(Stood stood) {
+    private Afterimage(Stood stood, @Nullable Entity decoy) {
         BodyShape shape = stood.shape();
         middle = shape.place(1, 0.0);
         way = stood.way();
-        lasts = stood.lasts();
+        lasts = decoy == null ? stood.lasts() : FOR_ENEMIES;
+        falls = (float) lasts.stands();
+        this.decoy = decoy;
         RandomSource random = RandomSource.create();
         for (int which = 0; which < BodyShape.PARTS.size(); which++) {
             BodyShape.Part part = BodyShape.PARTS.get(which);
@@ -94,7 +106,7 @@ public final class Afterimage implements DrawnEffect {
                     // From behind to before, or from the feet up when he stood.
                     double on = way.equals(Vec3.ZERO) ? (place.y - shape.feet().y) / 1.9 : 0.5 + place.subtract(middle).dot(way);
                     blocks.add(new Block(place, new Vector3f((float) wide, (float) high, (float) (2.0 * part.depth())).mul(scale), shape.turned(which),
-                        lasts.stands() + LATE * random.nextDouble() + LATE_ON_THE_WAY * Math.clamp(on, 0.0, 1.0),
+                        LATE * random.nextDouble() + LATE_ON_THE_WAY * Math.clamp(on, 0.0, 1.0),
                         new Vec3(random.nextDouble() - 0.5, 0.2 + 0.8 * random.nextDouble(), random.nextDouble() - 0.5).scale(SCATTERS),
                         (random.nextDouble() * 2.0 - 1.0) * TUMBLES, skin && row == 0 ? 1 : 0));
                 }
@@ -130,7 +142,7 @@ public final class Afterimage implements DrawnEffect {
                 // Taken out, so that he leaves one image and not one in every picture in which he is gone.
                 Stood stood = SEEN.remove(player.getId());
                 if (stood != null && !Vanishing.isWithoutEnergy(patch)) {
-                    DrawnEffects.start(new Afterimage(stood), partialTick);
+                    DrawnEffects.start(new Afterimage(stood, null), partialTick);
                 }
             }
         }
@@ -141,7 +153,15 @@ public final class Afterimage implements DrawnEffect {
         // Nobody is remembered while the effect is switched off, so then there is no image either.
         Stood stood = SEEN.get(playerId);
         if (stood != null) {
-            DrawnEffects.start(new Afterimage(stood), 0.0F);
+            DrawnEffects.start(new Afterimage(stood, null), 0.0F);
+        }
+    }
+
+    /** The same, but it stands until this decoy is gone. */
+    static void leaveFor(int playerId, @Nullable Entity decoy) {
+        Stood stood = SEEN.get(playerId);
+        if (stood != null && decoy != null) {
+            DrawnEffects.start(new Afterimage(stood, decoy), 0.0F);
         }
     }
 
@@ -157,7 +177,10 @@ public final class Afterimage implements DrawnEffect {
 
     @Override
     public boolean draw(Brush brush, float seconds, float partialTick) {
-        if (seconds >= lasts.stands() + LATE + LATE_ON_THE_WAY + lasts.fallsApart()) {
+        if (decoy != null && decoy.isRemoved()) {
+            falls = Math.min(falls, seconds);
+        }
+        if (seconds >= falls + LATE + LATE_ON_THE_WAY + lasts.fallsApart()) {
             return false;
         }
         double seen = SEEN_THROUGH * Math.clamp((brush.distanceTo(middle) - TOO_CLOSE) / FADES_IN, 0.0, 1.0);
@@ -166,7 +189,7 @@ public final class Afterimage implements DrawnEffect {
         }
         drawn++;
         for (Block block : blocks) {
-            double gone = Math.max(0.0, (seconds - block.late()) / lasts.fallsApart());
+            double gone = Math.max(0.0, (seconds - falls - block.late()) / lasts.fallsApart());
             if (gone >= 1.0) {
                 continue;
             }

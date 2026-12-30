@@ -176,6 +176,11 @@ public final class CeModel {
         return (atLeastZero(cost.points()) + shareOf(cost.shareOfCapacity(), tuning)) * atLeastZero(tuning.skillPriceFactor());
     }
 
+    /** A price or a gain of somebody with a vow: so many times as much. */
+    public static float underAVow(float amount, float times) {
+        return atLeastZero(amount) * atLeastZero(times);
+    }
+
     /** What is left of the pool once this price is taken. Never below 0; {@link #canPay} is asked first. */
     public static float afterPaying(float cursedEnergy, float price) {
         return Math.max(0.0F, cursedEnergy - atLeastZero(price));

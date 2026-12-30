@@ -45,7 +45,7 @@ public final class EnergyPanel {
             case REBOUND -> Rebound::panelWords;
             case BORROWED_TIME -> BorrowedTime::panelWords;
             case CURSED_JUMP -> CursedJump::panelWords;
-            case AIR_PUSHES -> player -> "up to " + AirPushes.most() + " after a jump";
+            case AIR_PUSHES -> player -> "up to " + AirPushes.most(player) + " after a jump";
             case JUMP_AT_ENEMY -> player -> "ready with a charged jump";
             case STORED_PULSE -> StoredPulse::panelWords;
             case SHOCK_SLOW -> player -> "in the Thorns' guard";
@@ -66,6 +66,9 @@ public final class EnergyPanel {
             case SKY_HANG -> SkyHang::panelWords;
             case HEAVY_GROUND -> HeavyGround::panelWords;
             case LIVING_BOMB -> player -> "a second impact in flight";
+            case AFTERIMAGE_FEINT -> player -> "a dodge back";
+            case AIR_MASTER -> player -> "part of the air pushes";
+            case RISK_VOW, NO_GUARD_VOW -> RiskVow::panelWords;
             case SCATTER -> player -> "part of Ricochet";
         };
     }

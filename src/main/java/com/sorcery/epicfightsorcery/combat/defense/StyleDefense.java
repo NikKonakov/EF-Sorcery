@@ -24,6 +24,7 @@ import com.sorcery.epicfightsorcery.effects.moments.SpecialFx;
 import com.sorcery.epicfightsorcery.effects.sound.BlowSounds;
 import com.sorcery.epicfightsorcery.effects.sound.EnergyVoice;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
+import com.sorcery.epicfightsorcery.energy.skills.AfterimageFeint;
 import com.sorcery.epicfightsorcery.energy.skills.Outburst;
 import com.sorcery.epicfightsorcery.energy.skills.OutburstForm;
 import com.sorcery.epicfightsorcery.energy.skills.QuickLegs;
@@ -783,6 +784,9 @@ public final class StyleDefense {
         PerfectDodges.moveBegins(patch.getOriginal());
         if (counterTicksLeft(patch.getOriginal()) > 0) {
             close(patch.getOriginal()); // The special out of the dodge is the one of the dodge.
+        }
+        if (step.move() == DefenseMove.BACK) {
+            AfterimageFeint.backDodgeBegins(patch.getOriginal());
         }
         if (step.style() == FightingStyle.BRACED && step.move() == DefenseMove.DASH) {
             // Blows hurt him, but none stops him until he is free again. Without particles and without an icon.

@@ -34,7 +34,8 @@ public enum SkillVariation {
     MEND_ALLY(SkillNode.CURSED_MEND),
     ANY_BLOOD_PAYS(SkillNode.BORROWED_TIME, true),
     DEBTORS_FURY(SkillNode.BORROWED_TIME, true),
-    SURGE_BACK(SkillNode.ENERGY_SURGE, true);
+    SURGE_BACK(SkillNode.ENERGY_SURGE, true),
+    NO_GUARD_VOW(SkillNode.RISK_VOW, true);
 
     private final SkillNode node;
     private final boolean built;

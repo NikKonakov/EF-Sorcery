@@ -35,7 +35,7 @@ public final class CooldownGameTests {
 
     /** Those with an icon: only the server counts them. */
     private static final Set<Cooldown> TOLD = EnumSet.of(Cooldown.OUTBURST, Cooldown.BREAK_FREE, Cooldown.CURSED_SPRINT, Cooldown.BORROWED_TIME,
-        Cooldown.WARDING_RING, Cooldown.ENERGY_SURGE, Cooldown.CURSED_PRESENCE, Cooldown.CURSED_SHROUD);
+        Cooldown.WARDING_RING, Cooldown.ENERGY_SURGE, Cooldown.CURSED_PRESENCE, Cooldown.CURSED_SHROUD, Cooldown.AFTERIMAGE_FEINT);
 
     /** Lets everything on the list rest. A new one needs a line here, or the tests below say that it is ready. */
     private static void usesEverything(ServerPlayer player) {
@@ -53,6 +53,7 @@ public final class CooldownGameTests {
         player.setData(SorceryAttachments.SURGED_AT, now);
         player.setData(SorceryAttachments.PRESENCE_AT, now);
         player.setData(SorceryAttachments.SHROUDED_AT, now);
+        player.setData(SorceryAttachments.FEINTED_AT, now);
     }
 
     private static void leave(ServerPlayerPatch patch) {

@@ -72,4 +72,5 @@ The list was picked by reading all rows on Dec 29, 2026. A default that nobody o
 | Stamina: every special without Focus costs some now, and the bar grows from 15 to 20. Is a fight at Lag still quick enough, and is any special in the wrong one of the three price groups? | [479](decisions/401-500.md) |
 | Four new skills: the energy key does two things with the skill key (tap = Energy Surge, hold in place = Cursed Presence), and Cursed Sense is a double tap of the skill key. Do they ever come when you meant something else? | [480](decisions/401-500.md) |
 | Five skills for the water, the walls and the air: does the kick off a wall need a body clip of its own (it has the one of the push off the air now), and is one kick for each side of a wall the right limit? | [481](decisions/401-500.md) |
+| The Afterimage feint, the Risk vow and the Air master: should a player see a sign on the screen while the Risk vow pays, and is half the price below 35 % health the right reward? | [482](decisions/401-500.md) |
 | Base at Lag: is the gray Flying Kick enough to tell a new player to run, and do you miss the Trials page as a Sorcerer? | [470](decisions/401-500.md) |

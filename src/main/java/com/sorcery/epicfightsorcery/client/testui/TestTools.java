@@ -187,7 +187,12 @@ final class TestTools {
                 forSorcerers(serverSwitch("Sky hang", TestSwitch.SKY_HANG))))
             .row("", List.of(
                 forSorcerers(serverSwitch("Heavy ground", TestSwitch.HEAVY_GROUND)),
-                forSorcerers(serverSwitch("Living bomb", TestSwitch.LIVING_BOMB))))
+                forSorcerers(serverSwitch("Living bomb", TestSwitch.LIVING_BOMB)),
+                forSorcerers(serverSwitch("Air master", TestSwitch.AIR_MASTER))))
+            .row("", List.of(
+                forSorcerers(serverSwitch("Feint", TestSwitch.AFTERIMAGE_FEINT)),
+                forSorcerers(serverSwitch("Risk vow", TestSwitch.RISK_VOW)),
+                forSorcerers(serverSwitch("No guard", TestSwitch.NO_GUARD_VOW))))
             .tab("fight", "Fight")
             .row("Fight", List.of(
                 forSorcerers(serverSwitch("Focus specials", TestSwitch.STRENGTHENED)),

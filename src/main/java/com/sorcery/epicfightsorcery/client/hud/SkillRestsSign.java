@@ -197,6 +197,20 @@ public final class SkillRestsSign {
             "....#.#.....",
             "##..#.#..##.",
             "..#######...",
+            "............"),
+        /** He, and the outline he leaves. */
+        AFTERIMAGE_FEINT(Cooldown.AFTERIMAGE_FEINT, player -> isPossible(EnergySkill.AFTERIMAGE_FEINT, player),
+            "............",
+            "..##....##..",
+            ".#..#..####.",
+            ".#..#..####.",
+            "..##....##..",
+            ".#..#..####.",
+            "#....##.##.#",
+            ".#..#...##..",
+            ".#..#...##..",
+            ".#..#..#..#.",
+            ".#..#..#..#.",
             "............");
 
         private final Cooldown rest;

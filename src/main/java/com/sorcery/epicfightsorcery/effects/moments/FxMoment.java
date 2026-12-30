@@ -122,5 +122,7 @@ public enum FxMoment {
      */
     SENSES,
     /** The ground round the place has become a mire that holds enemies, as far as the reach and for the ticks of the moment. */
-    MIRE
+    MIRE,
+    /** He leaves an image that enemies go for. The target is the decoy, and the image stands as long as that is there. */
+    LEAVES_AN_IMAGE
 }

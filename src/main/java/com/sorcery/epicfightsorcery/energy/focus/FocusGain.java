@@ -13,6 +13,7 @@ import com.sorcery.epicfightsorcery.core.config.SorceryConfig;
 import com.sorcery.epicfightsorcery.core.data.SorceryData;
 import com.sorcery.epicfightsorcery.core.data.SorceryPlayers;
 import com.sorcery.epicfightsorcery.dev.fightlog.FightLog;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -236,7 +237,9 @@ public final class FocusGain {
         }
         SorceryData data = SorceryPlayers.get(player);
         float before = data.getFocus();
-        float cells = gain.amount() * SorceryConfig.BALANCE.numbers().focusGainFactor();
+        // A parry stands outside the vow: whoever has given up his guard makes none.
+        float vow = action == FocusGainRules.Action.PARRY ? 1.0F : RiskVow.gains(player);
+        float cells = gain.amount() * SorceryConfig.BALANCE.numbers().focusGainFactor() * vow;
         float share = FocusCharge.shareOf(player, cells);
         float after = FocusGainRules.after(before, share);
         data.setFocus(after);

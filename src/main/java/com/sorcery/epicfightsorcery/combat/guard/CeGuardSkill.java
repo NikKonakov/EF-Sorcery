@@ -20,6 +20,7 @@ import com.sorcery.epicfightsorcery.energy.focus.CursedEnergy;
 import com.sorcery.epicfightsorcery.energy.focus.FocusGain;
 import com.sorcery.epicfightsorcery.energy.skills.Redirect;
 import com.sorcery.epicfightsorcery.energy.skills.Ricochet;
+import com.sorcery.epicfightsorcery.energy.skills.RiskVow;
 import com.sorcery.epicfightsorcery.energy.skills.StartedSkills;
 import com.sorcery.epicfightsorcery.registry.HiddenCreativeTab;
 import com.sorcery.epicfightsorcery.registry.SorceryAttachments;
@@ -95,6 +96,12 @@ public final class CeGuardSkill extends ParryingSkill {
 
     public CeGuardSkill(GuardSkill.Builder builder) {
         super(builder);
+    }
+
+    /** The No-guard vow takes it from him. Epic Fight asks this before it raises the guard, and draws the icon grey by it. */
+    @Override
+    public boolean checkExecuteCondition(SkillContainer container) {
+        return super.checkExecuteCondition(container) && !RiskVow.hasNoGuard(container.getExecutor().getOriginal());
     }
 
     /**
